@@ -1,0 +1,502 @@
+class_name HordeHub
+extends RefCounted
+const EYE = preload("res://assets/art/v169/diamond.webp")
+const BOOK = preload("res://assets/art/meta_v100/book.png")
+const GravesView = preload("res://scripts/grave_rewards.gd")
+var grave_texture: Texture2D = preload("res://assets/art/meta_v100/grave.png")
+var fluid: ColorRect
+var vessel: HordeExperimentVessel
+var overlay: HordeExperimentOverlay
+var presentation = HordeExperimentPresentation.new()
+var experiment_ui = HordeExperimentUI.new()
+var result_ui = preload("res://scripts/results_ui.gd").new()
+var completed_clocks: Dictionary = {}
+var name_edit: LineEdit
+var fluid_rect = Rect2()
+var shown_xp = -1.0
+var shown_level = 1
+var brush_down = false
+var brush_dirty := false
+var brush_id = -999
+var brush_point = Vector2.ZERO
+var brush_last = Vector2.ZERO
+var book_reaction = 0.0
+var signature_points: Array = []
+var signature_down = false
+var detail_kind = 0
+var detail_buy_action = ""
+var profile_page = 0
+var profile_ui = HordeProfileUI.new()
+var profile_from = "home"
+var graves_from = "home"
+var progress_notice_left = 0.0
+var graves_view := GravesView.new()
+var polish = HordePolish.new()
+var vessel_overlay: TextureRect
+var book_phase = 0.0
+var book_opened = false
+var last_screen = ""
+var level_glow = 0.0
+
+func init(g) -> void:
+	if is_instance_valid(vessel): return
+	vessel=HordeExperimentVessel.new();g.add_child(vessel)
+	fluid=vessel.liquid;vessel_overlay=vessel.frame
+	overlay=HordeExperimentOverlay.new();overlay.game=g;g.add_child(overlay)
+	graves_view.attach(g)
+	name_edit = LineEdit.new();name_edit.placeholder_text = "Seu nome no Livro dos Mortos";name_edit.max_length = 24
+	name_edit.add_theme_font_override("font", g.art.body_font);name_edit.add_theme_font_size_override("font_size", 24)
+	name_edit.z_index = 8;name_edit.visible = false;g.add_child(name_edit)
+
+func update(g, dt: float) -> void:
+	init(g)
+	if g.screen == "results": result_ui.update(g, dt)
+	progress_notice_left = maxf(0, progress_notice_left - dt)
+	level_glow = maxf(0,level_glow-dt)
+	if g.screen == "book" and last_screen != "book":
+		book_phase = 0.0;book_opened = HordeMeta.relic_count(int(g.data.player_level)) >= 4
+	if g.screen != "graves" and brush_down:
+		finish_brush(g)
+	graves_view.update(g)
+	book_phase = move_toward(book_phase,1.0 if book_opened else 0.0,dt*1.45)
+	last_screen = g.screen
+	var visible_screen = g.screen in ["missions","results"] or (g.screen == "home" and (progress_notice_left>0 or presentation.busy()))
+	vessel.visible=visible_screen and fluid_rect.size.x>0;overlay.visible=vessel.visible
+	name_edit.visible = (g.screen == "book" and book_phase >= 0.95 and HordeMeta.relic_count(int(g.data.player_level)) >= 4 and str(g.data.book_signed_at).is_empty()) or g.codex.signature_active(g)
+	if name_edit.visible:
+		var panel = body(g)
+		name_edit.position = panel.position + Vector2(panel.size.x * 0.49, 202)
+		name_edit.size = Vector2(panel.size.x * 0.44, 48)
+		if g.screen == "collection":
+			var field = g.codex.name_rect(g);name_edit.position = field.position;name_edit.size = field.size
+	book_reaction = maxf(0, book_reaction - dt)
+	var p = active_presentation(g)
+	if not p.initialized: p.reset(int(g.data.player_level),float(g.data.level_souls))
+	if g.screen != "results":
+		p.advance(dt)
+		if not p.busy() and (p.shown_level!=int(g.data.player_level) or not is_equal_approx(p.shown_xp,float(g.data.level_souls))): p.reset(int(g.data.player_level),float(g.data.level_souls))
+		if p.changed=="react": g.sound.play("jar_full",-15)
+		if p.changed=="award": g.sound.celebrate()
+	shown_xp=p.shown_xp;shown_level=p.shown_level
+	if vessel.visible:
+		vessel.animate(p, g.ui_time)
+		overlay.source=vessel.rect;overlay.queue_redraw()
+	for i in range(3):
+		var m: Dictionary=HordeMissionCatalog.active(g.data)[i]
+		if m.key in g.data.claimed:
+			completed_clocks[m.key]=float(completed_clocks.get(m.key,0))+dt
+			if float(completed_clocks[m.key])>1.9:
+				completed_clocks.erase(m.key);HordeMissionCatalog.replace_completed(g.data,i)
+				if g.screen=="run" or (not g.run_settled and g.runner.elapsed>0): g.mission_born_stats[HordeMissionCatalog.active(g.data)[i].key]=g.runner.stats()
+				g.save_game()
+
+func active_presentation(g) -> HordeExperimentPresentation:
+	return result_ui.presentation if g.screen == "results" else presentation
+
+func body(g) -> Rect2:
+	var view: Rect2 = g.full_rect()
+	return Rect2(view.position + Vector2(60, 165), view.size - Vector2(120, 265))
+
+func label(g, value: String, point: Vector2, size: int = 24, color: Color = Color("fff1d3"), center: bool = false, width: float = -1) -> void:
+	g.home_menu.label(g, value, point, size, color, center, width)
+
+func frame(g, title: String, note: String) -> Rect2:
+	var r = body(g)
+	label(g, title, Vector2(r.position.x, g.full_rect().position.y + 70), 42, g.GOLD, false, r.size.x * 0.62)
+	label(g, note, Vector2(r.position.x, g.full_rect().position.y + 116), 20, g.MINT, false, r.size.x)
+	wallet(g, Rect2(r.end.x - 370, g.full_rect().position.y + 24, 370, 62))
+	return r
+
+func button(g, rect: Rect2, text: String, action: String, primary: bool = false) -> void:
+	g.pages.button(g, rect, text, action, primary)
+
+func footer(g, right: String = "JOGAR", action: String = "play") -> void:
+	var r = body(g)
+	button(g, Rect2(r.position.x, g.full_rect().end.y - 78, 225, 58), "VOLTAR", "back")
+	button(g, Rect2(r.end.x - 300, g.full_rect().end.y - 82, 300, 66), right, action, true)
+
+func eye(g, point: Vector2, size: float) -> void:
+	g.scenery.sprite(g.paint_target, EYE, point, size*(1.0+sin(g.ui_time*2.3)*.025), Color.WHITE, sin(g.ui_time * 1.4) * 0.025)
+	var shine = maxf(0,sin(g.ui_time*2.2))
+	if size>45 and shine>.5:
+		var at = point+Vector2(size*.27,-size*.24)
+		g.paint_target.draw_line(at-Vector2(4,0),at+Vector2(4,0),Color(1,1,1,shine),1.5,true)
+		g.paint_target.draw_line(at-Vector2(0,4),at+Vector2(0,4),Color(1,1,1,shine),1.5,true)
+
+func wallet(g, rect: Rect2) -> void:
+	g.home_menu.slab(g, rect, Color("21152e"), Color("ba925c"), 10, 3)
+	var middle = rect.position.x + rect.size.x * 0.55
+	g.scenery.sprite(g.paint_target, g.art.items[1], Vector2(rect.position.x + 25, rect.get_center().y), 34)
+	if is_instance_valid(overlay):
+		overlay.wallet_target = Vector2(rect.position.x + 25, rect.get_center().y)
+		overlay.diamond_target = Vector2(middle + 18, rect.get_center().y)
+	label(g, str(active_presentation(g).wallet(int(g.data.wallet))), Vector2(rect.position.x + 48, rect.get_center().y + 10), 27, g.GOLD, false, rect.size.x * 0.4)
+	eye(g, Vector2(middle + 18, rect.get_center().y), 36)
+	label(g, str(active_presentation(g).wallet(int(g.data.eyes), "eyes")), Vector2(middle + 44, rect.get_center().y + 10), 27, Color("dda7ff"), false, rect.end.x - middle - 50)
+
+func experiment(g, rect: Rect2) -> void:
+	fluid_rect=rect
+	var p = active_presentation(g)
+	if not p.initialized: p.reset(int(g.data.player_level),float(g.data.level_souls))
+	if is_instance_valid(vessel):
+		vessel.place(rect);vessel.visible=true
+		vessel.animate(p, g.ui_time)
+		overlay.source=vessel.rect;overlay.visible=true;overlay.queue_redraw()
+
+func object_icon(g, index: int, p: Vector2, height: float) -> void:
+	if index < 6:
+		polish.draw(g.paint_target,"objects",index,p,Vector2(height,height));return
+	match index:
+		10: g.scenery.sprite(g.paint_target,g.market.sprites.magnet,p,height*.85)
+		11,12: g.adventure_art.power(g.paint_target,5 if index==11 else 6,p,height,g.ui_time)
+		6,7: g.actor.paint(g.paint_target,3 if index == 6 else 2,p+Vector2(0,height*0.48),height,g.ui_time*0.7,"run",g.ui_time)
+		8:
+			g.paint_target.draw_circle(p,height*0.4,Color(0.45,0.9,1.0,0.16))
+			g.scenery.sprite(g.paint_target,g.art.items[2],p,height*0.85)
+		9: g.scenery.sprite(g.paint_target,g.art.items[5],p,height)
+
+func home(g) -> void:
+	var d = g.home_menu.layout(g.full_rect())
+	wallet(g,d.wallet)
+	if presentation.busy(): draw_run_notice(g)
+	button(g,d.profile,"MEU PERFIL","profile_open")
+	if HordeMeta.daily_available(g.data,int(Time.get_unix_time_from_system())):
+		button(g,Rect2(d.profile.position+Vector2(0,63),Vector2(d.profile.size.x,44)),"+5 DIAMANTES GRÁTIS","daily_eyes")
+
+func prepare(g) -> void:
+	g.prepare_ui.paint(g)
+
+func revive(g) -> void:
+	g.paint_target.draw_rect(g.full_rect(), Color(0.025, 0.01, 0.05, 0.75))
+	var r = frame(g, "MAIS UMA CHANCE?", "Uma reanimação por partida. Você mantém almas, moedas e distância.")
+	g.panel(r, Color("271932"), g.GOLD, 24, 3)
+	for i in range(2):
+		var box = Rect2(r.position + Vector2(30 + i * r.size.x * 0.5, 24), Vector2(r.size.x * 0.5 - 60, r.size.y - 48))
+		var count = 5 if i == 0 else 1
+		for j in range(count): g.actor.paint(g.paint_target, 0, Vector2(box.get_center().x - (count - 1) * 20 + j * 40, box.position.y + 170), 115, g.ui_time * 0.6 + j * 0.17, "idle", g.ui_time, 0, Color.WHITE, false, 1, false)
+		label(g, str(count) + (" MONSTROS" if count == 5 else " MONSTRO"), Vector2(box.get_center().x, box.position.y + 214), 30, g.CREAM, true)
+		if i == 0: eye(g, Vector2(box.get_center().x - 95, box.end.y - 46), 43)
+		button(g, Rect2(box.position.x + 36, box.end.y - 81, box.size.x - 72, 68), "25 DIAMANTES" if i == 0 else "GRÁTIS", "revive_paid" if i == 0 else "revive_free", true)
+	button(g, Rect2(r.get_center().x - 160, g.full_rect().end.y - 78, 320, 58), "ENCERRAR PARTIDA", "revive_decline")
+
+func results(g) -> void:
+	result_ui.paint(g)
+
+func missions(g) -> void:
+	experiment_ui.paint(g)
+
+func graves(g) -> void:
+	graves_view.paint(g)
+
+func brush(g, point: Vector2) -> void:
+	var pair := graves_view.pair_at(g)
+	if pair.is_empty():
+		return
+	brush_point = point
+	var view: Rect2 = g.full_rect()
+	var scale := view.size / GravesView.REFERENCE
+	var reach := 32.0 * minf(scale.x, scale.y)
+	for side in 2:
+		if bool(pair.claimed[side]):
+			continue
+		var rect := graves_view.scratch_rect(view, side)
+		var grid := Vector2(GravesView.CELLS_WIDE, GravesView.CELLS_HIGH)
+		var cell := rect.size / grid
+		var changed := false
+		for index in GravesView.CELLS_WIDE * GravesView.CELLS_HIGH:
+			if index in pair.clean[side]:
+				continue
+			var square := Vector2(index % GravesView.CELLS_WIDE, floori(float(index) / GravesView.CELLS_WIDE))
+			var at := rect.position + (square + Vector2.ONE * 0.5) * cell
+			if Geometry2D.get_closest_point_to_segment(at, brush_last, point).distance_to(at) < reach:
+				pair.clean[side].append(index)
+				changed = true
+		if changed:
+			pair.started = true
+			brush_dirty = true
+			graves_view.scrape(view, point, g.ui_time)
+		if pair.clean[side].size() >= GravesView.CLEAN_TARGET:
+			var before: Dictionary = g.data.duplicate(true)
+			var prize := HordeMeta.claim_grave(g.data, side)
+			if g.save_game():
+				brush_dirty = false
+				graves_view.reward(side, g.ui_time, prize)
+				g.sound.play("challenge")
+			else:
+				g.data = before
+				g.show_toast("NÃO FOI POSSÍVEL SALVAR O PRÊMIO. TENTE DE NOVO.")
+				break
+	brush_last = point
+
+func finish_brush(g) -> void:
+	brush_down = false
+	if brush_dirty:
+		brush_dirty = not g.save_game()
+
+func hat(canvas: Node2D, p: Vector2, size: float, id: String = "coveiro") -> void:
+	var entry = HordeCosmetics.item(id)
+	if entry.is_empty() or entry.group == "legacy":
+		polish.draw(canvas,"props",HordeMeta.cosmetic_index(id),p,Vector2(size,size*0.85))
+	else:
+		var sheet: Texture2D = load("res://assets/art/cosmetics_v113/" + str(entry.group) + ".png")
+		var graphics = JSON.parse_string(FileAccess.get_file_as_string("res://assets/art/cosmetics_v113/graphics.json"))
+		var r: Array = graphics[id].rect
+		var scale = minf(size / float(r[2]), size * .85 / float(r[3]))
+		var dimensions = Vector2(r[2],r[3]) * scale
+		canvas.draw_texture_rect_region(sheet,Rect2(p-dimensions*.5,dimensions),Rect2(r[0],r[1],r[2],r[3]))
+
+func signature_rect(g) -> Rect2:
+	var r = body(g)
+	return Rect2(r.position + Vector2(r.size.x * 0.49, 269), Vector2(r.size.x * 0.44, r.size.y - 282))
+
+func book(g) -> void:
+	var r = frame(g, "LIVRO DOS MORTOS", "Quatro relíquias abrem o livro. Depois, sua assinatura e três selos de prestígio.")
+	var unlocked = HordeMeta.relic_count(int(g.data.player_level)) >= 4
+	var center = r.position + Vector2(r.size.x*0.22,r.size.y*0.43)
+	var box = Vector2(r.size.x*0.43-16,r.size.y*0.75)*(1.0+sin(g.ui_time*1.8)*0.006)
+	var turn = clampf(book_phase*3.0,0,3)
+	var index = floori(turn);var blend = turn-index
+	var tint = Color.WHITE if unlocked else Color(0.65,0.58,0.68)
+	var tilt = sin(g.ui_time*1.5)*0.009+sin(book_reaction*35)*book_reaction*0.025
+	polish.draw(g.paint_target,"book",index,center,box,tint,tilt)
+	if blend > 0.001:
+		var next_tint = tint;next_tint.a = blend
+		polish.draw(g.paint_target,"book",mini(index+1,3),center,box,next_tint,tilt)
+	if book_phase >= 0.99 and not str(g.data.book_signed_at).is_empty():
+		var stamp = Rect2(center+Vector2(25,-20),Vector2(box.x*0.32,box.y*0.26))
+		label(g,str(g.data.book_name),stamp.position+Vector2(0,-10),14,Color("8f2034"),false,stamp.size.x)
+		for i in range(1,g.data.book_signature.size()):
+			var a = g.data.book_signature[i-1];var b = g.data.book_signature[i]
+			if b.get("new",false): continue
+			g.paint_target.draw_line(stamp.position+Vector2(a.x,a.y)*stamp.size,stamp.position+Vector2(b.x,b.y)*stamp.size,Color("9d2438"),1.4,true)
+	g.buttons.append({"rect": Rect2(r.position, Vector2(r.size.x * 0.43, r.size.y)), "action": "book_touch"})
+	label(g,"TOQUE PARA " + ("FECHAR" if book_opened else "ABRIR") if unlocked else "AS RELÍQUIAS DESPERTAM O LIVRO",r.position+Vector2(r.size.x*0.22,r.size.y*0.85),15,g.MINT,true,r.size.x*0.43)
+	var earned_seals = HordeMeta.seals(int(g.data.player_level))
+	for seal in range(3):
+		var at = r.position + Vector2(r.size.x * 0.22 + (seal - 1) * 52, r.size.y - 12)
+		polish.draw(g.paint_target,"relics",4+seal,at,Vector2(48,48),Color.WHITE if seal < earned_seals else Color(0.35,0.29,0.4,0.7))
+	if earned_seals > 0:
+		for i in range(earned_seals * 2):
+			var a = g.ui_time * 0.5 + i * TAU / (earned_seals * 2)
+			g.animated_soul(r.position + Vector2(r.size.x * 0.22 + cos(a) * r.size.y * 0.36, r.size.y * 0.45 + sin(a) * r.size.y * 0.4), 21, g.ui_time + i, Color(1,1,1,0.6))
+	for i in range(4):
+		var p = r.position + Vector2(r.size.x * 0.49 + (i % 2) * r.size.x * 0.25, 26 + int(i / 2) * 66)
+		var owned = int(g.data.player_level) >= HordeMeta.RELIC_LEVELS[i]
+		polish.draw(g.paint_target,"relics",i,p+Vector2(18,5),Vector2(45,45),Color.WHITE if owned else Color(0.34,0.30,0.39,0.8))
+		label(g,HordeMeta.RELIC_NAMES[i],p+Vector2(48,0),17,g.GOLD if owned else Color("98859d"),false,r.size.x*0.24-48)
+		label(g,("✓ " if owned else "")+"NÍVEL "+str(HordeMeta.RELIC_LEVELS[i]),p+Vector2(48,25),16,g.MINT)
+	label(g, "SELOS: " + str(HordeMeta.seals(int(g.data.player_level))) + "/3 · NÍVEIS 100 / 125 / 150", r.position + Vector2(r.size.x * 0.49, 175), 20, g.GOLD, false, r.size.x * 0.47)
+	if unlocked:
+		var sr = signature_rect(g)
+		g.panel(sr, Color("d9c7aa"), Color("78524a"), 10, 2)
+		var points: Array = g.data.book_signature if not str(g.data.book_signed_at).is_empty() else signature_points
+		for i in range(1, points.size()):
+			if points[i].get("new", false): continue
+			g.paint_target.draw_line(sr.position + Vector2(points[i-1].x,points[i-1].y) * sr.size, sr.position + Vector2(points[i].x,points[i].y) * sr.size, Color("9d2438"), 3, true)
+		if not str(g.data.book_signed_at).is_empty():
+			label(g, str(g.data.book_name), r.position + Vector2(r.size.x * 0.49, 241), 29, g.GOLD)
+		else: label(g, "ASSINE COM O DEDO", Vector2(sr.get_center().x, sr.end.y - 8), 15, Color("71524f"), true)
+	else:
+		g.pages.lines(g, "O livro está faminto. Alcance o nível 75 para receber a última relíquia e assinar seu nome.", Rect2(r.position + Vector2(r.size.x * 0.49, 215), Vector2(r.size.x * 0.45, 120)), 25, g.MINT, false, 4)
+	footer(g, "ASSINAR" if unlocked and str(g.data.book_signed_at).is_empty() else "MISSÕES", "book_sign" if unlocked and str(g.data.book_signed_at).is_empty() else "missions")
+	if unlocked and str(g.data.book_signed_at).is_empty(): button(g, Rect2(r.get_center().x - 90, g.full_rect().end.y - 78, 180, 58), "LIMPAR", "signature_clear")
+
+func profile(g) -> void:
+	profile_ui.paint(g, profile_page)
+
+func settle_stats(g) -> void:
+	var stats = g.runner.stats()
+	for key in stats:
+		if key in ["horde", "distance"]: g.data.lifetime[key] = maxi(int(g.data.lifetime.get(key, 0)), int(stats[key]))
+		else: g.data.lifetime[key] = int(g.data.lifetime.get(key, 0)) + int(stats[key])
+	g.data.lifetime.seconds = int(g.data.lifetime.get("seconds", 0)) + int(g.runner.elapsed)
+	for cause in g.runner.loss_causes: g.data.death_causes[cause] = int(g.data.death_causes.get(cause, 0)) + int(g.runner.loss_causes[cause])
+
+func action(g, a: String) -> bool:
+	if a in ["profile_open","share_score","causes_open"] or (a=="back" and g.screen=="profile"):
+		g.sound.play("ui_back" if a=="back" else "ui_confirm")
+	if a.begins_with("cosmetic_"):
+		var id := a.trim_prefix("cosmetic_")
+		var item := HordeCosmetics.item(id)
+		if item.is_empty() or g.market_denies(HordeMeta.Economy.cosmetic(g.data, item)):
+			return true
+		var before: Dictionary = g.data.duplicate(true)
+		if HordeMeta.equip_cosmetic(g.data, id): g.commit_market(before)
+		else:
+			g.show_toast("FALTAM DIAMANTES." if item.get("currency", "coins") == "eyes" else "FALTAM MOEDAS.");g.sound.play("ui_denied")
+		return true
+	if a.begins_with("evolution_"):
+		detail_kind = clampi(int(a.trim_prefix("evolution_")), 0, 3);g.change_screen("evolution");return true
+	if a == "evolve_commit":
+		if not detail_buy_action.is_empty(): g.perform_action(detail_buy_action)
+		return true
+	if a == "commit_play":
+		if g.screen == "prepare": g.start_run()
+		return true
+	if a.begins_with("select_object_"):
+		if g.screen == "prepare": g.prepare_ui.activate(g, a.trim_prefix("select_object_"))
+		return true
+	if a.begins_with("object_buy_"):
+		if HordeMeta.buy_object(g.data, a.trim_prefix("object_buy_")): g.save_game();g.sound.play("buy");g.show_toast("GUARDADO NO INVENTÁRIO. ESCOLHA ANTES DE JOGAR.")
+		else: g.sound.play("ui_denied");g.show_toast("MOEDAS INSUFICIENTES.")
+		return true
+	match a:
+		"objects_open": g.open_market(0)
+		"book_open": book_phase = 0.0;g.change_screen("book")
+		"profile_open": profile_from = g.screen;g.change_screen("profile")
+		"graves_open": graves_from = g.screen;g.change_screen("graves")
+		"daily_eyes":
+			var previous_balance := int(g.data.eyes)
+			var previous_claim := int(g.data.daily_claim_at)
+			if not HordeMeta.claim_daily(g.data, int(Time.get_unix_time_from_system())):
+				g.show_toast("O PRESENTE AINDA ESTÁ DESCANSANDO.")
+			elif g.save_game():
+				g.sound.play("challenge")
+				if g.screen == "market" and g.market.category == 3:
+					g.market.rewards_view.celebrate(g.ui_time, int(g.data.eyes) - previous_balance)
+				else:
+					g.show_toast("+5 DIAMANTES! VOLTE EM 24 HORAS.")
+			else:
+				g.data.eyes = previous_balance
+				g.data.daily_claim_at = previous_claim
+				g.sound.play("ui_denied")
+				g.show_toast("NÃO FOI POSSÍVEL SALVAR O RESGATE. TENTE DE NOVO.")
+		"revive_paid", "revive_free":
+			if g.screen != "revive" or g.revive_used: return true
+			var paid = a == "revive_paid"
+			if paid and int(g.data.eyes) < 25: g.show_toast("FALTAM " + str(25 - int(g.data.eyes)) + " DIAMANTES.");return true
+			if paid: g.data.eyes -= 25
+			g.revive_used = true;g.runner.revive_horde(5 if paid else 1);g.end_delay = -1;g.save_game();g.change_screen("run");g.sound.play("revive");g.show_toast("DE VOLTA À NOITE! PROTEÇÃO POR 3 SEGUNDOS.")
+		"revive_decline": g.finish_run()
+		"graves_sell":
+			var pair := graves_view.pair_at(g)
+			var previous_wallet := int(g.data.wallet)
+			if HordeMeta.sell_graves(g.data):
+				if g.save_game():
+					g.sound.play("coin")
+					g.show_toast("+180 MOEDAS DO COVEIRO")
+				else:
+					g.data.wallet = previous_wallet
+					g.data.graves.push_front(pair)
+					g.show_toast("NÃO FOI POSSÍVEL SALVAR A VENDA. TENTE DE NOVO.")
+		"graves_next":
+			var pair := graves_view.pair_at(g)
+			if not pair.is_empty() and bool(pair.claimed[0]) and bool(pair.claimed[1]):
+				g.data.graves.pop_front()
+				if not g.save_game():
+					g.data.graves.push_front(pair)
+					g.show_toast("NÃO FOI POSSÍVEL SALVAR. TENTE DE NOVO.")
+		"hat_toggle":
+			if HordeMeta.equip_cosmetic(g.data,"coveiro"): g.save_game();g.sound.play("buy")
+			else: g.show_toast("FALTAM MOEDAS.")
+		"book_touch":
+			book_reaction = 0.8
+			if HordeMeta.relic_count(int(g.data.player_level)) >= 4: book_opened = not book_opened
+			g.sound.play("ui_confirm", -15)
+		"signature_clear": signature_points.clear()
+		"book_sign":
+			if HordeMeta.relic_count(int(g.data.player_level)) < 4: return true
+			if signature_points.size() < 3 or name_edit.text.strip_edges().is_empty(): g.show_toast("ESCREVA SEU NOME E ASSINE COM O DEDO.");return true
+			g.data.book_name = name_edit.text.strip_edges();g.data.book_signature = signature_points.duplicate(true)
+			g.data.book_signed_at = Time.get_datetime_string_from_system();g.save_game();g.sound.play("challenge");book_reaction = 1.0
+		"share_score":
+			DisplayServer.clipboard_set("Minha horda capturou " + str(g.data.best_souls) + " almas em uma partida de Horda Zumbi! Recorde: " + str(g.data.best) + " m. #HordaZumbi")
+			g.show_toast("RECORDE COPIADO! COLE ONDE QUISER COMPARTILHAR.")
+		"causes_open": profile_page = 1 - profile_page
+
+		"back":
+			if g.screen == "revive": g.finish_run()
+			elif g.screen == "evolution": g.change_screen("market")
+			elif g.screen == "profile": g.change_screen(profile_from)
+			elif g.screen == "graves": g.change_screen(graves_from)
+			else: return false
+		"home":
+			if g.screen == "revive": g.finish_run();g.end_delay = -1;g.change_screen("home")
+			else: return false
+		_: return false
+	return true
+
+func input(g, event: InputEvent) -> bool:
+	if g.screen not in ["graves", "book"]: return false
+	var point = Vector2.ZERO;var pressed = false;var released = false;var moved = false;var id = -1
+	if event is InputEventScreenTouch:
+		point = g.to_local(event.position);pressed = event.pressed;released = not event.pressed;id = event.index
+	elif event is InputEventScreenDrag: point = g.to_local(event.position);moved = true;id = event.index
+	elif event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
+		point = g.to_local(event.position);pressed = event.pressed;released = not event.pressed
+	elif event is InputEventMouseMotion: point = g.to_local(event.position);moved = true
+	else: return false
+	if g.screen == "graves":
+		if pressed and not brush_down:
+			var pair := graves_view.pair_at(g)
+			if not pair.is_empty():
+				for side in 2:
+					if not bool(pair.claimed[side]) and graves_view.scratch_rect(g.full_rect(), side).has_point(point):
+						brush_down = true
+						brush_id = id
+						brush_last = point
+						brush(g, point)
+						return true
+		if moved and brush_down and id == brush_id:
+			brush(g, point)
+			return true
+		if released and brush_down and id == brush_id:
+			finish_brush(g)
+			return true
+	if g.screen == "book" and HordeMeta.relic_count(int(g.data.player_level)) >= 4 and str(g.data.book_signed_at).is_empty():
+		var sr = signature_rect(g)
+		if pressed and sr.has_point(point): signature_down = true;signature_points.append({"x": (point.x-sr.position.x)/sr.size.x, "y": (point.y-sr.position.y)/sr.size.y, "new": true});return true
+		if moved and signature_down:
+			if sr.has_point(point) and signature_points.size() < 1200: signature_points.append({"x": (point.x-sr.position.x)/sr.size.x, "y": (point.y-sr.position.y)/sr.size.y, "new": false})
+			return true
+		if released and signature_down: signature_down = false;return true
+	return false
+
+func draw_run_notice(g) -> void:
+	if progress_notice_left<=0 and not presentation.busy(): return
+	var v: Rect2=g.full_rect()
+	var panel=Rect2(v.end.x-242,v.position.y+145,220,183)
+	g.paint_target.draw_style_box(profile_ui.panel,panel)
+	experiment(g,Rect2(panel.position+Vector2(4,16),Vector2(104,150)))
+	label(g,"EXPERIMENTO",panel.position+Vector2(104,29),13,g.GOLD,false,108)
+	label(g,"NÍVEL "+str(presentation.shown_level),panel.position+Vector2(104,53),19,g.GOLD,false,108)
+	label(g,str(floori(presentation.shown_xp))+" / "+str(HordeProgress.level_target(presentation.shown_level)),panel.position+Vector2(104,80),17,g.MINT,false,108)
+	label(g,"CARTEIRA",panel.position+Vector2(104,126),12,g.MINT)
+	label(g,str(presentation.wallet(int(g.data.wallet))),panel.position+Vector2(104,153),22,g.GOLD,false,108)
+	overlay.wallet_target=panel.position+Vector2(137,144)
+
+func evolution(g) -> void:
+	var kind = detail_kind
+	var r = frame(g, MonsterCatalog.MONSTERS[kind].name.to_upper(), "Benefícios permanentes e cumulativos. As compras anteriores foram preservadas.")
+	g.panel(r, Color("261b32"), Color("92725f"), 20, 2)
+	g.actor.paint(g.paint_target, kind, r.position + Vector2(r.size.x * 0.18, r.size.y - 35), minf(290, r.size.y - 80), g.ui_time * 0.7, "fly" if kind == 3 else "idle", g.ui_time, 0, Color.WHITE, false, 1, false)
+	var benefits: Array[String] = []
+	var next_description = "Todos os benefícios já estão ativos."
+	var price = 0;detail_buy_action = ""
+	if kind == 0:
+		for i in range(MonsterCatalog.UPGRADES.size()):
+			var item: Dictionary = MonsterCatalog.UPGRADES[i];var value = int(g.data.levels[item.id])
+			if value > 0: benefits.append(str(item.name) + " · " + str(value) + "/" + str(item.max))
+			if detail_buy_action.is_empty() and value < int(item.max):
+				detail_buy_action = "buy_" + str(i);price = MonsterCatalog.upgrade_cost(item, value);next_description = str(item.name) + ": " + str(item.description)
+	elif kind == 1:
+		if 1 in g.data.owned: benefits.append("30% das capturas podem virar esqueletos.")
+		else: detail_buy_action = "skin_1";price = 1000;next_description = "Libera o esqueleto para surgir nas capturas."
+	else:
+		var chain = HordeMeta.chain(g.data, kind)
+		for item in MonsterCatalog.POWER_UPGRADES:
+			if int(item.kind) == kind and int(g.data.power_levels[item.id]) > 0: benefits.append(str(item.name) + " · " + str(g.data.power_levels[item.id]) + "/" + str(item.max))
+		if not chain.owned:
+			detail_buy_action = "power_buy_" + str(kind);price = 2800 if kind == 2 else 0;next_description = "Libera a transformação para a sua horda."
+		elif not chain.full:
+			detail_buy_action = "power_upgrade_" + str(chain.next.index);price = int(chain.next.price);next_description = str(chain.next.name) + ": " + str(chain.next.description)
+	var x = r.position.x + r.size.x * 0.37;var w = r.end.x - x - 25
+	label(g, "BENEFÍCIOS ATIVOS", Vector2(x, r.position.y + 34), 25, g.GOLD)
+	if benefits.is_empty(): benefits.append("Habilidade básica da criatura.")
+	for i in range(benefits.size()): label(g, "✓ " + benefits[i], Vector2(x, r.position.y + 75 + i * 36), 22, g.MINT, false, w)
+	var next = Rect2(x - 10, r.end.y - 115, w + 10, 96)
+	g.panel(next, Color("38263e"), Color("ae8a5d"), 12, 2)
+	g.pages.lines(g, "PRÓXIMO: " + next_description, next.grow(-15), 22, g.CREAM, false, 3)
+	button(g, Rect2(r.position.x, g.full_rect().end.y - 78, 225, 58), "VOLTAR", "back")
+	if not detail_buy_action.is_empty(): button(g, Rect2(r.end.x - 360, g.full_rect().end.y - 82, 360, 66), "EVOLUIR · " + str(price) + " MOEDAS", "evolve_commit", true)
+	else: label(g, "EVOLUÇÃO COMPLETA", Vector2(r.end.x - 310, g.full_rect().end.y - 40), 25, g.MINT)
