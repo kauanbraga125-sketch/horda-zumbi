@@ -1,0 +1,29 @@
+{
+  "version": "0.11.9",
+  "apk": "Horda-Zumbi-v0.11.9-Android-ARM64.apk",
+  "bytes": 561247337,
+  "sha256": "85c127f5d1dbdaea4ec7a6d8e5bb40bb68067f99e25f6e14f415cdf26f7d07c1",
+  "base_sha256": "99e03aee2b7a8a795de623b2372346083259356b84df84fcbe6bb4f3f0a28032",
+  "manifest": {
+    "previousVersionCode": 201,
+    "previousVersionName": "0.11.8",
+    "package": "com.kauan.noitedahorda.poderes",
+    "versionName": "0.11.9",
+    "versionCode": 202
+  },
+  "layout": {
+    "min_sdk": 24,
+    "target_sdk": 35,
+    "extract_native_libs": true,
+    "resources_arsc_compression": 0,
+    "resources_arsc_offset": 28444536,
+    "resources_arsc_bytes": 59356
+  },
+  "resources": 2280,
+  "startup_audited": 1060,
+  "signature": {
+    "v2": true,
+    "algorithm": "RSA PKCS1 SHA-256",
+    "certificate_sha256": "091d67295e3f58bb33c92968cf94c8d2db0125c0d05e5317680d413550e6a182"
+  }
+}

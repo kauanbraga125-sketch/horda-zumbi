@@ -1,0 +1,947 @@
+--- a/projeto/project.godot
++++ b/projeto/project.godot
+@@ -11,7 +11,7 @@
+ [application]
+ 
+ config/name="Horda Zumbi 0.10.80"
+-config/version="0.11.8"
++config/version="0.11.9"
+ run/main_scene="res://boot.tscn"
+ config/features=PackedStringArray("4.5", "GL Compatibility")
+ 
+--- a/projeto/scripts/bonus_director.gd
++++ b/projeto/scripts/bonus_director.gd
+@@ -9,7 +9,11 @@
+ const Underbite = preload("res://scripts/underbite.gd")
+ const GraveGrinder = preload("res://scripts/grave_grinder.gd")
+ const Unleashed = preload("res://scripts/horde_unleashed.gd")
+-const PICKUPS := ["crystal", "mask", "shield", "boost", "space_brain", "harvester", "spectral", "sewer_key", Awakening.PICKUP, ScrapJackpot.PICKUP, BoneSpring.PICKUP, PatchworkTitan.PICKUP, Gravewing.PICKUP, Webbound.PICKUP, Underbite.PICKUP, GraveGrinder.PICKUP, Unleashed.PICKUP]
++const RELIQUARY := "mystery_reliquary"
++const REWARDS := ["crystal", "mask", "shield", "boost", "harvester", "spectral",
++	Awakening.PICKUP, ScrapJackpot.PICKUP, BoneSpring.PICKUP, PatchworkTitan.PICKUP,
++	Gravewing.PICKUP, Webbound.PICKUP, Underbite.PICKUP, GraveGrinder.PICKUP, Unleashed.PICKUP]
++const PICKUPS := REWARDS + [RELIQUARY, "space_brain", "sewer_key"]
+ 
+ var rng = RandomNumberGenerator.new()
+ var eligible_at = 0.0
+@@ -52,6 +56,32 @@
+ 		if box.size != Vector2.ZERO and box.grow(60).intersects(lane): return false
+ 	return true
+ 
++static func concealed(kind: String) -> bool:
++	return kind == RELIQUARY or kind in REWARDS
++
++func draw_reward(run) -> String:
++	var special := [
++		[MonsterCatalog.AWAKENING_POWER, Awakening.CHANCE, Awakening.PICKUP],
++		[ScrapJackpot.ID, ScrapJackpot.CHANCE, ScrapJackpot.PICKUP],
++		[BoneSpring.ID, BoneSpring.CHANCE, BoneSpring.PICKUP],
++		[PatchworkTitan.ID, PatchworkTitan.CHANCE, PatchworkTitan.PICKUP],
++		[Gravewing.ID, Gravewing.CHANCE, Gravewing.PICKUP],
++		[Webbound.ID, Webbound.CHANCE, Webbound.PICKUP],
++		[Underbite.ID, Underbite.CHANCE, Underbite.PICKUP],
++		[GraveGrinder.ID, GraveGrinder.CHANCE, GraveGrinder.PICKUP],
++		[Unleashed.ID, Unleashed.CHANCE, Unleashed.PICKUP],
++	]
++	for bonus in special:
++		if bonus[0] in run.power_owned and rng.randf() < float(bonus[1]):
++			return str(bonus[2])
++	var choices := ["boost"]
++	if 3 in run.power_owned: choices.append("crystal")
++	if run.shields <= 0: choices.append("shield")
++	if 2 in run.power_owned: choices.append("mask")
++	if 5 in run.power_owned: choices.append("harvester")
++	if 6 in run.power_owned: choices.append("spectral")
++	return choices[rng.randi_range(0, choices.size() - 1)]
++
+ func tick(run) -> void :
+ 	var lead_world = run.world_px + HordeRun.ANCHOR
+ 	if lead_world < next_window or active(run): return
+@@ -65,33 +95,7 @@
+ 		var at = desired + step * 90.0
+ 		if at > run.world_px + run.generation_horizon(): break
+ 		if not safe(run, at): continue
+-		var choices = ["crystal", "boost"]
+-		if run.shields <= 0: choices.append("shield")
+-		if 2 in run.power_owned: choices.append("mask")
+-		if 5 in run.power_owned: choices.append("harvester")
+-		if 6 in run.power_owned: choices.append("spectral")
+-		var kind: String
+-		if MonsterCatalog.AWAKENING_POWER in run.power_owned and rng.randf() < Awakening.CHANCE:
+-			kind = Awakening.PICKUP
+-		elif ScrapJackpot.ID in run.power_owned and rng.randf() < ScrapJackpot.CHANCE:
+-			kind = ScrapJackpot.PICKUP
+-		elif BoneSpring.ID in run.power_owned and rng.randf() < BoneSpring.CHANCE:
+-			kind = BoneSpring.PICKUP
+-		elif PatchworkTitan.ID in run.power_owned and rng.randf() < PatchworkTitan.CHANCE:
+-			kind = PatchworkTitan.PICKUP
+-		elif Gravewing.ID in run.power_owned and rng.randf() < Gravewing.CHANCE:
+-			kind = Gravewing.PICKUP
+-		elif Webbound.ID in run.power_owned and rng.randf() < Webbound.CHANCE:
+-			kind = Webbound.PICKUP
+-		elif Underbite.ID in run.power_owned and rng.randf() < Underbite.CHANCE:
+-			kind = Underbite.PICKUP
+-		elif GraveGrinder.ID in run.power_owned and rng.randf() < GraveGrinder.CHANCE:
+-			kind = GraveGrinder.PICKUP
+-		elif Unleashed.ID in run.power_owned and rng.randf() < Unleashed.CHANCE:
+-			kind = Unleashed.PICKUP
+-		else:
+-			kind = choices[rng.randi_range(0, choices.size() - 1)]
+-		var entity = run.add_entity(kind, at - run.world_px, run.terrain.floor_at(at) - 65)
++		var entity = run.add_entity(RELIQUARY, at - run.world_px, run.terrain.floor_at(at) - 65)
+ 		entity.bonus_world = at
+ 		last_opportunity = at;opportunities.append(at)
+ 		if opportunities.size() > 32: opportunities.pop_front()
+--- a/projeto/scripts/campaign_economy.gd
++++ b/projeto/scripts/campaign_economy.gd
+@@ -73,6 +73,7 @@
+ 	"unleashed_climb": [Vector2i(0, 7)],
+ 	"unleashed_weight": [Vector2i(0, 9)],
+ 	"unleashed_slam": [Vector2i(0, 11)],
++	"unleashed_time": [Vector2i(0, 13)],
+ 	"underbite_echo": [Vector2i(0, 6)],
+ 	"underbite_bite": [Vector2i(0, 8)],
+ 	"underbite_escape": [Vector2i(0, 10)],
+--- a/projeto/scripts/catalog.gd
++++ b/projeto/scripts/catalog.gd
+@@ -32,7 +32,8 @@
+ const HORDE_UNLEASHED_NAME := "HORDE UNLEASHED"
+ const ORDERED_POWER_UPGRADES := {
+ 	GRAVE_GRINDER_POWER: ["grinder_saw", "grinder_turbo", "grinder_time"],
+-	HORDE_UNLEASHED_POWER: ["unleashed_climb", "unleashed_weight", "unleashed_slam"],
++	# Existing IDs preserve purchases from the preview.
++	HORDE_UNLEASHED_POWER: ["unleashed_climb", "unleashed_weight", "unleashed_slam", "unleashed_time"],
+ 	SCRAP_JACKPOT_POWER: SCRAP_UPGRADES, BONE_SPRING_POWER: BONE_UPGRADES,
+ 	PATCHWORK_TITAN_POWER: TITAN_UPGRADES, GRAVEWING_POWER: GRAVEWING_UPGRADES,
+ 	WEBBOUND_POWER: WEBBOUND_UPGRADES, UNDERBITE_POWER: UNDERBITE_UPGRADES,
+@@ -85,7 +86,7 @@
+ 	{"kind": WEBBOUND_POWER, "name": WEBBOUND_NAME, "price": 2800, "description": "Puxe um civil de fora da tela para a horda e salve um zumbi de uma queda. Dura 8 s."},
+ 	{"kind": UNDERBITE_POWER, "name": UNDERBITE_NAME, "price": 2900, "description": "Cada zumbi vira um verme. Toque em Escavar para passar por baixo de bombas e espinhos. Dura 8 s."},
+ 	{"kind": GRAVE_GRINDER_POWER, "name": GRAVE_GRINDER_NAME, "price": 2900, "description": "Serre veículos e obstáculos no chão automaticamente. Dura 8 s."},
+-	{"kind": HORDE_UNLEASHED_POWER, "name": HORDE_UNLEASHED_NAME, "price": 3300, "description": "Chame reforços para abrir carros. Segure para erguer a torre e solte na beira de um buraco para atravessar. Dura 8 s."},
++	{"kind": HORDE_UNLEASHED_POWER, "name": HORDE_UNLEASHED_NAME, "price": 3300, "description": "Chame 30 reforços. Segure para subir, solte para cruzar um buraco e toque na descida para esmagar veículos. Dura 8 s."},
+ 
+ 	{"kind": 3, "name": "SUPER FLY", "price": 0, "description": "Suba sozinho. Segure a tela para mergulhar."}, 
+ 	{"kind": 2, "name": "MASCARADO", "price": 2300, "description": "Transforme a horda em uma força de destruição."}
+@@ -123,9 +124,10 @@
+ 	{"id": "grinder_saw", "kind": GRAVE_GRINDER_POWER, "name": "SERRA VOADORA", "price": 800, "max": 1, "description": "A serra de pulso sai para atingir bombas aéreas e helicópteros e volta ao braço. Dura 10 s."},
+ 	{"id": "grinder_turbo", "kind": GRAVE_GRINDER_POWER, "name": "PULO TURBINADO", "price": 1150, "max": 1, "description": "Segure o pulo para acender os propulsores após decolar e descer devagar. Solte para cair no ritmo normal. Dura 13 s."},
+ 	{"id": "grinder_time", "kind": GRAVE_GRINDER_POWER, "name": "DURAÇÃO ESTENDIDA", "price": 1650, "max": 1, "description": "O Grave Grinder dura mais 5 s, chegando a 18 s por ativação."},
+-	{"id": "unleashed_climb", "kind": HORDE_UNLEASHED_POWER, "name": "ESCALADA DA HORDA", "price": 850, "max": 1, "description": "Mais reforços, subida mais rápida e alcance maior sobre buracos. Dura 11 s."},
+-	{"id": "unleashed_weight", "kind": HORDE_UNLEASHED_POWER, "name": "PESO COLETIVO", "price": 1250, "max": 1, "description": "Desabe do alto para abrir também ônibus e tanques e recrutar os passageiros. Dura 14 s."},
+-	{"id": "unleashed_slam", "kind": HORDE_UNLEASHED_POWER, "name": "PANCADA SOB COMANDO", "price": 1800, "max": 1, "description": "Toque durante a descida para acelerar a pancada. A multidão chega a 30 reforços e dura 18 s."},
++	{"id": "unleashed_climb", "kind": HORDE_UNLEASHED_POWER, "name": "DURAÇÃO II", "price": 850, "max": 1, "description": "Mais 3 s de Horde Unleashed, chegando a 11 s."},
++	{"id": "unleashed_weight", "kind": HORDE_UNLEASHED_POWER, "name": "DURAÇÃO III", "price": 1250, "max": 1, "description": "Mais 3 s de Horde Unleashed, chegando a 14 s."},
++	{"id": "unleashed_slam", "kind": HORDE_UNLEASHED_POWER, "name": "DURAÇÃO IV", "price": 1800, "max": 1, "description": "Mais 4 s de Horde Unleashed, chegando a 18 s."},
++	{"id": "unleashed_time", "kind": HORDE_UNLEASHED_POWER, "name": "DURAÇÃO V", "price": 2350, "max": 1, "description": "Mais 4 s de Horde Unleashed, chegando a 22 s."},
+ ]
+ const CIVIL_PHRASES = ["HELP ME!", "ME AJUDE!", "¡AYUDA!", "SOCORRO!", "RUN, MARTY!", "¡CORRE!", "NOPE!", "I WANT TO LIVE!", "SALVE-SE!", "¡NO ME COMAS!", "WINTER IS COMING!", "CADÊ O HERÓI?", "THIS IS FINE!", "¡SOCORRO!", "GAME OVER?!", "ME TIRA DAQUI!", "NOT TODAY!", "¡VÁMONOS!", "HASTA LA VISTA!", "CORRE, FORREST!", "WHY ME?!", "NÃO HOJE!", "¡POR AQUÍ!", "HELP!"]
+ const ARMY_PHRASES = ["CONTACT!", "MOVE! MOVE!", "RECUAR!", "¡ATRÁS!", "HOLD THE LINE!"]
+--- a/projeto/scripts/course.gd
++++ b/projeto/scripts/course.gd
+@@ -98,7 +98,7 @@
+ 		for tunnel in run.tunnels:
+ 			excluded.append(Vector2(float(tunnel.entry) + HordeRun.ANCHOR - 600, float(tunnel.entry) + HordeRun.ANCHOR + float(tunnel.length) + 900))
+ 		for e in run.entities:
+-			if not e.taken and e.kind in ["crystal", "mask", "shield", "boost"]:
++			if not e.taken and HordeBonusDirector.concealed(e.kind):
+ 				excluded.append(Vector2(run.world_px + e.x - speed * 0.7, run.world_px + e.x + speed * 0.7))
+ 		excluded.sort_custom( func(a, b): return a.x < b.x)
+ 		for interval in excluded:
+--- a/projeto/scripts/game.gd
++++ b/projeto/scripts/game.gd
+@@ -29,6 +29,7 @@
+ var underbite_view := preload("res://scripts/underbite_view.gd").new()
+ var grinder_view := preload("res://scripts/grave_grinder_view.gd").new()
+ var unleashed_view := preload("res://scripts/horde_unleashed_view.gd").new()
++var reliquary_view := preload("res://scripts/mystery_reliquary_view.gd").new()
+ var pit_view := preload("res://scripts/pit_view.gd").new()
+ const StoryCampaign = preload("res://scripts/story_campaign.gd")
+ const CampaignEconomy = preload("res://scripts/campaign_economy.gd")
+@@ -390,6 +391,7 @@
+ 	if not story_run: story.clear_attempt()
+ 	special_birds.close()
+ 	passenger_captures.clear()
++	reliquary_view.reset()
+ 	fly_visual_states.clear()
+ 	fly_panic_until = -1.0
+ 	camera_focus = 0;camera_zoom = CAMERA_BASE_ZOOM;camera_ground_shift = 0;camera_sewer_pan = 0
+@@ -745,6 +747,11 @@
+ 			"underbite_exit":
+ 				underbite_view.note(runner, point, 1.14)
+ 				sound.play("land", -20)
++			"reliquary_open":
++				reliquary_view.open_at(runner, point, str(e.reward), bool(e.get("space", false)), ui_time)
++				sound.play("glass_break", -22)
++				effects.spark(point, reliquary_view.JADE, 16)
++				effects.ring(point, reliquary_view.BRASS)
+ 			"unleashed_prepare":
+ 				jump_touches.clear()
+ 				jump_held = false
+@@ -762,9 +769,12 @@
+ 				effects.dust(point, 11, 1.1)
+ 				effects.spark(point, unleashed_view.GOLD, 11)
+ 				shake = maxf(shake, 2.2)
++			"unleashed_recover":
++				sound.play("creeper_wing", -21)
++				effects.spark(point, unleashed_view.LIME, 12)
+ 			"unleashed_slam":
+ 				sound.play("heavy_land", -10)
+-				var weight := 1.65 if e.heavy else 1.0
++				var weight := 1.65 if e.fast else 1.30
+ 				effects.dust(point, 18, weight)
+ 				effects.spark(point, unleashed_view.LIME, 24)
+ 				effects.ring(point - Vector2(0.0, 9.0), unleashed_view.GOLD)
+@@ -1854,6 +1864,7 @@
+ 		if runner.space.visual.ground_visible(runner.space): ground(runner.world_px)
+ 		runner.space.paint(self)
+ 		effects.paint(paint_target,art,actor)
++		reliquary_view.paint_open(self, true)
+ 		return
+ 	if runner.sky.active and scenery.view_bottom < runner.FLOOR - 220.0:
+ 		runner.sky.visual.paint(self, runner)
+@@ -1910,20 +1921,13 @@
+ 			if e == scrap_target:
+ 				scrap_view.mark(self, e)
+ 			continue
++		if HordeBonusDirector.concealed(e.kind):
++			reliquary_view.pickup(self, Vector2(e.x, e.y), ui_time + float(e.bob) * 0.16)
++			continue
+ 		match e.kind:
+ 			"chapter_key", "chapter_seal", "chapter_tomb", "chapter_exit":
+ 				cemetery_view.paint_entity(self, e)
+ 			"bill_selo": BillScenes.paint_seal(paint_target, Vector2(e.x, e.y), ui_time)
+-			"harvester", "spectral": adventure_art.power(paint_target,5 if e.kind == "harvester" else 6,Vector2(e.x,e.y+bob),100,ui_time)
+-			"awakening": awakening_view.pickup(self, Vector2(e.x, e.y + bob), runner.ground_y(e.x))
+-			"scrap_jackpot": scrap_view.pickup(self, Vector2(e.x, e.y + bob), runner.ground_y(e.x))
+-			"bone_spring": bone_view.pickup(self, Vector2(e.x, e.y + bob), runner.ground_y(e.x))
+-			"patchwork_titan": titan_view.pickup(self, Vector2(e.x, e.y + bob), runner.ground_y(e.x))
+-			"gravewing": gravewing_view.pickup(self, Vector2(e.x, e.y + bob), runner.ground_y(e.x))
+-			"webbound": webbound_view.pickup(self, Vector2(e.x, e.y + bob), runner.ground_y(e.x))
+-			"underbite": underbite_view.pickup(self, Vector2(e.x, e.y + bob), runner.ground_y(e.x))
+-			"grave_grinder": grinder_view.pickup(self, Vector2(e.x, e.y + bob))
+-			"horde_unleashed": unleashed_view.pickup(self, Vector2(e.x, e.y + bob))
+ 			"space_brain": runner.space.paint_pickup(self,Vector2(e.x,e.y + bob))
+ 			"sewer_key":
+ 				preload("res://scripts/bird_art.gd").prop(paint_target,"jetski",Vector2(e.x,e.y+bob),58,sin(ui_time*2)*.04)
+@@ -1941,18 +1945,6 @@
+ 			"civilian", "police":
+ 				if e.state == "webbound_delivery": webbound_view.paint_delivery(self, e)
+ 				else: draw_civilian(e)
+-			"crystal", "mask", "shield", "boost":
+-				var icon = 0 if e.kind == "crystal" else (11 if e.kind == "mask" else (2 if e.kind == "shield" else 5))
+-				var centre = Vector2(e.x, e.y + bob)
+-				var color = GOLD if e.kind == "boost" else Color("c39cf3")
+-				paint_target.draw_circle(centre, 51 + sin(ui_time * 4) * 4, Color(color.r, color.g, color.b, 0.08))
+-				paint_target.draw_circle(centre, 36, Color(color.r, color.g, color.b, 0.12))
+-				for i in range(3):
+-					var angle = ui_time * 2.8 + i * TAU / 3
+-					paint_target.draw_circle(centre + Vector2(cos(angle) * 43, sin(angle) * 30), 3, color)
+-				if e.kind in ["crystal", "mask"]: scenery.sprite(paint_target, art.power(3 if e.kind == "crystal" else 2, ui_time), centre, 85, sin_color(e.kind), sin(ui_time * 2) * 0.035)
+-				else: floating_item(icon, centre, 70 * (1 + sin(ui_time * 3) * 0.04))
+-				text("FRENESI" if e.kind == "boost" else "BÔNUS", centre + Vector2(0, -57), 13, color, true, true, 2)
+ 			"crate": item_sprite(6, Vector2(e.x, e.y - 36), 72)
+ 			"spikes": item_sprite(8, Vector2(e.x, e.y - 24), 48)
+ 			"bomb", "air_bomb":
+@@ -2103,6 +2095,7 @@
+ 	runner.blessings.paint(self)
+ 	if not victory:
+ 		effects.paint(paint_target, art, actor)
++		reliquary_view.paint_open(self)
+ 		scrap_view.paint_impacts(self)
+ 		bone_view.paint_aftermath(self)
+ 	scenery.paint_cemetery_foreground(paint_target, runner)
+@@ -3141,9 +3134,6 @@
+ 	paint_target.draw_texture_rect(next, Rect2( - size * 0.5, size), false, tint * Color(1, 1, 1, blend))
+ 	paint_target.draw_set_transform(Vector2.ZERO)
+ 
+-func sin_color(kind: String) -> Color:
+-	return Color.WHITE
+-
+ func draw_speech(_entity: Dictionary, _y: float) -> void :
+ 	pass
+ 
+@@ -3197,6 +3187,7 @@
+ 		center = Vector2(897, 220)
+ 	elif runner.unleashed.transforming(runner):
+ 		alpha *= smoothstep(0.43, 0.57, progress)
++		if alpha <= 0.01: return
+ 		title = MonsterCatalog.HORDE_UNLEASHED_NAME + "!"
+ 		color = unleashed_view.LIME
+ 		center = Vector2(780, 202)
+--- a/projeto/scripts/horde_unleashed.gd
++++ b/projeto/scripts/horde_unleashed.gd
+@@ -3,9 +3,10 @@
+ const ID := MonsterCatalog.HORDE_UNLEASHED_POWER
+ const PICKUP := "horde_unleashed"
+ const CHANCE := 0.15
+-const DURATIONS: Array[float] = [8.0, 11.0, 14.0, 18.0]
+-const REACHES: Array[float] = [320.0, 490.0, 540.0, 600.0]
+-const REINFORCEMENTS: Array[int] = [18, 22, 26, 30]
++const DURATIONS: Array[float] = [8.0, 11.0, 14.0, 18.0, 22.0]
++const REACH := 600.0
++const REINFORCEMENTS := 30
++const RETOUCH_SECONDS := 0.14
+ const PAVEMENT := ["bomb", "crate", "spikes"]
+ const GRIP_SECONDS := 0.32
+ const RETREAT_SECONDS := 0.88
+@@ -19,6 +20,7 @@
+ var drop_duration := 0.62
+ var slam_left := 0.0
+ var fast_drop := false
++var retouch_at := -1.0
+ var held_before := false
+ var started_at := -INF
+ var ended_at := -INF
+@@ -38,6 +40,7 @@
+ 	drop_time = 0.0
+ 	slam_left = 0.0
+ 	fast_drop = false
++	retouch_at = -1.0
+ 	held_before = false
+ 	started_at = -INF
+ 	ended_at = -INF
+@@ -72,6 +75,7 @@
+ 	drop_time = 0.0
+ 	slam_left = 0.0
+ 	fast_drop = false
++	retouch_at = -1.0
+ 	span.clear()
+ 	next_span.clear()
+ 	started_at = -INF
+@@ -91,7 +95,7 @@
+ 		stop(run)
+ 
+ func population() -> int:
+-	return REINFORCEMENTS[level - 1]
++	return REINFORCEMENTS
+ 
+ func visible_reinforcements(run) -> int:
+ 	var progress := smoothstep(0.0, 0.62, float(run.elapsed) - started_at) if active() else 0.0
+@@ -117,7 +121,7 @@
+ func find_span(run, lead_x: float) -> Dictionary:
+ 	if run.inside_tunnel():
+ 		return {}
+-	var best := 118.0
++	var best := 146.0
+ 	var found: Dictionary = {}
+ 	for hazard: Dictionary in run.entities:
+ 		if hazard.taken or hazard.kind not in ["gap", "collapse"]:
+@@ -126,7 +130,7 @@
+ 			continue
+ 		var edge := float(hazard.x)
+ 		var width := float(hazard.width)
+-		if edge - lead_x < -10.0 or edge - lead_x > best or width > REACHES[level - 1]:
++		if edge - lead_x < -10.0 or edge - lead_x > best or width > REACH:
+ 			continue
+ 		if not run.has_floor(edge + width + 24.0):
+ 			continue
+@@ -139,18 +143,33 @@
+ 		}
+ 	return found
+ 
+-func press() -> void:
+-	if level >= DURATIONS.size() and drop_time > 0.0 and raised > 0.15 and not fast_drop:
+-		drop_from = raised
+-		drop_duration = 0.16
+-		drop_time = drop_duration
+-		fast_drop = true
++func press(run) -> void:
++	if drop_time > 0.0 and raised > 0.12 and not fast_drop:
++		retouch_at = float(run.elapsed)
++
++func adjust_drop(run, held: bool, foot: Vector2) -> void:
++	if retouch_at < 0.0:
++		return
++	var age := float(run.elapsed) - retouch_at
++	if held and age < RETOUCH_SECONDS:
++		return
++	retouch_at = -1.0
++	if held or age >= RETOUCH_SECONDS:
++		drop_time = 0.0
++		held_before = held
++		run.events.append({"type": "unleashed_recover", "x": foot.x, "y": foot.y - raised * 184.0})
++		return
++	drop_from = raised
++	drop_duration = 0.16
++	drop_time = drop_duration
++	fast_drop = true
+ 
+ func start_drop() -> void:
+ 	drop_from = raised
+ 	drop_duration = lerpf(0.38, 0.72, raised)
+ 	drop_time = drop_duration
+ 	fast_drop = false
++	retouch_at = -1.0
+ 
+ func begin_span(run) -> void:
+ 	span = next_span.duplicate()
+@@ -201,16 +220,19 @@
+ 	if not span.is_empty():
+ 		return
+ 	if drop_time > 0.0:
+-		drop_time = maxf(0.0, drop_time - dt)
+-		var progress := 1.0 - drop_time / drop_duration
+-		raised = drop_from * (1.0 - progress * progress)
+-		if drop_time <= 0.0 and drop_from >= 0.38 and run.has_floor(foot.x):
+-			slam_left = 0.25
+-			run.events.append({"type": "unleashed_slam", "x": foot.x + 96.0,
+-				"y": run.ground_y(foot.x), "heavy": level >= 3, "fast": fast_drop})
+-		return
+-	raised = move_toward(raised, 1.0 if held else 0.0,
+-		dt * (1.45 if level == 1 else 2.22))
++		adjust_drop(run, held, foot)
++		if drop_time > 0.0:
++			drop_time = maxf(0.0, drop_time - dt)
++			var progress := 1.0 - drop_time / drop_duration
++			raised = drop_from * (1.0 - progress * progress)
++			if drop_time <= 0.0:
++				retouch_at = -1.0
++				if (drop_from >= 0.38 or fast_drop) and run.has_floor(foot.x):
++					slam_left = 0.25
++					run.events.append({"type": "unleashed_slam", "x": foot.x + 96.0,
++						"y": run.ground_y(foot.x), "fast": fast_drop})
++			return
++	raised = move_toward(raised, 1.0 if held else 0.0, dt * 2.22)
+ 
+ func carry(run, member: Dictionary) -> bool:
+ 	if span.is_empty() or member.falling:
+@@ -251,7 +273,7 @@
+ 	if not active() or not span.is_empty():
+ 		return
+ 	var foot := Vector2(float(lead.x), float(lead.y))
+-	var heavy := level >= 3 and slam_left > 0.0
++	var heavy := slam_left > 0.0
+ 	var contact := Rect2(foot + Vector2(-21.0, -95.0), Vector2(276.0 if heavy else 148.0, 106.0))
+ 	for entity: Dictionary in run.entities:
+ 		if entity.taken:
+--- a/projeto/scripts/horde_unleashed_view.gd
++++ b/projeto/scripts/horde_unleashed_view.gd
+@@ -5,7 +5,7 @@
+ const GOLD := Color("ffd070")
+ const GREEN := Color("79d874")
+ const INK := Color("241633")
+-const ROWS := [[6, 5, 4, 2, 1], [7, 6, 4, 3, 2], [8, 7, 5, 4, 2], [9, 8, 6, 4, 3]]
++const ROWS := [9, 8, 6, 4, 3]
+ const CLIMB_FRAMES := [73, 74, 75, 74]
+ const SOLES: Array[Vector2] = [Vector2(-91, -22), Vector2(-90, -20), Vector2(-88, -26), Vector2(-90, -20)]
+ const PALMS: Array[Vector2] = [Vector2(155, -156), Vector2(181, -145), Vector2(136, -143), Vector2(181, -145)]
+@@ -66,6 +66,27 @@
+ 	if power.slam_left > 0.0 and run.has_floor(foot.x + 99.0):
+ 		fissure(g.paint_target, Vector2(foot.x + 108.0, float(run.ground_y(foot.x + 108.0))),
+ 			156.0, time, power.slam_left * 3.6)
++	if power.drop_time > 0.0:
++		var landing_x := foot.x + float(run.speed) * power.drop_time + 96.0
++		if run.has_floor(landing_x):
++			var floor := Vector2(landing_x, run.ground_y(landing_x) - 4.0)
++			var strength := lerpf(0.40, 0.82, 1.0 - power.drop_time / power.drop_duration)
++			landing_mark(g.paint_target, floor, strength, time, GOLD)
++	elif not power.next_span.is_empty():
++		var edge := Vector2(float(power.next_span.far) - float(run.world_px) + 12.0,
++			float(power.next_span.far_y) - 4.0)
++		landing_mark(g.paint_target, edge, 0.52, time, LIME)
++
++func landing_mark(c: Node2D, point: Vector2, strength: float, time: float, color: Color) -> void:
++	var size := 32.0 + sin(time * 9.0) * 4.0
++	c.draw_set_transform(point, 0.0, Vector2(1.0, 0.25))
++	c.draw_circle(Vector2.ZERO, size - 4.0, Color(color, strength * 0.18), true, -1, true)
++	c.draw_arc(Vector2.ZERO, size, 0.0, TAU, 40, Color(color, strength), 2.7, true)
++	c.draw_set_transform(Vector2.ZERO)
++	for side in [-1.0, 1.0]:
++		var offset := point + Vector2(float(side) * (size + 8.0), 0.0)
++		c.draw_polyline(PackedVector2Array([offset - Vector2(0, 8), offset, offset - Vector2(float(side) * 12, 0)]),
++			Color(color, strength), 2.3, true)
+ 
+ func zombie_cel(g, frame: int, placement: Transform2D, tint: Color) -> void:
+ 	var cel: Dictionary = g.actor.zombie.frames[frame]
+@@ -108,9 +129,8 @@
+ 	var folded := 1.0 - smoothstep(0.0, 0.18, power.slam_left) if power.slam_left > 0.0 else 1.0
+ 	var pieces: Array[Dictionary] = []
+ 	var index := 0
+-	var tiers: Array = ROWS[power.level - 1]
+-	for row in range(tiers.size()):
+-		var count: int = tiers[row]
++	for row in range(ROWS.size()):
++		var count: int = ROWS[row]
+ 		for column in range(count):
+ 			var i := index
+ 			index += 1
+@@ -283,7 +303,7 @@
+ 	elif power.slam_left > 0.0:
+ 		action = "PANCADA!"
+ 	elif power.drop_time > 0.0:
+-		action = "TOQUE PARA DESABAR" if power.level == 4 and not power.fast_drop else "DESCENDO"
++		action = "TOQUE PRA CAIR · SEGURE PRA SUBIR" if not power.fast_drop else "DESCENDO"
+ 	elif not power.next_span.is_empty():
+ 		action = "SOLTE PARA ATRAVESSAR"
+ 	elif power.raised > 0.25:
+--- a/projeto/scripts/market_progression.gd
++++ b/projeto/scripts/market_progression.gd
+@@ -33,9 +33,10 @@
+ 	"grinder_saw": "Serra voadora",
+ 	"grinder_turbo": "Pulo turbinado",
+ 	"grinder_time": "+5 s",
+-	"unleashed_climb": "Mais alcance",
+-	"unleashed_weight": "Ônibus e tanques",
+-	"unleashed_slam": "Pancada no toque",
++	"unleashed_climb": "+3 s",
++	"unleashed_weight": "+3 s",
++	"unleashed_slam": "+4 s",
++	"unleashed_time": "+4 s",
+ 	"underbite_bite": "Virar carros",
+ 	"underbite_escape": "Resgate",
+ }
+--- /dev/null
++++ b/projeto/scripts/mystery_reliquary_view.gd
+@@ -0,0 +1,191 @@
++extends RefCounted
++
++const BRASS := Color("d79c5e")
++const HIGHLIGHT := Color("fff0b0")
++const AMETHYST := Color("71508e")
++const INK := Color("231627")
++const JADE := Color("89f2ca")
++const LIGHT := Vector3(-0.49, 0.76, 0.67)
++const RIM := [
++	Vector2(-0.62, -0.85), Vector2(0.62, -0.85), Vector2(0.85, -0.62), Vector2(0.85, 0.62),
++	Vector2(0.62, 0.85), Vector2(-0.62, 0.85), Vector2(-0.85, 0.62), Vector2(-0.85, -0.62),
++]
++const BASE := [Vector2(-0.78, 0.77), Vector2(-0.62, 1.0), Vector2(-0.16, 1.0), Vector2(-0.045, 0.94)]
++const COVER := [Vector2(0.04, 0.94), Vector2(0.15, 1.03), Vector2(0.30, 1.03), Vector2(0.57, 0.80), Vector2(0.71, 0.56)]
++const TITLES := {
++	"crystal": "SUPER FLY", "mask": "MASCARADO", "shield": "ESCUDO", "boost": "FRENESI",
++	"harvester": "CAÇADOR NOTURNO", "spectral": "MANTO ESPECTRAL",
++	"awakening": MonsterCatalog.AWAKENING_NAME, "scrap_jackpot": MonsterCatalog.SCRAP_JACKPOT_NAME,
++	"bone_spring": MonsterCatalog.BONE_SPRING_NAME, "patchwork_titan": MonsterCatalog.PATCHWORK_TITAN_NAME,
++	"gravewing": MonsterCatalog.GRAVEWING_NAME, "webbound": MonsterCatalog.WEBBOUND_NAME,
++	"underbite": MonsterCatalog.UNDERBITE_NAME, "grave_grinder": MonsterCatalog.GRAVE_GRINDER_NAME,
++	"horde_unleashed": MonsterCatalog.HORDE_UNLEASHED_NAME,
++	"alien_power": "SIMBIONTE CÓSMICO", "orbital_power": "ESCUDO ORBITAL",
++}
++
++var opened: Array[Dictionary] = []
++
++func reset() -> void:
++	opened.clear()
++
++func open_at(run, point: Vector2, reward: String, in_space: bool, time: float) -> void:
++	if opened.size() >= 6:
++		opened.pop_front()
++	var offset := 0.0 if in_space else float(run.world_px)
++	opened.append({"point": point + Vector2(offset, 0.0), "reward": reward,
++		"at": float(run.elapsed), "phase": time, "space": in_space})
++
++func project(point: Vector3, center: Vector2, size: float) -> Vector2:
++	return center + Vector2(point.x, -point.y) * size * (5.8 / (5.8 - point.z))
++
++func vertex(corner: int, ring: Vector2) -> Vector3:
++	var edge: Vector2 = RIM[corner % RIM.size()]
++	return Vector3(edge.x * ring.y, ring.x, edge.y * ring.y)
++
++func build_section(faces: Array[Dictionary], rings: Array, rotation: Basis, offset: Vector3) -> void:
++	for belt in range(rings.size() - 1):
++		var low: Vector2 = rings[belt]
++		var high: Vector2 = rings[belt + 1]
++		for side in range(RIM.size()):
++			var a := vertex(side, low)
++			var b := vertex(side + 1, low)
++			var c := vertex(side + 1, high)
++			var d := vertex(side, high)
++			var normal := rotation * (d - a).cross(b - a).normalized()
++			if normal.z <= 0.0:
++				continue
++			var points := PackedVector3Array([rotation * a + offset, rotation * b + offset,
++				rotation * c + offset, rotation * d + offset])
++			var quartz := belt >= 2 and rings.size() == COVER.size()
++			var color := AMETHYST.lightened(0.19) if quartz else (AMETHYST.darkened(0.18) if belt == 1 else BRASS.darkened(0.16 + belt * 0.05))
++			faces.append({"points": points, "depth": (points[0].z + points[2].z) * 0.5, "color": color,
++				"normal": normal, "panel": belt == 1 and side % 2 == 0, "crown": false})
++	var last: Vector2 = rings[-1]
++	var normal := rotation * Vector3.UP
++	if normal.z > 0.0:
++		var vertices := PackedVector3Array()
++		for side in range(RIM.size()):
++			vertices.append(rotation * vertex(side, last) + offset)
++		faces.append({"points": vertices, "depth": (rotation * Vector3(0, last.x, 0) + offset).z,
++			"color": AMETHYST.lightened(0.13) if rings.size() == COVER.size() else BRASS.darkened(0.12),
++			"normal": normal, "panel": false, "crown": true})
++
++func quadrilateral(points: PackedVector2Array, u: float, v: float) -> Vector2:
++	return points[0].lerp(points[1], u).lerp(points[3].lerp(points[2], u), v)
++
++func inset_panel(c: Node2D, points: PackedVector2Array, alpha: float, light: float, pulse: float) -> void:
++	var inner := PackedVector2Array()
++	for p in [Vector2(0.13, 0.14), Vector2(0.87, 0.14), Vector2(0.87, 0.86), Vector2(0.13, 0.86)]:
++		inner.append(quadrilateral(points, p.x, p.y))
++	c.draw_colored_polygon(inner, Color(INK.lerp(AMETHYST, light * 0.45), alpha))
++	inner.append(inner[0])
++	c.draw_polyline(inner, Color(BRASS, alpha * (0.54 + light * 0.28)), 1.4, true)
++	for corner in range(4):
++		c.draw_circle(inner[corner], 1.65, Color(HIGHLIGHT, alpha * 0.87), true, -1, true)
++	var jewel := PackedVector2Array()
++	for p in [Vector2(0.50, 0.84), Vector2(0.67, 0.52), Vector2(0.50, 0.19), Vector2(0.33, 0.52)]:
++		jewel.append(quadrilateral(points, p.x, p.y))
++	c.draw_colored_polygon(jewel, Color(JADE.darkened(0.39 - pulse * 0.23), alpha))
++	c.draw_colored_polygon(PackedVector2Array([jewel[0], jewel[1], jewel[2]]),
++		Color(JADE.lightened(pulse * 0.25), alpha * 0.86))
++	var eye := quadrilateral(points, 0.50, 0.56)
++	c.draw_circle(eye, 2.8, Color(INK, alpha), true, -1, true)
++	c.draw_line(eye, quadrilateral(points, 0.50, 0.34), Color(INK, alpha), 2.2, true)
++
++func draw_reliquary(c: Node2D, center: Vector2, size: float, time: float, reveal: float, alpha: float) -> void:
++	var pulse := 0.62 + sin(time * 4.6) * 0.32
++	var yaw := time * 1.57 + 0.77
++	var tilt := Basis(Vector3.RIGHT, 0.31 + cos(time * 2.61) * 0.075) * Basis(Vector3.UP, yaw)
++	var lift := smoothstep(0.0, 0.43, reveal)
++	var crown := Basis(Vector3.BACK, -lift * 0.57) * tilt
++	var faces: Array[Dictionary] = []
++	build_section(faces, BASE, tilt, Vector3.ZERO)
++	build_section(faces, COVER, crown, Vector3(lift * 0.20, lift * 1.20, lift * 0.15))
++	faces.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.depth < b.depth)
++	for shadow in range(4):
++		var radius := size * (1.17 + shadow * 0.24 + pulse * 0.08)
++		c.draw_circle(center, radius, Color(JADE, alpha * (0.09 - shadow * 0.017)), true, -1, true)
++	if lift > 0.005:
++		var core := center - Vector2(0.0, size * lift * 0.60)
++		c.draw_circle(core, size * (0.35 + pulse * 0.08), Color(JADE, 0.40 * alpha * lift), true, -1, true)
++		c.draw_circle(core, size * 0.17, Color(HIGHLIGHT, alpha * lift), true, -1, true)
++	for face in faces:
++		var vertices := PackedVector2Array()
++		for point in face.points:
++			vertices.append(project(point, center, size))
++		var normal: Vector3 = face.normal
++		var light := clampf(normal.dot(LIGHT), 0.0, 1.0)
++		var shade: Color = Color(INK.lerp(face.color, 0.50 + light * 0.50), alpha)
++		c.draw_colored_polygon(vertices, shade)
++		var perimeter := vertices.duplicate()
++		perimeter.append(vertices[0])
++		c.draw_polyline(perimeter, Color(INK, alpha), 3.0, true)
++		c.draw_line(vertices[-1], vertices[vertices.size() - 2],
++			Color(BRASS.lerp(HIGHLIGHT, light * 0.63), alpha), 1.65, true)
++		if bool(face.panel):
++			inset_panel(c, vertices, alpha, light, pulse)
++		elif bool(face.crown):
++			var top := Vector2.ZERO
++			for p in vertices:
++				top += p / float(vertices.size())
++			var etched := PackedVector2Array()
++			for p in vertices:
++				etched.append(top.lerp(p, 0.66))
++			etched.append(etched[0])
++			c.draw_polyline(etched, Color(HIGHLIGHT, alpha * 0.77), 1.5, true)
++
++func pickup(g, point: Vector2, time: float, with_shadow := true, opacity := 1.0) -> void:
++	var c: Node2D = g.paint_target
++	var pulse := 0.53 + sin(time * 4.6) * 0.28
++	var bob := sin(time * 3.7) * 8.0 + sin(time * 6.3) * 2.0
++	var center := point + Vector2(0.0, bob)
++	if with_shadow:
++		var ground := Vector2(point.x, g.runner.ground_y(point.x) - 1.0)
++		c.draw_set_transform(ground, 0.0, Vector2(39.0, 7.0))
++		c.draw_circle(Vector2.ZERO, 1.0 + pulse * 0.08, Color(JADE, opacity * 0.23), true, -1, true)
++		c.draw_arc(Vector2.ZERO, 0.9, time * 1.4, time * 1.4 + 3.8, 35,
++			Color(HIGHLIGHT, opacity * 0.55), 0.065, true)
++		c.draw_set_transform(Vector2.ZERO)
++	for i in range(6):
++		var spin := time * (0.79 + i * 0.032) + i * TAU / 6.0
++		var mote := center + Vector2(cos(spin) * (53.0 + i % 2 * 7.0),
++			sin(spin) * 28.0 - 5.0 - i % 2 * 16.0)
++		c.draw_circle(mote, 3.4, Color(JADE, opacity * 0.24), true, -1, true)
++		c.draw_circle(mote, 1.55, Color(HIGHLIGHT, opacity * 0.86), true, -1, true)
++	draw_reliquary(c, center, 39.0 if with_shadow else 30.0, time, 0.0, opacity)
++
++func paint_open(g, in_space := false) -> void:
++	var run = g.runner
++	var c: Node2D = g.paint_target
++	for i in range(opened.size() - 1, -1, -1):
++		var animation := opened[i]
++		var time := float(run.elapsed) - float(animation.at)
++		if time < 0.0 or time >= 1.43:
++			opened.remove_at(i)
++			continue
++		if bool(animation.space) != in_space:
++			continue
++		var offset := 0.0 if in_space else float(run.world_px)
++		var center: Vector2 = animation.point - Vector2(offset, smoothstep(0.0, 0.58, time) * 27.0)
++		var reveal := smoothstep(0.13, 0.69, time)
++		var brightness := smoothstep(0.13, 0.28, time) * (1.0 - smoothstep(0.48, 0.94, time))
++		var flash := PackedVector2Array([center + Vector2(-23, 2), center + Vector2(23, 2),
++			center + Vector2(54, -112), center + Vector2(-54, -112)])
++		c.draw_polygon(flash, PackedColorArray([Color(JADE, brightness * 0.67),
++			Color(JADE, brightness * 0.67), Color(JADE, 0.0), Color(JADE, 0.0)]))
++		for ray in range(12):
++			var angle := TAU / 12.0 * ray + float(animation.phase) * 0.12
++			var burst := Vector2.from_angle(angle) * (reveal * 99.0)
++			c.draw_line(center + burst * 0.74, center + burst, Color(HIGHLIGHT, brightness * 0.82), 2.0, true)
++		var alpha := 1.0 - smoothstep(0.66, 1.10, time)
++		draw_reliquary(c, center, 39.0 + sin(reveal * PI) * 8.0,
++			float(animation.phase) + time * 0.45, reveal, alpha)
++		var label_alpha := smoothstep(0.29, 0.44, time) * (1.0 - smoothstep(1.00, 1.40, time))
++		if label_alpha > 0.01:
++			var label := str(TITLES.get(animation.reward, "PODER REVELADO"))
++			var label_at := center - Vector2(0.0, 78.0 + reveal * 20.0)
++			var text_width: float = g.art.body_font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x
++			var bounds := Rect2(label_at - Vector2(text_width * 0.5 + 12.0, 22.0),
++				Vector2(text_width + 24.0, 30.0))
++			g.panel(bounds, Color(INK, label_alpha * 0.9), Color(BRASS, label_alpha * 0.9), 8, 1, false)
++			g.text(label, label_at, 18, Color(HIGHLIGHT, label_alpha), true, true, 1)
+--- a/projeto/scripts/runner.gd
++++ b/projeto/scripts/runner.gd
+@@ -624,7 +624,7 @@
+ 	if space.active: space.impulse();return
+ 	if underbite.busy(): return
+ 	if unleashed.active():
+-		unleashed.press()
++		unleashed.press(self)
+ 		return
+ 	HordeJump.request(self)
+ 
+@@ -1623,7 +1623,12 @@
+ 	return not sky.active and not sky.pending and not space.active and not sewer.active and not sewer.encounter.pending and not blessings.active() and not awakening.active() and not scrap.active() and not bone_spring.active() and not titan.active() and not gravewing.active() and not webbound.active() and not underbite.active() and not grave_grinder.active() and not unleashed.active() and webbound.deliveries.passengers.is_empty() and transform_left <= 0 and perk_left <= 0 and boost_left <= 0
+ 
+ func collect_bonus_pickup(kind: String, point: Vector2) -> bool:
++	if kind == HordeBonusDirector.RELIQUARY:
++		if dead or leader_index() < 0 or not power_eligible():
++			return false
++		kind = bonus_director.draw_reward(self)
+ 	var before: int = bonuses
++	var first_event := events.size()
+ 	match kind:
+ 		Unleashed.PICKUP:
+ 			if not dead and Unleashed.ID in power_owned and power_eligible() and leader_index() >= 0:
+@@ -1686,7 +1691,11 @@
+ 			activate_boost()
+ 			bonuses += 1
+ 			events.append({"type": "boost", "x": point.x, "y": point.y})
+-	return bonuses > before
++	if bonuses <= before:
++		return false
++	if kind in HordeBonusDirector.REWARDS:
++		events.insert(first_event, {"type": "reliquary_open", "reward": kind, "x": point.x, "y": point.y})
++	return true
+ 
+ func mark_power_collected() -> void :
+ 	bonus_director.collected(self)
+--- a/projeto/scripts/space_combat.gd
++++ b/projeto/scripts/space_combat.gd
+@@ -315,7 +315,10 @@
+ 			"boarding":
+ 				e.taken = true;pilot_kind = str(e.get("ship","tour_bus"));pilot_left = 5.0;pilot_hp = 3;shot_clock = .45
+ 				r.hit_grace = maxf(r.hit_grace,.65);s.visual.notify("NAVE • MESMO CONTROLE • 3 DE CASCO",3,2.0)
+-			"alien_power","orbital_power": e.taken = true;give_power(s,r,7 if e.kind=="alien_power" else 8)
++			"alien_power","orbital_power":
++				e.taken = true
++				r.events.append({"type": "reliquary_open", "reward": e.kind, "space": true, "x": e.x, "y": e.y})
++				give_power(s, r, 7 if e.kind == "alien_power" else 8)
+ 			"eye": e.taken = true;r.eyes_collected += 1;r.events.append({"type":"eye","x":e.x,"y":e.y})
+ 			"monolith":
+ 				e.taken = true;r.coins += 40;s.charge = 100
+@@ -424,8 +427,11 @@
+ 		art.sprite(c,"fleet",10+posmod(int(float(e.age)*3),2),p,83,sin(float(e.age)*2)*.05,tint)
+ 		g.home_menu.label(g,"+",p+Vector2(0,-43),25,g.MINT,true)
+ 		return true
+-	if e.kind in ["alien_power","orbital_power","fuel","core"]:
+-		var frame = {"alien_power":12,"orbital_power":13,"fuel":14,"core":15}[e.kind]
++	if e.kind in ["alien_power", "orbital_power"]:
++		g.reliquary_view.pickup(g, p, float(s.age) + float(e.y) * 0.011, false, alpha)
++		return true
++	if e.kind in ["fuel","core"]:
++		var frame = 14 if e.kind == "fuel" else 15
+ 		c.draw_circle(p,36,Color(.45,.9,1,.065*alpha))
+ 		art.sprite(c,"fleet",frame,p,60,sin(float(e.age)*2)*.045,tint)
+ 		return true
+--- a/projeto/tests/preview_horde_unleashed.gd
++++ b/projeto/tests/preview_horde_unleashed.gd
+@@ -47,7 +47,7 @@
+ 				spans += 1
+ 		if street.dead:
+ 			break
+-	var success: bool = power.duration == 8.0 and power.population() == 18 \
++	var success: bool = power.duration == 8.0 and power.population() == 30 \
+ 		and car.get("unleashed_smashed", false) and spans == 1 and street.losses == 0 \
+ 		and street.rescues == 1 and street.active_count() == 2
+ 	print("UNLEASHED_BASE ", {"ok": success, "travessias": spans, "resgates": street.rescues,
+@@ -56,6 +56,50 @@
+ 
+ func upgrade_index(id: String) -> int:
+ 	return MonsterCatalog.POWER_UPGRADES.find_custom(func(row): return row.id == id)
++
++func aim_for_reward(street: HordeRun, kind: String) -> bool:
++	for candidate in range(700):
++		street.bonus_director.rng.seed = candidate
++		if street.bonus_director.draw_reward(street) == kind:
++			street.bonus_director.rng.seed = candidate
++			return true
++	return false
++
++func progression_rules() -> bool:
++	var street := HordeRun.new()
++	var levels := {}
++	var order: Array = MonsterCatalog.ORDERED_POWER_UPGRADES[Power.ID]
++	for tier in range(5):
++		street.start({}, 437, 0, [0], [0], [Power.ID], levels)
++		quiet_track(street)
++		var power := street.unleashed
++		if not street.collect_bonus_pickup(Power.PICKUP, Vector2(street.ANCHOR, street.FLOOR - 65.0)):
++			return false
++		while power.transforming(street):
++			street.advance(DT)
++		if power.duration != Power.DURATIONS[tier] or power.population() != 30:
++			return false
++		for i in range(31):
++			street.advance(DT, true)
++		street.advance(DT)
++		street.jump()
++		for i in range(13):
++			street.advance(DT, true)
++		if power.drop_time > 0.0 or power.raised < 0.86 or power.fast_drop:
++			return false
++		street.advance(DT)
++		street.jump()
++		street.advance(DT, true)
++		street.advance(DT)
++		if not power.fast_drop:
++			return false
++		for i in range(13):
++			street.advance(DT)
++		if power.slam_left <= 0.0:
++			return false
++		if tier < order.size():
++			levels[order[tier]] = 1
++	return true
+ 
+ func demo() -> void:
+ 	root.size = Vector2i(1280, 720)
+@@ -71,13 +115,14 @@
+ 		quit(1)
+ 		return
+ 	var base_ok := base_rules()
++	var levels_ok := progression_rules()
+ 	game.capture_mode = true
+ 	game.data = MonsterCatalog.defaults()
+ 	game.data.tutorial_complete = true
+-	game.data.player_level = 11
+-	game.data.wallet = 10000
+-	var market_ok: bool = game.buy_power(Power.ID) and not game.buy_power_upgrade(upgrade_index("unleashed_slam"))
+-	for id in ["unleashed_climb", "unleashed_weight", "unleashed_slam"]:
++	game.data.player_level = 13
++	game.data.wallet = 12000
++	var market_ok: bool = game.buy_power(Power.ID) and not game.buy_power_upgrade(upgrade_index("unleashed_time"))
++	for id in ["unleashed_climb", "unleashed_weight", "unleashed_slam", "unleashed_time"]:
+ 		market_ok = market_ok and game.buy_power_upgrade(upgrade_index(id))
+ 	Input.set_mouse_mode(Input.MOUSE_MODE_HIDDEN)
+ 	game.start_run()
+@@ -86,9 +131,10 @@
+ 	var street: HordeRun = game.runner
+ 	quiet_track(street)
+ 	street.add_member(0, false, Vector2(street.ANCHOR - 52.0, street.FLOOR))
+-	var x := float(street.ANCHOR)
++	var x := float(street.ANCHOR) + 373.0
+ 	var floor := float(street.FLOOR)
+-	street.add_entity(Power.PICKUP, x + 195.0, floor - 65.0)
++	var mystery := street.add_entity(HordeBonusDirector.RELIQUARY, x + 195.0, floor - 65.0)
++	var draw_ok := aim_for_reward(street, Power.PICKUP)
+ 	street.add_entity("bomb", x + 540.0, floor)
+ 	var car := street.add_entity("car", x + 830.0, floor, 0, 70.0, false, 1)
+ 	var gaps: Array[Dictionary] = [
+@@ -112,12 +158,17 @@
+ 	var completed := 0
+ 	var slam_cued := [false, false]
+ 	var pressed_at := -1
++	var pressing_slam := -1
++	var practice := 0
++	var practice_started := 0.0
++	var second: Dictionary = {}
++	var second_revealed := -1.0
+ 	var starting_frame := Engine.get_process_frames()
+ 	var peak := 0.0
+ 	var count_at_peak := 0
+ 	var landed := 0
+ 	var losses_seen := 0
+-	for tick in range(24 * FPS):
++	for tick in range(37 * FPS):
+ 		await process_frame
+ 		if street.dead:
+ 			break
+@@ -133,7 +184,27 @@
+ 			cues.coleta = t
+ 		if power.active() and not cues.has("sino"):
+ 			cues.sino = t
+-		if power.active() and next_gap < gaps.size() and power.span.is_empty() and power.drop_time <= 0.0:
++		if power.active() and next_gap == 0:
++			var since := t - float(cues.get("sino", t))
++			if practice == 0 and since > 0.73:
++				game.press_at(TOUCH, FINGER)
++				practice = 1
++				practice_started = t
++			elif practice == 1 and t - practice_started >= 0.47:
++				game.release_touch(FINGER)
++				practice = 2
++				practice_started = t
++			elif practice == 2 and t - practice_started >= 0.19:
++				game.press_at(TOUCH, FINGER)
++				practice = 3
++			elif practice == 3 and power.drop_time <= 0.0:
++				cues.retomou_subida = t
++				practice = 4
++				practice_started = t
++			elif practice == 4 and t - practice_started >= 0.16:
++				game.release_touch(FINGER)
++				practice = 5
++		if power.active() and practice == 5 and next_gap < gaps.size() and power.span.is_empty() and power.drop_time <= 0.0:
+ 			var remaining := float(gaps[next_gap].x) - lead_x
+ 			var label := "subida_%d" % (next_gap + 1)
+ 			if remaining < 444.0 and not cues.has(label):
+@@ -150,17 +221,20 @@
+ 			completed += 1
+ 			cues["travessia_%d" % completed] = t
+ 		previous_span = not power.span.is_empty()
+-		if completed > 0 and power.drop_time > 0.0 and not slam_cued[completed - 1]:
++		if completed > 0 and power.drop_time > 0.0 and not slam_cued[completed - 1] and pressed_at < 0 and pressing_slam < 0:
+ 			var vehicle := bus if completed == 1 else tank
+ 			var front_edge := float(vehicle.x) - float(vehicle.width) * 0.5
+ 			if front_edge - lead_x < 215.0 and power.raised >= 0.29:
+ 				game.press_at(TOUCH, FINGER)
+-				slam_cued[completed - 1] = power.fast_drop
+ 				pressed_at = tick
++				pressing_slam = completed - 1
+ 				cues["pancada_%d" % completed] = t
+ 		if pressed_at >= 0 and tick - pressed_at >= 2:
+ 			game.release_touch(FINGER)
+ 			pressed_at = -1
++		if pressing_slam >= 0 and power.fast_drop:
++			slam_cued[pressing_slam] = true
++			pressing_slam = -1
+ 		if power.slam_left > 0.0 and landed < completed:
+ 			landed += 1
+ 			cues["impacto_%d" % landed] = t
+@@ -171,16 +245,24 @@
+ 		count_at_peak = maxi(count_at_peak, street.active_count() + power.visible_reinforcements(street))
+ 		if cues.has("sino") and not power.active() and not cues.has("fim"):
+ 			cues.fim = t
+-		if cues.has("fim") and t - float(cues.fim) >= 1.2:
+-			break
+-	var passed: bool = base_ok and market_ok and completed == 2 and grip_count == 2 and landed == 2 \
++		if cues.has("fim") and second.is_empty() and t - float(cues.fim) >= 0.28:
++			draw_ok = draw_ok and aim_for_reward(street, "boost")
++			second = street.add_entity(HordeBonusDirector.RELIQUARY, lead_x + 373, floor - 65)
++			cues.segunda_reliquia = t
++		if not second.is_empty() and second.taken and second_revealed < 0.0 and street.boost_left > 0.0:
++			second_revealed = t
++			cues.segundo_poder = t
++		if second_revealed >= 0.0 and t - second_revealed >= 1.65:
++			break
++	var passed: bool = base_ok and levels_ok and market_ok and draw_ok and completed == 2 and grip_count == 2 and landed == 2 \
+ 		and slam_cued.all(func(value): return value) and bus.get("unleashed_smashed", false) \
+ 		and tank.get("unleashed_smashed", false) and street.losses == 0 and street.active_count() == 7 \
+-		and count_at_peak == 37 and peak >= 0.98 and not power.active() and cues.has("fim")
++		and count_at_peak == 37 and peak >= 0.98 and not power.active() and cues.has("fim") \
++		and mystery.taken and second_revealed >= 0.0 and cues.has("retomou_subida")
+ 	var report := {"ok": passed, "base": base_ok, "mercado": market_ok, "horda": street.active_count(),
+ 		"maior_horda": count_at_peak, "salvos": street.rescues, "perdas": street.losses, "moedas": street.coins,
+ 		"travessias": completed, "garras": grip_count, "pancadas": slam_cued, "torre": peak,
+-		"causas_de_perda": street.loss_causes,
++		"causas_de_perda": street.loss_causes, "cinco_niveis": levels_ok, "reliquias": draw_ok and second_revealed >= 0.0,
+ 		"inicio": float(starting_frame) / FPS, "cenas": cues}
+ 	var path := OS.get_environment("UNLEASHED_TRACE")
+ 	if not path.is_empty():

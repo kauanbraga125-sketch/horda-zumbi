@@ -1,0 +1,12 @@
+{
+  "version": "0.11.9",
+  "base": {
+    "filename": "Horda-Zumbi-v0.11.8-Backup-do-Projeto.zip",
+    "sha256": "f5dd8076ae1a2c3ffc6267dc44c03b51f74ef2cf109721aa97c749e61c966cf5"
+  },
+  "overlay": {
+    "filename": "Horda-Zumbi-v0.11.9-Atualizacao.zip",
+    "bytes": 9536257,
+    "sha256": "22877f27cd9ba465ffb39647191c399b924ef242cf424262fc42ff24efce6cd9"
+  }
+}
