@@ -1,5 +1,7 @@
 extends Node2D
 
+const ForegroundOutline = preload("res://scripts/foreground_outline.gd")
+
 const SAVE_PATH = "user://noite-da-horda.json"
 const CREAM = Color("fff1d3")
 const GOLD = Color("ffc66a")
@@ -13,9 +15,39 @@ const CAMERA_MIN_ZOOM = 0.9 / 0.95
 
 
 const MOTORCYCLE_RIDER_SEAT_OFFSET = Vector2(9.0, -18.0)
+const BillVaultArt = preload("res://scripts/bill_cofre_arte.gd")
+const BillScenes = preload("res://scripts/bill_aparicoes.gd")
+const BaraoPurchaseArt = preload("res://scripts/barao_suborno_arte.gd")
+const CityStoryArt = preload("res://scripts/city_story_art.gd")
 
 var hub = HordeHub.new()
 var prepare_ui = preload("res://scripts/prepare_ui.gd").new()
+var awakening_view := preload("res://scripts/awakening_visual.gd").new()
+var scrap_view := preload("res://scripts/scrap_jackpot_view.gd").new()
+var bone_view := preload("res://scripts/bone_spring_view.gd").new()
+var titan_view := preload("res://scripts/patchwork_titan_view.gd").new()
+var gravewing_view := preload("res://scripts/gravewing_view.gd").new()
+var webbound_view := preload("res://scripts/webbound_view.gd").new()
+var underbite_view := preload("res://scripts/underbite_view.gd").new()
+var grinder_view := preload("res://scripts/grave_grinder_view.gd").new()
+var unleashed_view := preload("res://scripts/horde_unleashed_view.gd").new()
+var reliquary_view := preload("res://scripts/mystery_reliquary_view.gd").new()
+var pit_view := preload("res://scripts/pit_view.gd").new()
+const StoryCampaign = preload("res://scripts/story_campaign.gd")
+const CampaignEconomy = preload("res://scripts/campaign_economy.gd")
+var story := StoryCampaign.new()
+var story_view := preload("res://scripts/story_view.gd").new()
+var story_map := preload("res://scripts/story_map.gd").new()
+const CemeteryMission = preload("res://scripts/cemetery_mission.gd")
+var cemetery_view := preload("res://scripts/cemetery_mission_view.gd").new()
+var cemetery_tomb_scene := preload("res://scripts/cemetery_rescue.gd").new()
+var cemetery_coveiro_scene := preload("res://scripts/cemetery_coveiro_scene.gd").new()
+var cemetery_victory_scene := preload("res://scripts/cemetery_victory_scene.gd").new()
+var city_arrival := preload("res://scripts/city_arrival.gd").new()
+var city_chase := preload("res://scripts/city_chase.gd").new()
+var coveiro_battle := preload("res://scripts/coveiro_battle.gd").new()
+var cemetery_save_pending := false
+var cemetery_reward := Vector2i.ZERO
 var codex = HordeCodex.new()
 var revive_used = false
 var revive_offered = false
@@ -23,6 +55,7 @@ var art = HordeArt.new()
 var actor = HordeActor.new(art)
 var scenery = HordeScene.new(art, actor)
 var effects = HordeEffects.new()
+var shield_art = preload("res://scripts/run_shield_art.gd").new()
 var passenger_captures = HordeVehicleCaptures.new()
 var panel_styles: Dictionary = {}
 var market_layout_size = Vector2(-1, -1)
@@ -50,7 +83,8 @@ var shop_dialog = preload("res://scripts/shop_dialog.gd").new()
 var run_intro = preload("res://scripts/run_intro.gd").new()
 var adventure_art = preload("res://scripts/adventure_art.gd").new()
 var sound: HordeSound
-var runner = HordeRun.new()
+var runner = preload("res://scripts/rabisco/corrida_tita.gd").new()
+var special_birds = preload("res://scripts/special_birds.gd").new()
 var data: Dictionary = MonsterCatalog.defaults()
 var screen = "home"
 var ui_time = 0.0
@@ -74,6 +108,10 @@ var capture_freeze = false
 var pressed_button = ""
 var paint_target: Node2D
 var world_canvas: Node2D
+var cemetery_arrival_layer: CanvasGroup
+var cemetery_arrival_canvas: Node2D
+var goteira_view = preload("res://scripts/goteira_view.gd").new()
+var cinema_view = preload("res://scripts/cinema_view.gd").new()
 var layout_origin = Vector2.ZERO
 var camera_zoom = CAMERA_BASE_ZOOM
 var ui_effects = HordeEffects.new()
@@ -130,21 +168,39 @@ const LAB_LABELS = ["SUBIDA • CÉU SOMBRIO", "ESGOTO • FUGA DE JET SKI", "CA
 
 func _ready() -> void :
 	home_menu.attach(self)
+	market.ambience.attach(self)
+	market.accessories_view.attach(self)
+	story_map.attach(self)
 	Engine.max_fps = 60
 	paint_target = self
 	world_canvas = Node2D.new();world_canvas.z_index = -1
 	add_child(world_canvas);world_canvas.draw.connect(paint_world)
+	cemetery_arrival_layer = CanvasGroup.new()
+	cemetery_arrival_layer.z_index = 2
+	cemetery_arrival_layer.hide()
+	add_child(cemetery_arrival_layer)
+	cemetery_arrival_canvas = Node2D.new()
+	cemetery_arrival_layer.add_child(cemetery_arrival_canvas)
+	cemetery_arrival_canvas.draw.connect(paint_cemetery_arrival)
 	sewer_background_canvas = Node2D.new();sewer_background_canvas.z_index = -1;world_canvas.add_child(sewer_background_canvas)
 	var sewer_material = ShaderMaterial.new();sewer_material.shader = preload("res://scripts/sewer_bridge.gdshader");sewer_background_canvas.material = sewer_material
 	sewer_background_canvas.draw.connect(paint_sewer_background);sewer_background_canvas.visible = false
 	sewer_street_clip = Control.new();sewer_street_clip.z_index = -2;sewer_street_clip.clip_contents = true;sewer_street_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE;world_canvas.add_child(sewer_street_clip)
 	sewer_street_canvas = Node2D.new();sewer_street_clip.add_child(sewer_street_canvas);sewer_street_canvas.draw.connect(paint_sewer_street)
+	awakening_view.attach(self)
 	foreground_canvas = Node2D.new();world_canvas.add_child(foreground_canvas);foreground_canvas.draw.connect(paint_foreground)
-	var outline = ShaderMaterial.new();outline.shader = preload("res://scripts/foreground.gdshader");foreground_canvas.material = outline
+	var foreground_material := ShaderMaterial.new()
+	foreground_material.shader = preload("res://scripts/foreground.gdshader")
+	foreground_canvas.material = foreground_material
+	foreground_canvas.set_meta(ForegroundOutline.ENABLED, true)
+	pit_view.attach(self)
+	city_arrival.attach(self)
+	goteira_view.attach(self)
 	market_clip = Control.new();market_clip.z_index = 3;market_clip.position = Vector2(339, 179);market_clip.size = Vector2(853, 435)
 	market_clip.clip_contents = true;market_clip.mouse_filter = Control.MOUSE_FILTER_IGNORE;market_clip.visible = false;add_child(market_clip)
 	market_canvas = Node2D.new();market_canvas.position = - market_clip.position;market_clip.add_child(market_canvas)
 	market_canvas.draw.connect(paint_market_rows)
+	birds_ui.attach(self)
 	item_lab.attach(self)
 	configure_layout()
 	reward_rng.randomize()
@@ -152,18 +208,20 @@ func _ready() -> void :
 	capture_mode = "--space-test" in OS.get_cmdline_user_args() or "--sprite-preview" in OS.get_cmdline_user_args() or "--rig-preview" in OS.get_cmdline_user_args() or "--v7-preview" in OS.get_cmdline_user_args() or "--capture" in OS.get_cmdline_user_args() or "--motion-preview" in OS.get_cmdline_user_args() or "--menu-preview" in OS.get_cmdline_user_args()
 	if not test_mode and not capture_mode:
 		data = read_save()
-		if apply_test_funds(): save_game()
 	sound = HordeSound.new()
 	add_child(sound)
 	sound.set_mix(data.audio_levels)
 	sound.set_enabled(bool(data.audio))
 	sound.set_music("moon_menu");sound.set_menu(true)
 	intro_canvas = Node2D.new();world_canvas.add_child(intro_canvas);intro_canvas.z_index = 2
-	var mat = ShaderMaterial.new();mat.shader = preload("res://scripts/intro_clip.gdshader");intro_canvas.material = mat
-	intro_canvas.draw.connect(func():run_intro.paint(self,intro_canvas))
+	run_intro.attach(self,intro_canvas)
 	shop_canvas = Node2D.new();shop_canvas.z_index = 90;add_child(shop_canvas)
 	shop_canvas.draw.connect(func():
-		var old = paint_target;paint_target = shop_canvas;shop_dialog.paint(self);paint_target = old)
+		var old = paint_target
+		paint_target = shop_canvas
+		shop_dialog.paint(self)
+		market.paint_discovery(self)
+		paint_target = old)
 	if not test_mode and not capture_mode and int(data.active_souls) > 0:
 		HordeProgress.settle(data, int(data.active_souls), reward_rng);save_game()
 	if not test_mode and not capture_mode: begin_ritual()
@@ -183,26 +241,49 @@ func resume_bird_receipt() -> void:
 func _process(dt: float) -> void :
 	shop_dialog.update(dt)
 	if is_instance_valid(shop_canvas):shop_canvas.queue_redraw()
-	if is_instance_valid(intro_canvas):
-		intro_canvas.visible = intro_left>0 and screen=="run"
-		intro_canvas.material.set_shader_parameter("floor_line",world_canvas.to_global(Vector2(0,HordeRun.FLOOR)).y)
-		intro_canvas.queue_redraw()
 	if not capture_freeze: birds_ui.update(self,dt)
 	if screen == "sprite_lab" and not sprite_paused: sprite_clock += dt
 	if screen == "item_lab": item_lab.update(dt)
 	if screen == "prepare" and not capture_freeze: prepare_ui.update(self, dt)
 	home_menu.set_visible(screen == "home")
 	configure_layout()
+	run_intro.sync(self)
 	world_canvas.queue_redraw();foreground_canvas.queue_redraw()
+	awakening_view.sync(self)
 	if capture_freeze:
+		goteira_view.sync(self)
+		cinema_view.sync(self)
 		queue_redraw()
 		return
 	if not capture_freeze: ui_time += dt
+	story_view.update_result(self, dt)
+	if screen in ["story_map", "story_opening", "cemetery_tomb_intro"]: story_map.update(self, dt)
+	if screen == "cemetery_tomb_scene" and cemetery_tomb_scene.update(dt):
+		complete_cemetery_tomb_scene()
+	if screen == "cemetery_coveiro_scene":
+		if cemetery_coveiro_scene.update(self, dt):
+			complete_cemetery_coveiro_scene()
+		else:
+			scenery.update(dt, runner)
+			effects.update(dt, runner.speed)
+	elif screen == "cemetery_victory_scene":
+		if cemetery_victory_scene.update(self, dt):
+			complete_cemetery_victory_scene()
+		else:
+			scenery.update(dt, runner)
+			effects.update(dt, 0.0)
+	elif screen == "city_arrival_scene" and city_arrival.update(self, dt):
+		complete_city_arrival()
+	elif screen == city_chase.SCREEN and city_chase.update(self, dt):
+		data.story.city_chase_seen = true
+		data.story.city_chase_revision = city_chase.REVISION
+		save_game()
+		change_screen("run")
 	codex.update(self,dt)
 	hub.update(self, dt)
-	market.update(dt)
-	market_clip.visible = screen == "market"
-	if screen == "market": market_canvas.queue_redraw()
+	market_clip.visible = screen == "market" and market.category < 3
+	market.sync_backdrop(self)
+	if market_clip.visible: market_canvas.queue_redraw()
 	toast_left = maxf(0, toast_left - dt)
 	shake = maxf(0, shake - dt * 20)
 	if screen == "run" and quake_left > 0.0:
@@ -212,62 +293,120 @@ func _process(dt: float) -> void :
 	coin_pulse = maxf(0, coin_pulse - dt * 4)
 	if screen == "run": perfect_left = maxf(0,perfect_left-dt)
 	position = layout_origin + (Vector2(sin(ui_time * 83), cos(ui_time * 71)) * shake * 0.45 if screen == "run" else Vector2.ZERO)
-	if screen == "run" and not capture_freeze and intro_left<=0: update_run_visuals(dt)
+	if screen == "run" and not capture_freeze and intro_left <= 0:
+		shield_art.update(runner,dt)
+		update_run_visuals(dt)
 	if screen == "home": update_rewards(dt)
 	if end_delay >= 0:
 		end_delay -= dt
 		if end_delay < 0: change_screen("developer" if lab_active else "results")
+	goteira_view.sync(self)
+	cinema_view.sync(self)
 	queue_redraw()
 
 func _physics_process(dt: float) -> void :
-	if screen != "run" or capture_freeze: return
-	if intro_left>0:
-		intro_left = maxf(0,intro_left-dt);return
-	runner.advance(dt, jump_held)
+	if screen != "run": return
+	if capture_freeze:
+		special_birds.tick_frozen_rabisco(dt)
+		return
+	if intro_left > 0.0:
+		run_intro.advance(self,minf(intro_left,dt))
+		intro_left = maxf(0.0,intro_left-dt)
+		if intro_left < .00001:
+			intro_left = 0.0
+			run_intro.sync(self)
+		return
+	if run_intro.active:
+		run_intro.sync(self)
+	var held: bool = special_birds.before_step(dt,jump_held)
+	var world_step: float = special_birds.rabisco_track_step(dt)
+	if world_step > 0.0:
+		var before: float = runner.elapsed
+		var before_world: float = runner.world_px
+		runner.advance(world_step, held)
+		city_chase.update_run(self, before_world)
+		if runner.is_story_course() and runner.area() == MonsterCatalog.VALE_ANOMALIAS:
+			art.vale.play_story_cues(sound, before_world, runner)
+		if fighting_coveiro() and not runner.dead and runner.elapsed > before:
+			coveiro_battle.advance(self, runner.elapsed - before)
 	update_camera(dt)
-	if not lab_active: analytics.sample(runner)
+	special_birds.after_step(dt)
+	bone_view.track_steps(runner, sound)
+	if runner.is_story_course(): story.observe(self)
+	elif not lab_active and not runner.cemetery_mission.active(): analytics.sample(runner)
 	consume_run_events()
-	check_challenges()
+	if not runner.cemetery_mission.active() and not runner.is_story_course(): check_challenges()
 	last_save += dt
 	if last_save > 12:
 		last_save = 0
 		save_game()
 
 func change_screen(next: String) -> void :
-	if screen == "results" and next != "results": hub.result_ui.leave(self)
+	if screen == "results" and next != "results": hub.result_ui.leave(self, next != "graves")
 	if next == "prepare": prepare_ui.enter(self, screen == "market")
 	if next in ["home", "results", "developer"]: passenger_captures.clear()
 	market_touch = -999
 	market_touch_action = ""
-	if next in ["pause", "results"] and screen == "run": frozen_world_time = ui_time
+	if next in ["pause", "results", "story_result", "cemetery_result"] and screen == "run": frozen_world_time = ui_time
 	if next in ["home", "missions", "results"]: begin_ritual()
 	if next == "results":
 		result_time = 0;result_full_flash = 0;result_level = int(run_report.get("old_level", data.player_level))
 	sound.set_jar(false)
 	screen = next
+	if next in ["story", "story_result", "cemetery_result"]:
+		story_view.enter(self)
+	if next != "birds": birds_ui.hide_collection()
+	story_map.set_screen(self)
+	special_birds.sync_visibility(next)
+	cinema_view.sync(self)
 	if next == "results": hub.result_ui.enter(self)
 	home_menu.set_visible(next == "home")
-	market_clip.visible = next == "market"
+	market_clip.visible = next == "market" and market.category < 3
 	item_lab.set_visible(next == "item_lab")
 	buttons.clear()
 	pressed_button = ""
 	jump_touches.clear()
 	jump_held = false
-	sound.set_music(sound.course_music(runner) if next in ["run", "pause"] or (next == "settings" and settings_from == "pause") else "moon_menu")
+	if next == "story_opening":
+		sound.set_music(story_map.opening.MUSIC)
+	elif next == "cemetery_tomb_intro":
+		sound.set_music(story_map.tomb_intro.MUSIC)
+	elif next == "cemetery_tomb_scene":
+		sound.set_music(cemetery_tomb_scene.music_key)
+	elif next == "cemetery_coveiro_scene":
+		sound.set_music(cemetery_coveiro_scene.MUSIC)
+	elif next == "cemetery_victory_scene":
+		sound.set_music(cemetery_victory_scene.MUSIC)
+	elif next == "city_arrival_scene":
+		sound.set_music(city_arrival.MUSIC)
+	elif next == city_chase.SCREEN:
+		sound.set_music(city_chase.MUSIC)
+	else:
+		sound.set_music(sound.course_music(runner) if next in ["run", "pause"] or (next == "settings" and settings_from == "pause") else "moon_menu")
 	sound.set_menu(next == "home")
 	sound.set_area(runner.area(), next == "run" and not runner.dead)
 	sound.update_course(runner, next == "run" and not runner.dead)
 	configure_layout();world_canvas.queue_redraw()
+	market.sync_backdrop(self)
 	queue_redraw()
 
-func start_run() -> void :
-	var active_items = HordeMeta.take_prepared_inventory(data)
+func start_run(starting_area: int = 0, cemetery_story := false, chapter: Dictionary = {},
+		arriving_horde: Array[int] = [], city_opening := false) -> void :
+	var story_run := not chapter.is_empty()
+	var cemetery_act := int(chapter.get("cemetery_mission", -1))
+	var prepared_items: Array = data.prepared_items.duplicate()
+	var active_items: Dictionary = {} if story_run else HordeMeta.take_prepared_inventory(data)
+	if cemetery_story and active_items.erase("double_horde"):
+		data.prepared_items.append("double_horde")
 	# Activation already paid for these items. Persist their handoff before play.
 	if not active_items.is_empty() and not save_game():
-		data.prepared_items.assign(active_items.keys())
+		data.prepared_items.assign(prepared_items)
 		show_toast("NÃO FOI POSSÍVEL SALVAR. TENTE COMEÇAR NOVAMENTE.")
 		return
+	if not story_run: story.clear_attempt()
+	special_birds.close()
 	passenger_captures.clear()
+	reliquary_view.reset()
 	fly_visual_states.clear()
 	fly_panic_until = -1.0
 	camera_focus = 0;camera_zoom = CAMERA_BASE_ZOOM;camera_ground_shift = 0;camera_sewer_pan = 0
@@ -275,15 +414,43 @@ func start_run() -> void :
 	run_settled = false;run_report = {};data.active_souls = 0
 	run_mission_report = {"points":0,"coins":0,"bonuses":0,"eyes":0}
 	run_ritual_reports.clear();hub.result_ui.reset()
-	runner.start(data.levels, 0, 0, data.areas, data.owned, data.power_owned, data.power_levels)
+	var upgrades: Dictionary = data.levels
+	if cemetery_story:
+		upgrades = upgrades.duplicate()
+		upgrades.horde = 2 if cemetery_act >= 0 else 0
+	elif story_run:
+		upgrades = upgrades.duplicate()
+		upgrades.horde = arriving_horde.size() - 1 if not arriving_horde.is_empty() else maxi(2, int(upgrades.horde))
+	var course := chapter.duplicate()
+	if cemetery_story:
+		course.cemetery_layout = true
+	elif not story_run and not data.cemetery_scenarios.is_empty():
+		course.cemetery_scenarios = data.cemetery_scenarios
+	var travel_with_skeleton := cemetery_story and cemetery_act in [CemeteryMission.Act.ESCAPE, CemeteryMission.Act.COVEIRO, CemeteryMission.Act.TUNNEL]
+	var starter := 0 if cemetery_story else int(data.get("skin", 0))
+	if not arriving_horde.is_empty():
+		starter = arriving_horde[0]
+	runner.start(upgrades, int(course.get("seed", 0)), starter, data.areas, data.owned, data.power_owned,
+		data.power_levels, starting_area, course)
+	if runner.is_story_course() and runner.area() == MonsterCatalog.VALE_ANOMALIAS:
+		art.vale.prepare_story()
+	if travel_with_skeleton and not runner.members.is_empty():
+		runner.members[0].kind = 1
+	for index in arriving_horde.size():
+		runner.members[index].kind = arriving_horde[index]
+	shield_art.reset()
 	runner.active_cosmetics = data.get("active_cosmetics", []).duplicate()
 	runner.bird.configure(data)
 	runner.configure_items(active_items, reward_rng.randf() < HordeMeta.EYE_RUN_CHANCE)
-	runner.tutorial_enabled = not bool(data.tutorial_complete) and int(data.runs) == 0
-	if not lab_active and not test_mode and not capture_mode: analytics.begin_run(runner, data.levels)
-	data.tutorial_complete = true
-	save_game()
+	runner.tutorial_enabled = not story_run and not bool(data.tutorial_complete) and int(data.runs) == 0
+	if not story_run:
+		if not lab_active and not test_mode and not capture_mode: analytics.begin_run(runner, upgrades)
+		data.tutorial_complete = true
+		save_game()
 	effects.clear();ui_effects.clear()
+	scrap_view.reset()
+	bone_view.reset()
+	titan_view.reset()
 	scenery.reset();voice_tick = 1.8
 	run_challenges.clear()
 	last_stats = {};mission_born_stats.clear()
@@ -292,23 +459,114 @@ func start_run() -> void :
 	toast_left = 0
 	last_save = 0
 	perfect_left = 0
-	intro_left = 1.5
-	sound.play("heavy_land",-23)
-	change_screen("run")
+	var opens_city := city_chase.prepare(self, city_opening)
+	intro_left = 0.0 if cemetery_story or not arriving_horde.is_empty() or opens_city else run_intro.DURATION
+	if fighting_coveiro():
+		coveiro_battle.load_art(scenery.cemetery_art)
+		cemetery_victory_scene.load_art(self)
+		coveiro_battle.start(self, bool(chapter.get("coveiro_retry", false)))
+	change_screen(city_chase.SCREEN if opens_city else "run")
+	special_birds.begin(self)
+	if opens_city:
+		special_birds.sync_visibility(screen)
+	if intro_left > 0.0:
+		run_intro.begin(self)
 
 func consume_run_events() -> void :
 	var save_after_events = false
 	var soul_sound_played = false
 	for e in runner.drain_events():
-		if not lab_active and not test_mode and not capture_mode: analytics.record_event(runner, e)
+		if not runner.is_story_course() and not runner.cemetery_mission.active() and not lab_active and not test_mode and not capture_mode: analytics.record_event(runner, e)
 		var point = Vector2(float(e.get("x", HordeRun.ANCHOR)), float(e.get("y", HordeRun.FLOOR)))
 		match e.type:
+			"city_signal":
+				effects.spark(point, runner.story_course.tint, 22)
+				effects.ring(point, runner.story_course.tint)
+				sound.play("space_energy", -12)
+			"chapter_key_found", "chapter_seal_open":
+				var palette: Array = cemetery_view.COLORS if e.type == "chapter_key_found" else cemetery_view.SEAL_COLORS
+				var color: Color = palette[int(e.index)]
+				effects.spark(point, color, 22)
+				sound.play("guard" if e.type == "chapter_key_found" else "space_energy", -13)
+				shake = maxf(shake, 1.4)
+				if e.type == "chapter_key_found" and runner.cemetery_mission.heading_to_tomb() and cemetery_progress() == CemeteryMission.Act.KEYS:
+					data.cemetery_keys_ready = true
+					save_after_events = true
+				if e.type == "chapter_seal_open" and int(e.count) == CemeteryMission.KEY_COUNT: sound.play("chapel_bell", -15)
+			"chapter_lock_start":
+				sound.play("metal_push", -23)
+				var previous := cemetery_seals()
+				data.cemetery_seals = previous | CemeteryMission.seal_mask(e.seal_mask)
+				if int(data.cemetery_seals) != previous and not save_game():
+					show_toast("Não foi possível gravar o selo. Tentando de novo.")
+			"chapter_final_stretch":
+				sound.play("power_warning", -14)
+			"chapter_gate_ready":
+				cemetery_coveiro_scene.load_art(self)
+				coveiro_battle.load_art(scenery.cemetery_art)
+				sound.play("guard", -12)
+			"chapter_escaped":
+				sound.play("creeper_wing", -22)
 			"bird_chirp": sound.play("bird_"+str(e.get("bird",runner.bird.id)),-24)
 			"bird_spit": sound.play("bird_pipoco",-20)
 			"bird_fetch": sound.play("bird_fiapo",-22)
 			"bird_fetch_grab": sound.play("creeper_wing",-27)
 			"bird_warn": sound.play("bird_fiapo",-20)
-			"bird_attack": sound.play("bird_"+runner.bird.id,-19)
+			"toc_toc_dash": sound.play("creeper_wing",-21)
+			"fuba_ready":
+				sound.play("guard",-20)
+				effects.spark(point,Color("ffe397"),7)
+				show_toast("FUBÁ • PULO NO SUSTO PRONTO",2.0)
+			"fuba_dive": sound.play("space_dash",-24)
+			"apito_whistle": sound.play("apito_sopro",-8)
+			"apito_rally":
+				sound.play_priority("apito_grito",-10)
+				var force = int(e.force)
+				show_toast("BORA, TROPA!  ·  FORÇA %d → %d" % [force,force*2],1.7)
+				effects.spark(point,Color("ffcc62"),8)
+			"goteira_pulse":
+				sound.play("space_energy",-20)
+				show_toast("GOTEIRA • CÂMERA LENTA",1.55)
+			"fuba_rescue":
+				sound.play("creeper_wing",-16)
+				effects.fuba_gust(point)
+				show_toast("FUBÁ • RAJADA DE RESGATE",1.55)
+			"toc_toc_wake": effects.peck_wake(point,e.direction)
+			"toc_toc_peck":
+				effects.peck_impact(point,e.result)
+				sound.play("hit" if e.result=="miss" else "guard",-19)
+				if e.result=="bomb":
+					effects.explosion(e.center)
+					sound.play("explosion",-16)
+					shake = maxf(shake,4)
+			"barao_double":
+				sound.play("bird_barao",-17);sound.play("space_energy",-22)
+				show_toast("BARÃO GOELA • MOEDAS ×2",2.5)
+			"barao_trail":
+				sound.play("bird_barao",-17);show_toast("BARÃO GOELA • CHUVA DE MOEDAS",2.5)
+			"barao_bombs":
+				sound.play("bird_barao",-17);sound.play("space_energy",-27)
+				show_toast("BARÃO GOELA • BOMBAS EM MOEDAS",2.5)
+			"barao_gold_hit": sound.play("guard",-20)
+			"barao_drop": sound.play("creeper_wing",-25)
+			"barao_vault_ready":
+				sound.play("buy", -16)
+				show_toast("COFRE CHEIO • TOQUE NO BARÃO", 2.15)
+			"barao_buy_street":
+				sound.play("bird_barao", -12)
+				sound.play("space_energy", -19)
+				effects.spark(point + Vector2(40, -14), GOLD, 17)
+				show_toast("BARÃO GOELA • COMPRA A RUA", 2.05)
+			"barao_commission":
+				effects.spark(point, GOLD, 10)
+				sound.play("perk", -24)
+			"barao_payment":
+				effects.spark(point, GOLD, 12)
+				effects.ring(point, GOLD)
+				sound.play("guard", -24)
+			"barao_ally_shot":
+				effects.spark(point, GOLD, 5)
+				sound.play("gunshot", -23)
 			"ferrugem_charge": sound.play("space_energy",-23);sound.play("bird_ferrugem",-24)
 			"ferrugem_fire":
 				sound.play("space_dash",-18);effects.ring(point,MINT);effects.spark(point,MINT,8)
@@ -316,7 +574,10 @@ func consume_run_events() -> void :
 			"agourinho_begin": sound.play("bird_agourinho",-20);sound.duck_left = maxf(sound.duck_left,3.9);show_toast("AGOURINHO • ÚLTIMA CHANCE...",2.8)
 			"agourinho_gather": sound.play("ritual_fill",-20);sound.play("creeper_wing",-30)
 			"agourinho_portal": sound.play("space_energy",-18);sound.play("space_return",-25)
-			"bird_rescue": sound.play("revive",-11);show_toast("DE VOLTA À VIDA!",1.8)
+			"bird_rescue":
+				sound.play("revive", -11)
+				var count := int(e.get("count", 1))
+				show_toast("%d MONSTROS DE VOLTA À VIDA!" % count if count > 1 else "DE VOLTA À VIDA!", 1.8)
 			"sewer_dock": show_toast("ENTRADA DO ESGOTO", 1.7)
 			"sewer_begin": passenger_captures.clear();effects.clear();sound.play("sewer_splash",-16)
 			"sewer_encounter":
@@ -334,7 +595,282 @@ func consume_run_events() -> void :
 				if runner.space.active: runner.space.visual.notify("PERFECT!",2,1.5)
 				elif runner.sewer.active: runner.sewer.reward_line();runner.sewer.visual.notify("PERFECT! • DISTÂNCIA DA ONDA +")
 			"field_power": sound.play("perk",-14);show_toast(str(e.title),2.1)
+			"awakening_start":
+				jump_touches.clear()
+				jump_held = false
+				sound.play("ritual_fill", -16)
+			"awakening_seal_break":
+				sound.play("glass_break", -18)
+				sound.play("perk", -17)
+				shake = maxf(shake, 2.1)
+			"awakening_land":
+				sound.play("heavy_land", -15)
+				sound.play("space_dash", -24)
+				shake = maxf(shake, 3.1)
+			"awakening_hit":
+				sound.play("guard", -22)
+				effects.spark(point - Vector2(0, 19), Color("82ffc2"), 21)
+			"awakening_end":
+				sound.play("power_end", -18)
+			"scrap_start":
+				jump_touches.clear()
+				jump_held = false
+				sound.play("ritual_fill", -17)
+			"scrap_stamp":
+				sound.play("metal_push", -13)
+				sound.play("perk", -17)
+				shake = maxf(shake, 3.0)
+			"scrap_on":
+				sound.play("guard", -23)
+			"scrap_hit":
+				scrap_view.add_impact(runner, e)
+				sound.play("glass_break" if e.jackpot else "buy", -16 if e.jackpot else -20)
+				if e.jackpot:
+					shake = maxf(shake, 5.0)
+					show_toast("JACKPOT!  +%d MOEDAS" % int(e.amount), 1.35)
+				elif e.charged:
+					sound.play("guard", -16)
+			"scrap_end":
+				sound.play("power_end", -20)
+			"bone_start":
+				jump_touches.clear()
+				jump_held = false
+				sound.play("ritual_fill", -18)
+			"bone_reveal":
+				sound.play("bone_rattle", -5)
+				sound.play("perk", -18)
+				shake = maxf(shake, 2.6)
+			"bone_on": sound.play_monster(1)
+			"bone_kick":
+				sound.play("bone_clack", -9)
+				sound.play("space_dash", -24)
+				effects.spark(point, bone_view.LILAC, 13)
+			"bone_tick":
+				sound.play("bone_clack", -21)
+				effects.spark(point, bone_view.LILAC, 5)
+			"bone_bomb":
+				sound.play("bone_clack", -7)
+				sound.play("explosion", -17)
+				effects.explosion(point)
+				effects.ring(point, bone_view.PINK)
+				effects.spark(point, bone_view.LILAC, 16)
+				shake = maxf(shake, 3.8)
+			"bone_bite":
+				bone_view.note_bite(runner, point)
+				sound.play("bone_rattle", -4)
+				effects.ring(point, bone_view.PINK)
+				effects.spark(point, bone_view.IVORY, 19)
+				shake = maxf(shake, 5.3)
+			"bone_end":
+				sound.play("power_end", -18)
+				if not runner.dead and not runner.space.active and not runner.sky.active and not runner.sewer.active:
+					for i in range(mini(5, runner.members.size())):
+						var member: Dictionary = runner.members[i]
+						if not member.falling:
+							effects.spark(Vector2(member.x, member.y - 66.0), bone_view.LILAC, 5)
+			"titan_start":
+				jump_touches.clear()
+				jump_held = false
+				sound.play("ritual_fill", -14)
+			"titan_reveal":
+				sound.play("metal_push", -9)
+				sound.play("perk", -20)
+				shake = maxf(shake, 3.8)
+			"titan_on":
+				sound.play("space_beam" if runner.titan.lens_count() > 0 else "guard", -16)
+			"titan_step", "titan_stomp":
+				var strong := str(e.type) == "titan_stomp"
+				titan_view.note_step(runner, point, strong)
+				effects.dust(point, 18 if strong else 6, 1.7 if strong else 0.86)
+				effects.spark(point + Vector2(0, -7), titan_view.AMBER, 14 if strong else 4)
+				sound.play("heavy_land" if strong else "land", -10 if strong else -23)
+				shake = maxf(shake, 5.2 if strong else 1.1)
+			"titan_guard":
+				sound.play("metal_push", -15)
+				effects.spark(point, titan_view.AMBER, 17)
+				effects.ring(point, titan_view.LILAC)
+			"titan_end":
+				sound.play("power_end", -20)
+			"gravewing_start":
+				jump_touches.clear()
+				jump_held = false
+				gravewing_view.wakes.clear()
+				sound.play("ritual_fill", -12)
+			"gravewing_reveal":
+				sound.play("perk", -16)
+				sound.play("space_energy", -18)
+				shake = maxf(shake, 3.8)
+			"gravewing_on":
+				sound.play("heavy_land", -16)
+			"gravewing_breath":
+				sound.play("space_boost", -17)
+				effects.spark(point, gravewing_view.GOLD, 13)
+			"gravewing_thermal":
+				sound.play_extra("trampoline", -15)
+				effects.ring(point - Vector2(0, 17), gravewing_view.GOLD)
+				effects.spark(point - Vector2(0, 18), gravewing_view.ORANGE, 17)
+			"gravewing_wave":
+				sound.play("heavy_land", -8)
+				effects.dust(point, 14, 1.26)
+				shake = maxf(shake, 6.0)
+			"gravewing_end":
+				sound.play("power_end", -19)
+			"webbound_start":
+				jump_touches.clear()
+				jump_held = false
+				sound.play("ritual_fill", -12)
+			"webbound_on":
+				sound.play("perk", -12)
+			"webbound_swing":
+				sound.play("space_energy", -17)
+			"webbound_swing_release":
+				sound.play("space_boost", -17)
+				effects.spark(point - Vector2(12, 67), webbound_view.VIOLET, 9)
+			"webbound_save":
+				sound.play("space_boost", -15)
+				effects.spark(point - Vector2(0, 4.0), webbound_view.VIOLET, 20)
+				show_toast("TEIA DE RESGATE!", 1.25)
+			"webbound_land":
+				sound.play("land", -13)
+				effects.dust(point, 10, 0.95)
+				effects.spark(point, webbound_view.HOT, 11)
+			"webbound_reel":
+				sound.play("space_energy", -15)
+				effects.spark(point, webbound_view.HOT, 11)
+			"webbound_recruit":
+				effects.ring(point, webbound_view.VIOLET)
+				effects.spark(point, webbound_view.HOT, 17)
+				show_toast("+1 RECRUTA DA TEIA" if bool(e.joined) else "+1 ALMA DA TEIA", 1.10)
+			"webbound_ready":
+				sound.play("perk", -25)
+				show_toast("BROOD BREAKER CARREGADO" if bool(e.brood) else "TEIA DE RESGATE RECARREGADA", 1.22)
+			"webbound_tug":
+				sound.play("metal_push", -12)
+				show_toast("BROOD BREAKER" if bool(e.charged) else "WEB YANK", 0.97)
+				if bool(e.charged): shake = maxf(shake, 3.4)
+			"webbound_cocoon":
+				effects.spark(point, webbound_view.VIOLET, 12)
+			"webbound_end":
+				sound.play("power_end", -19)
+			"underbite_start":
+				jump_touches.clear()
+				jump_held = false
+				underbite_view.reset_effects()
+				sound.play("ritual_fill", -12)
+			"underbite_on":
+				sound.play("perk", -13)
+			"underbite_dig":
+				var rescue := bool(e.rescue)
+				sound.play("heavy_land" if rescue else "smash", -15)
+				shake = maxf(shake, 5.0 if rescue else 3.0)
+				if rescue: show_toast("FUGA PROFUNDA!", 1.6)
+			"underbite_entry":
+				underbite_view.note(runner, point, 0.74)
+			"underbite_exit":
+				underbite_view.note(runner, point, 1.14)
+				sound.play("land", -20)
+			"reliquary_open":
+				reliquary_view.open_at(runner, point, str(e.reward), bool(e.get("space", false)), ui_time)
+				sound.play("glass_break", -22)
+				effects.spark(point, reliquary_view.JADE, 16)
+				effects.ring(point, reliquary_view.BRASS)
+			"unleashed_prepare":
+				jump_touches.clear()
+				jump_held = false
+				sound.play("chapel_bell", -12)
+				effects.ring(point, unleashed_view.GOLD)
+			"unleashed_on":
+				sound.play("perk", -14)
+				effects.dust(point, 21, 1.55)
+				effects.spark(point - Vector2(65, 32), unleashed_view.LIME, 21)
+			"unleashed_reach":
+				sound.play("pit_fall", -20)
+				effects.spark(point, unleashed_view.GREEN, 8)
+			"unleashed_grip":
+				sound.play("metal_push", -16)
+				effects.dust(point, 11, 1.1)
+				effects.spark(point, unleashed_view.GOLD, 11)
+				shake = maxf(shake, 2.2)
+			"unleashed_recover":
+				sound.play("creeper_wing", -21)
+				effects.spark(point, unleashed_view.LIME, 12)
+			"unleashed_slam":
+				sound.play("heavy_land", -10)
+				var weight := 1.65 if e.fast else 1.30
+				effects.dust(point, 18, weight)
+				effects.spark(point, unleashed_view.LIME, 24)
+				effects.ring(point - Vector2(0.0, 9.0), unleashed_view.GOLD)
+				for i in range(10):
+					var launch := Vector2(randf_range(-240, 270), randf_range(-340, -110))
+					effects.add("chip", point + Vector2(randf_range(-100.0, 120.0), -8.0),
+						launch * weight, Color("8f7594"), randf_range(4.5, 12.0), 0.56, 900.0)
+				shake = maxf(shake, 6.5 if e.fast else 4.5)
+			"unleashed_break":
+				if e.object == "bomb":
+					effects.explosion(point)
+					sound.play("explosion", -19)
+				else:
+					effects.smash(point, e.object)
+					sound.play("smash", -18)
+			"unleashed_end":
+				sound.play("chapel_bell", -17)
+				effects.dust(point, 14, 1.15)
+			"grinder_on":
+				sound.play("perk", -14)
+				effects.ring(point, grinder_view.VIOLET)
+				effects.spark(point, grinder_view.AMBER, 26)
+				show_toast(MonsterCatalog.GRAVE_GRINDER_NAME, 1.18)
+			"grinder_windup":
+				sound.play("metal_push", -23)
+			"grinder_launch":
+				sound.play("space_beam", -19)
+				effects.ring(point, grinder_view.VIOLET)
+				effects.spark(point, grinder_view.WHITE_HOT, 12)
+			"grinder_cut":
+				var aerial: bool = bool(e.aerial)
+				if aerial or e.object == "bomb":
+					effects.explosion(point)
+					sound.play("explosion", -19 if aerial else -17)
+				elif MonsterCatalog.VEHICLES.has(e.object):
+					sound.play("metal_push", -14)
+					var slash := effects.add("peck_streak", point, Vector2(54.0, -120.0),
+						grinder_view.WHITE_HOT, 64.0, 0.22)
+					slash.angle = -0.88
+				else:
+					effects.dust(point, 13, 1.05)
+					sound.play("smash", -15)
+				effects.spark(point, grinder_view.AMBER, 25 if aerial else 17)
+				effects.ring(point, grinder_view.VIOLET if aerial else grinder_view.AMBER)
+				shake = maxf(shake, 3.7 if aerial else 2.5)
+			"grinder_dock":
+				sound.play("guard", -18)
+				effects.spark(point, grinder_view.WHITE_HOT, 9)
+			"grinder_ignite":
+				effects.ring(point, grinder_view.VIOLET)
+				effects.spark(point, grinder_view.WHITE_HOT, 13)
+				if e.leading:
+					sound.play("space_boost", -14)
+					shake = maxf(shake, 2.5)
+			"grinder_exhaust":
+				var axis := Vector2.from_angle(float(e.angle))
+				effects.add("dust", point + axis * 24, axis * 131.0, Color("a981bb"), 14.0, 0.49)
+				effects.add("dust", point + axis * 37, axis * 183.0, Color("68506d"), 10.0, 0.60)
+				var flame := effects.add("peck_streak", point + axis * 24, axis * 230.0, grinder_view.AMBER, 24.0, 0.16)
+				flame.angle = axis.angle()
+			"grinder_touchdown":
+				effects.dust(point, 12, 1.08)
+				effects.spark(point - Vector2(2.0, 7.0), grinder_view.AMBER, 7)
+				if e.leading:
+					sound.play("heavy_land", -20)
+					shake = maxf(shake, 2.0)
+			"grinder_end":
+				sound.play("power_end", -19)
+			"underbite_end":
+				sound.play("power_end", -19)
 			"civil_drop": sound.play("creeper_wing",-13)
+			"bird_windup": sound.play("creeper_wing", -16)
+			"tranco_store": sound.play("guard", -21)
+			"cinema_on": sound.play("perk", -16)
 			"spectral_guard": sound.play("guard",-13);effects.ring(point,MINT)
 			"sky_launch":
 				effects.clear();sound.play_extra("trampoline", -7);effects.spark(point, MINT, 18)
@@ -400,7 +936,14 @@ func consume_run_events() -> void :
 				if not lab_active: data.wallet = mini(9999999,int(data.wallet)+int(e.amount))
 				coin_pulse = 1
 				sound.play("coin")
-				effects.spark(point, GOLD, 5)
+				if e.has("sulco"):
+					if underbite_view.note_coin(runner, point, e.sulco, int(e.stamp)):
+						show_toast("SULCO DOURADO!", 1.0)
+					point = e.sulco
+				else:
+					effects.spark(point, GOLD, 5)
+				if e.get("barao_bag", false):
+					effects.ring(point, GOLD)
 				ui_effects.pickup(world_to_ui(point), 1, gameplay_ui.counter_target(self, 3))
 			"recruit":
 				sound.play("recruit")
@@ -415,7 +958,8 @@ func consume_run_events() -> void :
 					soul_sound_played = true
 				if not e.get("from_vehicle", false): effects.ring(point, MINT)
 				ui_effects.soul(world_to_ui(point), gameplay_ui.counter_target(self, 2))
-				if not lab_active: data.active_souls = runner.souls
+				if not lab_active and not runner.cemetery_mission.active() and not runner.is_story_course():
+					data.active_souls = runner.souls
 				save_after_events = true
 			"contact": sound.play("metal_push", -19);effects.dust(point, 4, 0.7)
 			"glass": sound.play("glass_break", -17);effects.spark(point, MINT, 9)
@@ -437,16 +981,23 @@ func consume_run_events() -> void :
 				sound.play("revive", -12);effects.spark(point, MINT, 50);effects.ring(point, MINT);show_toast("ÚLTIMO SUSPIRO", 1.2)
 			"weak_vehicle":
 				if runner.tutorial_hints(): show_toast("FALTOU FORÇA: " + str(e.count) + " / " + str(e.need), 1.8)
-			"tunnel_enter": sound.play("tunnel", -18)
+			"tunnel_enter":
+				sound.play("tunnel", -18)
+				if runner.cemetery_mission.act == CemeteryMission.Act.TUNNEL and int(e.number) == CemeteryMission.CITY_TUNNEL:
+					city_arrival.load_art(self)
 			"tunnel_exit": sound.play("tunnel", -18)
 			"jump":
 				sound.play("jump")
 				if point.y >= HordeRun.FLOOR - 4: effects.dust(point, 10, 1.2)
-				effects.ring(point, MINT)
-			"step": effects.dust(point, 2, 0.65)
+				effects.ring(point, bone_view.LILAC if runner.bone_spring.active() or runner.titan.active() else MINT)
+				if runner.gravewing.active(): gravewing_view.jump_wake(self, point, false)
+			"step":
+				if not runner.bone_spring.active() and not runner.titan.active(): effects.dust(point, 2, 0.65)
+				scrap_view.footprints.step(runner, e)
 			"land":
 				sound.play("heavy_land" if runner.perk_kind == 2 else "land", -15)
 				effects.dust(point, 8, 1.15)
+				if runner.gravewing.active() and e.get("leader", false): gravewing_view.jump_wake(self, point, true)
 			"wing": effects.spark(point, Color("c39cf3"), 8)
 			"perk":
 				sound.play("perk");flash = 0.25
@@ -465,16 +1016,45 @@ func consume_run_events() -> void :
 				effects.pickup(point, 5, Vector2(HordeRun.ANCHOR, HordeRun.FLOOR - 70))
 				show_toast("FRENESI! VELOCIDADE E MOEDAS EM DOBRO", 2.4)
 			"guard":
+				shield_art.note_impact(point,int(runner.shields))
 				sound.play("guard")
 				effects.spark(point, Color("8de5f0"), 20);effects.ring(point, Color("8de5f0"))
 			"smash":
 				passenger_captures.add(e)
+				if e.get("scrap_minted", false): continue
 				sound.play("smash_" + str(e.get("object", "")) if MonsterCatalog.VEHICLES.has(str(e.get("object", ""))) else "smash", -12);shake = 6
 				var object_kind = str(e.get("object", "crate"))
+				if e.get("webbound_flip", false):
+					point = webbound_view.pulled_vehicle_center(Vector2(point.x, e.floor_y),
+						Vector2(e.width, e.height), object_kind, float(e.tilt))
 				effects.smash(point, object_kind, float(e.get("tilt", 0)), e)
+				if e.get("titan_laser", false):
+					sound.play("space_hit", -17)
+					effects.spark(point, titan_view.PINK, 18)
 				if MonsterCatalog.VEHICLES.has(object_kind):
 					var rescued_count = int(e.get("rescued_count", MonsterCatalog.VEHICLES[object_kind].rescues))
-					show_toast(("FERRUGEM DESTRUIU!" if e.get("laser_destroyed",false) else "VEÍCULO VIRADO!") + (" +" + str(rescued_count) + " ALMAS CONVERTIDAS" if rescued_count > 0 else ""), 1.7)
+					var header := "FERRUGEM DESTRUIU!" if e.get("laser_destroyed", false) else "VEÍCULO VIRADO!"
+					if e.get("titan_laser", false): header = "LATARIA DERRETIDA!"
+					if e.get("grinder_sawn", false): header = "VEÍCULO SERRADO!"
+					if e.get("unleashed_smashed", false): header = "A HORDA ESMAGOU!"
+					if e.get("webbound_cocoon", false):
+						header = "PASSAGEIROS NO CASULO"
+						effects.spark(point, webbound_view.HOT, 18)
+					if e.get("gravewing_burned", false):
+						header = "FOGO SEPULCRAL!"
+						effects.spark(point, gravewing_view.GOLD, 20)
+					if e.get("underbite_flip", false):
+						header = "MORDIDA SUBTERRÂNEA!"
+						underbite_view.note(runner, Vector2(point.x, float(e.floor_y)), 1.67)
+					if e.get("awakened", false):
+						header = "REAÇÃO EM CADEIA!" if runner.awakening.flipped > 1 else "INVESTIDA ESPECTRAL!"
+					elif e.get("bone_bitten", false):
+						header = "MORDIDA DE IMPACTO!"
+					if rescued_count == 1:
+						header += " +1 ALMA CONVERTIDA"
+					elif rescued_count > 1:
+						header += " +%d ALMAS CONVERTIDAS" % rescued_count
+					show_toast(header, 1.7)
 			"hit":
 				if int(e.kind) == 3 and str(e.get("cause", "")) not in ["fall", "camera"]:
 					fly_panic_until = runner.elapsed + HordeFlyApprovedSprite.DAMAGE_SECONDS
@@ -509,6 +1089,40 @@ func finish_run() -> void :
 		if end_delay < 0: end_delay = 1.0;sound.play("finish")
 		return
 	if run_settled or end_delay >= 0 or screen not in ["run", "pause", "revive"]: return
+	if runner.cemetery_mission.active():
+		run_settled = true
+		frozen_world_time = ui_time
+		var act: int = runner.cemetery_mission.act
+		if runner.cemetery_mission.won and act in [CemeteryMission.Act.KEYS, CemeteryMission.Act.SEALS]:
+			if act == CemeteryMission.Act.KEYS:
+				cemetery_tomb_scene.begin_key_attempt(self)
+			else:
+				cemetery_tomb_scene.begin(self)
+			change_screen("cemetery_tomb_scene")
+			return
+		if runner.cemetery_mission.won and act == CemeteryMission.Act.ESCAPE:
+			cemetery_coveiro_scene.begin(self)
+			change_screen("cemetery_coveiro_scene")
+			return
+		cemetery_save_pending = not save_cemetery_mission()
+		if runner.cemetery_mission.won and act == CemeteryMission.Act.COVEIRO:
+			cemetery_victory_scene.begin(self)
+			change_screen("cemetery_victory_scene")
+			return
+		if runner.cemetery_mission.won and act == CemeteryMission.Act.TUNNEL:
+			city_arrival.begin(self)
+			change_screen("city_arrival_scene")
+			return
+		sound.play("challenge" if runner.cemetery_mission.won else "finish")
+		change_screen("cemetery_result")
+		return
+	if story.active():
+		run_settled = true
+		run_report = HordeProgress.settle(data, runner.souls, reward_rng, false)
+		story.settle(self)
+		sound.play("challenge" if story.outcome.won else "finish")
+		change_screen("story_result")
+		return
 	if not revive_used and not revive_offered and runner.dead and screen == "run" and analytics.end_override != "abandoned":
 		revive_offered = true;jump_held = false;frozen_world_time = ui_time;change_screen("revive");return
 	if not test_mode and not capture_mode: analytics.end_run(runner)
@@ -540,28 +1154,212 @@ func buy_upgrade(index: int) -> bool:
 	var item = MonsterCatalog.UPGRADES[index]
 	var level = int(data.levels[item.id])
 	if level >= int(item.max): sound.play("ui_denied");show_toast("Esta melhoria já está no máximo.");return false
+	if market_denies(CampaignEconomy.upgrade(data, item, level)):
+		return false
 	var cost = MonsterCatalog.upgrade_cost(item, level)
 	if int(data.wallet) < cost:
 		sound.play("ui_denied");show_toast("Faltam " + str(cost - int(data.wallet)) + " moedas. Jogue mais uma corrida!")
 		return false
+	var before: Dictionary = data.duplicate(true)
 	data.wallet -= cost
 	data.levels[item.id] = level + 1
-	sound.play("buy")
-	show_toast("Melhoria comprada! Nível " + str(level + 1), 2)
-	save_game()
+	return commit_market(before, "Melhoria comprada!")
+
+func open_market(tab: int = 0, filter: int = -1) -> void:
+	previous_page = screen if screen in ["results", "collection", "prepare", "story", "story_map", "cemetery_result"] else "home"
+	market.open(tab)
+	if filter >= 0:
+		market.filter_by(filter)
+	market.discovery_open = bool(data.story.market_intro)
+	change_screen("market")
+
+func market_denies(requirement: String) -> bool:
+	if requirement.is_empty():
+		return false
+	sound.play("ui_denied")
+	show_toast(requirement.replace("\n", "  ·  "), 3)
 	return true
 
-func open_market(tab: int = 0) -> void :
-	previous_page = "results" if screen == "results" else ("collection" if screen == "collection" else ("prepare" if screen == "prepare" else "home"))
-	market.open(tab);change_screen("market")
+func commit_market(before: Dictionary, message: String = "") -> bool:
+	if not save_game():
+		data = before
+		sound.play("ui_denied")
+		show_toast("Não foi possível salvar a compra.")
+		return false
+	sound.play("buy")
+	if not message.is_empty():
+		show_toast(message, 2.4)
+	return true
+
+func cemetery_progress() -> int:
+	return CemeteryMission.progress(data.get("cemetery_mission", CemeteryMission.Act.KEYS))
+
+func cemetery_seals() -> int:
+	return CemeteryMission.seal_mask(data.get("cemetery_seals", 0))
+
+func cemetery_keys_ready() -> bool:
+	return cemetery_progress() == CemeteryMission.Act.KEYS and bool(data.get("cemetery_keys_ready", false))
+
+func fighting_coveiro() -> bool:
+	return runner.cemetery_mission.act == CemeteryMission.Act.COVEIRO
+
+func enter_cemetery_story(index: int, retry := false, opening := true) -> void:
+	var current := cemetery_progress()
+	if index != current or index >= CemeteryMission.Act.COMPLETE:
+		return
+	if not story.admit(self, "cemetery_pass", index, current):
+		return
+	story.refill_open = false
+	sound.play("ui_confirm", -12)
+	if opening and index == CemeteryMission.Act.KEYS and not cemetery_keys_ready():
+		story_map._begin_opening(self, true)
+	else:
+		start_cemetery_mission(index, 0, retry)
+		story_map.opening.reveal_run(self)
+
+func start_cemetery_mission(index: int, seed_value: int = 0, retry_coveiro := false) -> void:
+	var phase := clampi(index, CemeteryMission.Act.KEYS, mini(cemetery_progress(), CemeteryMission.Act.TUNNEL))
+	cemetery_save_pending = false
+	cemetery_reward = Vector2i.ZERO
+	start_run(0, true, {"cemetery_mission": phase, "cemetery_seals": cemetery_seals(),
+		"cemetery_keys_ready": cemetery_keys_ready(), "coveiro_retry": retry_coveiro, "seed": seed_value})
+
+func save_cemetery_mission() -> bool:
+	var mission = runner.cemetery_mission
+	if not mission.won:
+		return save_game() if mission.act == CemeteryMission.Act.SEALS or cemetery_keys_ready() else true
+	if int(mission.act) != cemetery_progress():
+		return true
+	var before: Dictionary = data.duplicate(true)
+	data.cemetery_mission = int(mission.act) + 1
+	data.story.cemetery_pass = -1
+	if mission.act == CemeteryMission.Act.KEYS:
+		data.cemetery_keys_ready = false
+	if mission.act == CemeteryMission.Act.SEALS:
+		data.cemetery_seals = 0
+	if mission.act == CemeteryMission.Act.TUNNEL:
+		data.story.cleared = maxi(int(data.story.cleared), StoryCampaign.CITY_CHAPTER)
+		data.story.market_intro = true
+	var reward := CampaignEconomy.pay_reward(data, CampaignEconomy.CEMETERY_REWARDS[mission.act])
+	if save_game():
+		cemetery_reward = reward
+		return true
+	data = before
+	return false
+
+func complete_cemetery_tomb_scene() -> void:
+	cemetery_save_pending = not save_cemetery_mission()
+	if cemetery_save_pending:
+		change_screen("cemetery_result")
+		show_toast("Não foi possível salvar. Tente novamente.", 3.0)
+		return
+	change_screen("cemetery_result")
+
+func complete_cemetery_coveiro_scene() -> void:
+	cemetery_save_pending = not save_cemetery_mission()
+	if cemetery_save_pending:
+		change_screen("cemetery_result")
+		show_toast("Não foi possível salvar. Tente novamente.", 3.0)
+		return
+	change_screen("cemetery_result")
+
+func complete_cemetery_victory_scene() -> void:
+	if cemetery_save_pending and not save_cemetery_mission():
+		change_screen("cemetery_result")
+		show_toast("Não foi possível salvar. Tente novamente.", 3.0)
+		return
+	cemetery_save_pending = false
+	change_screen("cemetery_result")
+
+func complete_city_arrival() -> void:
+	if cemetery_save_pending and not save_cemetery_mission():
+		change_screen("cemetery_result")
+		show_toast("Não foi possível salvar. Tente novamente.", 3.0)
+		return
+	cemetery_save_pending = false
+	change_screen("cemetery_result")
 
 func perform_action(action: String) -> void :
+	if screen == city_chase.SCREEN:
+		if action in ["city_chase_skip", "back"]:
+			city_chase.skip()
+		return
+	if action == "underbite_dig":
+		if screen == "run" and intro_left <= 0.0 and runner.underbite.available(runner):
+			if not runner.underbite.dig(runner): show_toast("ESCAVE EM CHÃO FIRME", 0.83)
+		return
+	if screen == "cemetery_tomb_scene":
+		if action in ["cemetery_tomb_scene_skip", "back"]:
+			cemetery_tomb_scene.skip()
+		return
+	if screen == "cemetery_coveiro_scene":
+		if action in ["cemetery_coveiro_skip", "back"]:
+			cemetery_coveiro_scene.skip()
+		return
+	if screen == "cemetery_victory_scene":
+		if action in ["cemetery_victory_skip", "back"]:
+			cemetery_victory_scene.skip()
+		return
+	if screen == "city_arrival_scene":
+		if action in ["city_arrival_skip", "back"]:
+			city_arrival.skip()
+		return
+	if story.action(self, action):
+		return
+	if screen == "cemetery_result" and action in ["cemetery_continue", "cemetery_market", "story_stop", "home", "back"]:
+		if cemetery_save_pending and not save_cemetery_mission():
+			show_toast("Não foi possível salvar. Tente novamente.")
+			return
+		cemetery_save_pending = false
+		if action == "cemetery_market":
+			open_market(1)
+		elif action == "cemetery_continue":
+			if runner.cemetery_mission.act == CemeteryMission.Act.TUNNEL and runner.cemetery_mission.won:
+				if StoryCampaign.city_needs_purchase(data):
+					story_map.open_city_offer(self)
+				else:
+					story.open(self, StoryCampaign.CITY_CHAPTER)
+				return
+			var retry_round: bool = fighting_coveiro() and not runner.cemetery_mission.won and coveiro_battle.fight.health > 0
+			enter_cemetery_story(cemetery_progress(), retry_round, false)
+		else:
+			story.open(self)
+		return
+	if screen == "pause" and action == "retry" and runner.cemetery_mission.active():
+		enter_cemetery_story(int(runner.cemetery_mission.act), false, false)
+		return
+	if screen == "collection" and action.begins_with("collection_leader_"):
+		var kind := int(action.trim_prefix("collection_leader_"))
+		if kind in data.owned:
+			var previous := int(data.skin)
+			data.skin = kind
+			if not save_game():
+				data.skin = previous
+				show_toast("Não foi possível salvar a escolha.")
+			else:
+				sound.play("ui_confirm", -12)
+		return
+	if runner.is_story_course() and story.active() and screen == "pause" and action in ["retry", "home"]:
+		var previous := story.attempt
+		runner.finish()
+		consume_run_events()
+		if story.active(): finish_run()
+		if action == "retry": story.open(self, previous)
+		else: change_screen("home")
+		return
+	if screen == "run" and action.begins_with("bill_"):
+		special_birds.use_bill(action.trim_prefix("bill_"))
+		return
+	if screen == "run" and action.begins_with("rabisco_"):
+		special_birds.use_rabisco(action.trim_prefix("rabisco_"))
+		return
+	if story_map.action(self, action): return
+	if market.discovery_action(self, action): return
 	if shop_dialog.action(self,action): return
 	if birds_ui.action(self,action): return
 	if action == "journey_sewer" and screen == "run":
 		runner.sewer.encounter.select_sewer(runner)
 		return
-	if action=="home_sewer_test" and screen=="home": start_lab("sewer");return
 	if action=="sewer_duck" and screen=="run" and runner.sewer.active:
 		jump_touches.clear();jump_held = false;runner.sewer.request_duck(runner);return
 	if action in ["lab_sewer_restart","lab_sewer_wave","lab_sewer_exit"] and lab_active and lab_kind=="sewer":
@@ -569,8 +1367,6 @@ func perform_action(action: String) -> void :
 		elif action=="lab_sewer_wave": runner.sewer.pressure = minf(1,runner.sewer.pressure+.25)
 		else: runner.sewer.left = .01
 		return
-	if action == "home_space_test" and screen == "home":
-		start_lab("sky", 6, 0);return
 	if action == "lab_sky_restart" and lab_active and lab_kind == "sky":
 		start_lab("sky", lab_sky_count, runner.developer_stage);return
 	if prepare_ui.action(self, action): return
@@ -596,7 +1392,7 @@ func perform_action(action: String) -> void :
 		elif action == "lab_space_land":
 			runner.space.left = 0.01
 		return
-	if action == "developer_test_funds" and screen in ["developer","home"]:
+	if action == "developer_test_funds" and screen == "developer":
 		if apply_test_funds(): save_game()
 		show_toast("SALDO DE TESTE: 1.000.000 MOEDAS E 10.000 DIAMANTES",3.0)
 		return
@@ -630,7 +1426,7 @@ func perform_action(action: String) -> void :
 	if lab_active and action.begins_with("lab_power_"):
 		var kind = action.trim_prefix("lab_power_")
 		if kind == "upgrade": runner.levels.frenzy = 1 - int(runner.levels.get("frenzy", 0))
-		elif kind == "boost": runner.perk_left = 0;runner.perk_kind = -1;runner.boost_left = HordeTuning.BOOST_SECONDS;runner.boost_warning_tick = 4
+		elif kind == "boost": runner.perk_left = 0;runner.perk_kind = -1;runner.activate_boost()
 		else:
 			runner.boost_left = 0;runner.activate_perk(3 if kind == "fly" else 2)
 		return
@@ -638,7 +1434,6 @@ func perform_action(action: String) -> void :
 		var values = [1,4,8,16,20,36,56,88];lab_count = values[(values.find(lab_count) + 1) % values.size()];return
 	if action == "lab_stage":
 		var values = [0, 3, 6, 8, 12];lab_stage = values[(values.find(lab_stage) + 1) % values.size()];return
-	if action == "developer": change_screen("developer");return
 	if action == "backup_open":
 		backup_preview.clear()
 		change_screen("backup")
@@ -677,27 +1472,51 @@ func perform_action(action: String) -> void :
 	if lab_active and action == "home": end_delay = -1;change_screen("developer");return
 	if action.begins_with("collection_select_"):
 		views.selected = clampi(int(action.trim_prefix("collection_select_")), 0, 1);sound.play("ui_confirm");return
+	if action.begins_with("cemetery_area_"):
+		var sector := action.trim_prefix("cemetery_area_")
+		if sector.is_valid_int():
+			buy_cemetery_area(int(sector))
+		return
 	if not action.begins_with("buy_") and not action.begins_with("skin_") and not action.begins_with("area_") and not action.begins_with("power_buy_") and not action.begins_with("power_upgrade_"):
 		sound.play("ui_back" if action in ["back", "home"] else "ui_confirm")
 	if action.begins_with("market_tab_"): market.open(int(action.trim_prefix("market_tab_")));return
-	if action.begins_with("market_filter_"): market.accessory_filter = clampi(int(action.trim_prefix("market_filter_")), 0, 2);market.scroll = 0;return
-	if action.begins_with("market_select_"): market.select(action.trim_prefix("market_select_"));return
-	if action == "market_next" or action == "market_prev":
-		market.page += 1 if action == "market_next" else -1;market.selected = "";market.expanded.clear();return
+	if action.begins_with("market_object_"):
+		market.select_object(data, action.trim_prefix("market_object_"), ui_time)
+		return
+	if action.begins_with("market_step_"):
+		market.select_upgrade(data, action, ui_time)
+		return
+	if action.begins_with("market_accessory_"):
+		market.select_accessory(data, action.trim_prefix("market_accessory_"), ui_time)
+		return
+	if action.begins_with("market_filter_"): market.filter_by(int(action.trim_prefix("market_filter_")));return
 	if action.begins_with("mix_plus_"): adjust_mix(action.trim_prefix("mix_plus_"), 0.1);return
 	if action.begins_with("mix_minus_"): adjust_mix(action.trim_prefix("mix_minus_"), - 0.1);return
 	if action.begins_with("buy_"): buy_upgrade(int(action.trim_prefix("buy_")));return
 	if action.begins_with("skin_"): buy_skin(int(action.trim_prefix("skin_")));return
 	if action.begins_with("power_buy_"): buy_power(int(action.trim_prefix("power_buy_")));return
 	if action.begins_with("power_upgrade_"): buy_power_upgrade(int(action.trim_prefix("power_upgrade_")));return
-	if action.begins_with("power_tab_"): selected_power = int(action.trim_prefix("power_tab_"));open_market(1);return
+	if action.begins_with("power_tab_"):
+		selected_power = int(action.trim_prefix("power_tab_"))
+		open_market(1)
+		market.focus_upgrade(self, selected_power)
+		return
+	if action == "city_offer" and screen == "market": story_map.open_city_offer(self);return
+	if action == "city_market_route" and screen == "market":
+		if market_denies(HordeMarket.city_route_requirement(data)):
+			return
+		if StoryCampaign.city_needs_purchase(data):
+			story_map.open_city_offer(self)
+		else:
+			story.open(self, StoryCampaign.CITY_CHAPTER, 0)
+		return
 	if action.begins_with("area_"): buy_area(int(action.trim_prefix("area_")));return
 	match action:
 		"play": change_screen("prepare")
 		"market", "shop": open_market(0)
-		"monsters", "market_monsters": open_market(1)
+		"monsters", "market_monsters": open_market(1, market.Progression.Group.HORDE)
 		"powers": open_market(1)
-		"worlds": open_market(2)
+		"worlds": open_market(2, 2)
 		"collection": change_screen("collection")
 		"missions": change_screen("missions")
 		"help": change_screen("help")
@@ -715,10 +1534,13 @@ func perform_action(action: String) -> void :
 			DisplayServer.clipboard_set(analytics.export_report(20))
 			show_toast("ATÉ 20 PARTIDAS COPIADAS!", 3.0)
 		"retry":
+			var same_cemetery: bool = runner.cemetery.active and not runner.cemetery.mixed_route and screen in ["run", "pause", "results"]
 			if screen in ["run", "pause"] and not runner.dead:
 				analytics.end_override = "abandoned"
 				runner.finish();consume_run_events()
-			end_delay = -1;change_screen("prepare")
+			end_delay = -1
+			if same_cemetery: start_run(0, true)
+			else: change_screen("prepare")
 		"home":
 			if screen in ["run", "pause"] and not runner.dead:
 				analytics.end_override = "abandoned"
@@ -744,6 +1566,14 @@ func press_at(point: Vector2, touch_id: int = -1) -> void :
 			else: perform_action(button.action)
 			return
 	if screen == "run" and not runner.dead:
+		if special_birds.press_at(point):
+			return
+		var baron = runner.bird.barao_slot()
+		if baron != null and intro_left <= 0.0 and baron.barao.street.press(self, baron, point):
+			return
+		var slot = runner.bird.tranco_slot()
+		if slot != null and intro_left <= 0.0 and slot.tranco.press(self, point):
+			return
 		jump_touches[touch_id] = true
 		jump_held = true
 		runner.jump()
@@ -769,7 +1599,7 @@ func move_market_touch(point: Vector2, id: int) -> void :
 	if point.distance_to(market_touch_start) > 12: market_touch_moved = true
 	if market_touch_moved:
 		pressed_button = ""
-		if market.layout(full_rect()).grid.has_point(market_touch_start):
+		if not market.discovery_open and market.category < 3 and market.layout(full_rect()).grid.has_point(market_touch_start):
 			market.scroll_by(market_touch_last.y - point.y)
 	market_touch_last = point
 
@@ -783,9 +1613,10 @@ func end_market_touch(point: Vector2, id: int) -> void :
 	release_touch(id)
 
 func _input(event: InputEvent) -> void :
+	if screen == "run" and special_birds.rabisco_input(event): return
 	if shop_dialog.is_open():
-		if event is InputEventScreenTouch and event.pressed:press_at(to_local(event.position),event.index)
-		elif event is InputEventMouseButton and event.pressed and event.button_index==MOUSE_BUTTON_LEFT:press_at(to_local(event.position),-1)
+		if event is InputEventScreenTouch and event.pressed: shop_dialog.press(self, to_local(event.position))
+		elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT: shop_dialog.press(self, to_local(event.position))
 		elif event is InputEventKey and event.pressed and event.keycode in [KEY_ESCAPE,KEY_BACK]:perform_action("shop_cancel")
 		return
 	if screen == "run" and runner.space.active and not runner.bird.rescue_pending():
@@ -795,6 +1626,7 @@ func _input(event: InputEvent) -> void :
 			runner.space.drag_by((to_local(event.position)-to_local(event.position-event.relative))/camera_zoom);return
 	if codex.input(self,event): return
 	if hub.input(self, event): return
+	if screen == "birds" and birds_ui.input(self, event): return
 	if screen == "market":
 		if event is InputEventScreenDrag:
 			move_market_touch(to_local(event.position), event.index);return
@@ -811,7 +1643,9 @@ func _input(event: InputEvent) -> void :
 	if event is InputEventScreenDrag and screen == "settings" and not slider_channel.is_empty(): update_slider(to_local(event.position));return
 	if event is InputEventMouseMotion and screen == "settings" and not slider_channel.is_empty(): update_slider(to_local(event.position));return
 	if event is InputEventMouseButton and screen == "market" and event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
-		market.scroll_by(92 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -92);return
+		if not market.discovery_open:
+			market.scroll_by(92 if event.button_index == MOUSE_BUTTON_WHEEL_DOWN else -92)
+		return
 	if event is InputEventScreenTouch:
 		if event.pressed: press_at(to_local(event.position), event.index)
 		else: release_touch(event.index)
@@ -819,11 +1653,13 @@ func _input(event: InputEvent) -> void :
 		if event.pressed: press_at(to_local(event.position), -1)
 		else: release_touch(-1)
 	elif event is InputEventKey and not event.echo:
-		if event.keycode == KEY_SPACE:
+		if event.pressed and event.keycode == KEY_C and screen == "run" and intro_left <= 0.0 and special_birds.copier != null:
+			special_birds.copier.press()
+		elif event.keycode == KEY_SPACE:
 			if event.pressed and screen == "run" and runner.transform_left <= 0: jump_touches[-2] = true;jump_held = true;runner.jump()
 			elif not event.pressed: release_touch(-2)
 		elif event.pressed and event.keycode == KEY_DOWN and screen == "run":
-			perform_action("journey_sewer")
+			perform_action("underbite_dig" if runner.underbite.active() else "journey_sewer")
 		elif event.pressed and event.keycode in [KEY_ESCAPE, KEY_BACK]:
 			if screen == "run": perform_action("pause")
 			elif screen == "pause": perform_action("resume")
@@ -888,7 +1724,7 @@ func item_sprite(index: int, centre: Vector2, height: float, modulate: Color = C
 	var texture = art.items[clampi(index, 0, art.items.size() - 1)]
 	var size = texture.get_size()
 	var draw_size = size * (height / size.y)
-	paint_target.draw_texture_rect(texture, Rect2(centre - draw_size * 0.5, draw_size), false, modulate)
+	ForegroundOutline.sprite(paint_target, texture, Rect2(centre - draw_size * 0.5, draw_size), modulate)
 
 func creature(kind: int, frame: int, foot: Vector2, height: float, shadow: bool = true, modulate: Color = Color.WHITE) -> void :
 	if shadow:
@@ -913,10 +1749,15 @@ func backdrop() -> void :
 		if runner.space.visual.ground_visible(runner.space): scenery.paint(paint_target,runner,ui_time)
 		runner.space.paint_background(self)
 		return
-	if screen in ["run", "pause", "results"]:
+	if screen in ["run", "pause", "results", "cemetery_tomb_scene", "cemetery_coveiro_scene", "cemetery_victory_scene", "cemetery_result", "story_result", "city_arrival_scene", city_chase.SCREEN]:
 		if not runner.sky.active or not runner.sky.visual.covers_background(self, runner):
 			scenery.paint(paint_target, runner, ui_time)
 		if runner.sky.active: runner.sky.visual.paint_background(self, runner)
+		if screen == "cemetery_victory_scene":
+			var haze := 1.0 - smoothstep(0.46, 6.26, cemetery_victory_scene.elapsed)
+			coveiro_battle.fight_view.paint_atmosphere(self, coveiro_battle.fight, haze)
+		elif fighting_coveiro():
+			coveiro_battle.paint_backdrop(self)
 	elif screen in ["home", "market"]:
 		home_menu.backdrop(self, full_rect())
 	else:
@@ -933,15 +1774,51 @@ func backdrop() -> void :
 
 func ground(offset: float = 0) -> void :
 	gameplay_ui.ground(self, offset)
+	if fighting_coveiro(): coveiro_battle.paint_ground(self, offset)
 
 func _draw() -> void :
 	paint_target = self;buttons.clear()
-	if screen not in ["run", "pause", "results", "revive", "prepare", "birds"]:
-		backdrop();paint_target.draw_rect(full_rect(), Color(0.035, 0.012, 0.065, 0.045 if screen == "home" else (0.1 if screen == "market" else 0.18)))
+	if screen == "story_opening":
+		story_map.opening.paint(self)
+		return
+	if screen == "cemetery_tomb_intro":
+		story_map.tomb_intro.paint(self)
+		return
+	if screen == "cemetery_tomb_scene":
+		if cemetery_arrival_layer.visible:
+			draw_run_hud()
+		else:
+			cemetery_tomb_scene.paint(self)
+		return
+	if screen == "cemetery_coveiro_scene":
+		cemetery_coveiro_scene.paint(self)
+		return
+	if screen == "cemetery_victory_scene":
+		cemetery_victory_scene.paint(self)
+		return
+	if screen == "city_arrival_scene":
+		city_arrival.paint(self)
+		return
+	if screen == city_chase.SCREEN:
+		city_chase.paint(self)
+		return
+	if screen == "market":
+		if market.category == 3:
+			paint_target.draw_rect(full_rect(), Color(0.035, 0.012, 0.065, 0.1))
+	elif screen not in ["run", "pause", "results", "revive", "prepare", "birds", "story_map", "story", "story_result", "cemetery_result", "graves"]:
+		backdrop()
+		paint_target.draw_rect(full_rect(), Color(0.035, 0.012, 0.065, 0.045 if screen == "home" else 0.18))
 	match screen:
 		"birds": birds_ui.paint(self)
 		"home": draw_home()
-		"market": market.paint(self)
+		"story_map": story_map.paint(self)
+		"story": story_view.paint_menu(self)
+		"story_result": story_view.paint_result(self)
+		"cemetery_result": cemetery_view.paint_result(self)
+		"market":
+			market.paint(self)
+			if market.discovery_open:
+				market.register_discovery(self)
 		"collection": draw_collection()
 		"settings": draw_settings()
 		"analytics": analytics.paint(self)
@@ -967,9 +1844,12 @@ func _draw() -> void :
 		"book": hub.book(self)
 		"profile": hub.profile(self)
 		"evolution": hub.evolution(self)
+	var story_refill_visible := screen in ["story_map", "story", "story_result", "cemetery_result"] and story.refill_open
+	if story_refill_visible:
+		story_view.paint_refill(self)
 	if flash > 0: paint_target.draw_rect(full_rect(), Color(0.62, 1, 0.83, flash * 0.25))
 	ui_effects.paint(paint_target, art, actor)
-	if toast_left > 0 and runner.transform_left <= 0:
+	if toast_left > 0 and runner.transform_left <= 0 and not story_refill_visible:
 		var width = clampf(art.body_font.get_string_size(toast, HORIZONTAL_ALIGNMENT_LEFT, -1, 19).x + 50, 320, 1130)
 		var toast_y = full_rect().position.y + 190 if runner.space.active and screen in ["run","pause"] else 108.0
 		panel(Rect2(640 - width * 0.5, toast_y, width, 48), Color(0.13, 0.08, 0.19, 0.96), Color("c2ab82"), 15)
@@ -978,17 +1858,6 @@ func _draw() -> void :
 func draw_home() -> void :
 	home_menu.paint(self)
 	hub.home(self)
-	if bool(ProjectSettings.get_setting("testing/catalog_funds_enabled",false)):
-		var d = home_menu.layout(full_rect())
-		var left = d.level.position.x
-		var width = (d.help.end.x - left - 24) / 4
-		var top = d.level.end.y + 12
-		var labels = ["TESTAR SUBIDA","EVENTO ESGOTO","AVES MALDITAS","REPOR 1M"]
-		var actions = ["home_space_test","home_sewer_test","birds_open","developer_test_funds"]
-		for i in range(4): button(Rect2(left+i*(width+8),top,width,52),labels[i],actions[i],Color("4c786a") if i<3 else Color("513c67"),-2,18)
-	else:
-		var d = home_menu.layout(full_rect())
-		button(Rect2(d.profile.end.x+12,d.profile.position.y,210,51),"AVES MALDITAS","birds_open",Color("4c786a"),-2,21)
 
 func draw_shop() -> void :
 	text("MELHORIAS DA HORDA", Vector2(67, 99), 39, GOLD, true, false, 5);currency()
@@ -1025,6 +1894,10 @@ func draw_monsters() -> void :
 func draw_help() -> void :
 	pages.help(self)
 
+func run_victory() -> bool:
+	return (screen == "story_result" and bool(story.outcome.get("won", false))) \
+		or (screen == "cemetery_result" and runner.cemetery_mission.won)
+
 func draw_run() -> void :
 	if runner.sewer.active:
 		runner.sewer.visual.paint(self,runner.sewer);effects.paint(paint_target,art,actor);return
@@ -1032,33 +1905,49 @@ func draw_run() -> void :
 		if runner.space.visual.ground_visible(runner.space): ground(runner.world_px)
 		runner.space.paint(self)
 		effects.paint(paint_target,art,actor)
+		reliquary_view.paint_open(self, true)
 		return
 	if runner.sky.active and scenery.view_bottom < runner.FLOOR - 220.0:
 		runner.sky.visual.paint(self, runner)
 		effects.paint(paint_target, art, actor)
 		return
 	var captured_by_id: Dictionary = {}
-	ground(runner.world_px)
+	var victory := run_victory()
+	var scenery_entities: Array = [] if victory else runner.entities
+	if not pit_view.active(): ground(runner.world_px)
+	if runner.is_story_course() and story.active(): story_view.paint_exit(self)
 	runner.sky.visual.launcher(self, runner)
 	draw_sewer_marker()
 	runner.sky.visual.paint_landing(self, runner)
 	effects.paint_wrecks(paint_target, art, ui_time, scenery.view_left)
 	scenery.paint_front(paint_target, runner)
+	if special_birds.bill != null:
+		special_birds.bill.paint_street(self)
 	effects.draw_trails(paint_target, actor, runner.elapsed)
 	runner.blessings.paint(self,false)
 
-	for e in runner.entities:
+	for e in scenery_entities:
 		if e.taken or e.kind not in ["gap", "collapse"] or e.x + e.width < scenery.view_left or e.x > scenery.view_right: continue
 		var floor_y = float(e.y)
 		if e.kind == "collapse" and not e.get("collapsed", false):
 			HordeTerrainArt.collapse(self, e);continue
-		paint_target.draw_rect(Rect2(e.x, floor_y, e.width, scenery.view_bottom - floor_y), Color("080616"))
-		HordeTerrainArt.pit_edge(self, float(e.x), floor_y, false)
-		HordeTerrainArt.pit_edge(self, float(e.x) + float(e.width), floor_y, true)
+		var gap := Rect2(e.x, floor_y, e.width, scenery.view_bottom - floor_y)
+		if not art.vale.paint_bridge_gap(paint_target, runner, gap, scenery.view_right) and not pit_view.active():
+			HordeTerrainArt.paint_pit(self, gap)
 		if e.kind == "collapse": HordeTerrainArt.collapse(self, e)
 		if e.kind == "gap" and runner.tutorial_hints() and e.x > HordeRun.ANCHOR: text("SEGURE!" if e.get("long_jump", false) else "PULO!", Vector2(e.x + e.width * 0.5, floor_y - 28), 16, CORAL, true, true, 3)
-	for e in runner.entities:
-		if e.taken or e.x + float(e.width) * 0.5 < scenery.view_left - 100 or e.x - float(e.width) * 0.5 > scenery.view_right + 100: continue
+	awakening_view.paint_road(self)
+	if not victory:
+		scrap_view.paint_road(self)
+		bone_view.paint_steps(self)
+		titan_view.paint_road(self)
+		gravewing_view.fire.paint_road(self)
+		underbite_view.paint_road(self)
+		unleashed_view.paint_road(self)
+	var scrap_target: Dictionary = scrap_view.next_target(runner)
+	if not victory: webbound_view.paint_reel(self)
+	for e in scenery_entities:
+		if (e.taken and not e.get("barao_visible",false)) or e.x + float(e.width) * 0.5 < scenery.view_left - 100 or e.x - float(e.width) * 0.5 > scenery.view_right + 100: continue
 		if e.kind in ["civilian", "soldier", "police"] and e.state == "capture":
 			var id = int(e.capturer)
 			if not captured_by_id.has(id): captured_by_id[id] = []
@@ -1066,41 +1955,60 @@ func draw_run() -> void :
 			continue
 		var bob = sin(ui_time * 4 + e.bob) * 5
 		if MonsterCatalog.VEHICLES.has(e.kind):
-			draw_vehicle(e)
+			if e.has("barao_park_at"):
+				BaraoPurchaseArt.paint_parked(self, e)
+			else:
+				draw_vehicle(e)
+			if e.has("city_signal"):
+				CityStoryArt.cargo(self, e)
+			if e == scrap_target:
+				scrap_view.mark(self, e)
+			continue
+		if HordeBonusDirector.concealed(e.kind):
+			reliquary_view.pickup(self, Vector2(e.x, e.y), ui_time + float(e.bob) * 0.16)
 			continue
 		match e.kind:
-			"harvester", "spectral": adventure_art.power(paint_target,5 if e.kind == "harvester" else 6,Vector2(e.x,e.y+bob),100,ui_time)
+			"city_relay", "city_sign":
+				CityStoryArt.entity(self, e)
+			"chapter_key", "chapter_seal", "chapter_tomb", "chapter_exit":
+				cemetery_view.paint_entity(self, e)
+			"bill_selo": BillScenes.paint_seal(paint_target, Vector2(e.x, e.y), ui_time)
 			"space_brain": runner.space.paint_pickup(self,Vector2(e.x,e.y + bob))
 			"sewer_key":
 				preload("res://scripts/bird_art.gd").prop(paint_target,"jetski",Vector2(e.x,e.y+bob),58,sin(ui_time*2)*.04)
 				text("ESGOTO",Vector2(e.x,e.y-60),15,MINT,true,true,2)
-			"coin": floating_item(1, Vector2(e.x, e.y + bob), HordeBalance.COIN_DIAMETER)
+			"coin":
+				if e.get("dinheiro_vivo", false):
+					BillVaultArt.paint_coin(self, e, bob)
+				elif e.has("barao_bag"):
+					BaraoPurchaseArt.paint_bag(self, e)
+				else:
+					floating_item(1, Vector2(e.x, e.y + bob), run_coin_height(HordeBalance.COIN_DIAMETER))
 			"hump":
 				var points = PackedVector2Array([Vector2(e.x - 60, HordeRun.FLOOR), Vector2(e.x - 44, HordeRun.FLOOR - 21), Vector2(e.x - 15, HordeRun.FLOOR - 61), Vector2(e.x + 20, HordeRun.FLOOR - 66), Vector2(e.x + 46, HordeRun.FLOOR - 28), Vector2(e.x + 60, HordeRun.FLOOR)])
 				paint_target.draw_colored_polygon(points, Color("58465c"));paint_target.draw_polyline(points, Color("a9a38c"), 5, true)
-			"civilian", "police": draw_civilian(e)
-			"crystal", "mask", "shield", "boost":
-				var icon = 0 if e.kind == "crystal" else (11 if e.kind == "mask" else (2 if e.kind == "shield" else 5))
-				var centre = Vector2(e.x, e.y + bob)
-				var color = GOLD if e.kind == "boost" else Color("c39cf3")
-				paint_target.draw_circle(centre, 51 + sin(ui_time * 4) * 4, Color(color.r, color.g, color.b, 0.08))
-				paint_target.draw_circle(centre, 36, Color(color.r, color.g, color.b, 0.12))
-				for i in range(3):
-					var angle = ui_time * 2.8 + i * TAU / 3
-					paint_target.draw_circle(centre + Vector2(cos(angle) * 43, sin(angle) * 30), 3, color)
-				if e.kind in ["crystal", "mask"]: scenery.sprite(paint_target, art.power(3 if e.kind == "crystal" else 2, ui_time), centre, 85, sin_color(e.kind), sin(ui_time * 2) * 0.035)
-				else: floating_item(icon, centre, 70 * (1 + sin(ui_time * 3) * 0.04))
-				text("FRENESI" if e.kind == "boost" else "BÔNUS", centre + Vector2(0, -57), 13, color, true, true, 2)
-			"crate": item_sprite(6, Vector2(e.x, e.y - 36), 72)
+			"civilian", "police":
+				if e.state == "webbound_delivery": webbound_view.paint_delivery(self, e)
+				else: draw_civilian(e)
+			"crate":
+				if city_chase.hides_crate(runner, e):
+					continue
+				if not scenery.city_alley.paint_crate(scenery, paint_target, runner, e):
+					item_sprite(6, Vector2(e.x, e.y - 36), 72)
 			"spikes": item_sprite(8, Vector2(e.x, e.y - 24), 48)
 			"bomb", "air_bomb":
 				var aerial = e.kind == "air_bomb"
 				var point = Vector2(e.x, e.y if aerial else e.y - HordeTuning.BOMB_HEIGHT * 0.5)
-				scenery.sprite(paint_target, art.ritual[3] if aerial else art.props[0], point, 85.8 if aerial else HordeTuning.BOMB_HEIGHT, Color.WHITE, sin(ui_time * 7 + e.bob) * 0.07)
+				var flinch = preload("res://scripts/toc_toc_art.gd").flinch(e,runner.elapsed)
+				scenery.sprite(paint_target, art.ritual[3] if aerial else art.props[0], point,
+					85.8 if aerial else HordeTuning.BOMB_HEIGHT, Color.WHITE,
+					sin(ui_time * 7 + e.bob) * 0.07 + flinch, false, true)
 				draw_fuse(point + Vector2(9, -34 if aerial else -32), ui_time + e.bob)
+				if e == scrap_target:
+					scrap_view.mark(self, e)
 				if runner.tutorial_hints() and aerial and e.get("cluster_first", true): text("PULE" if e.y > HordeRun.FLOOR - 130 else "POR BAIXO", point + Vector2(0, -52), 15, CORAL, true, true, 2)
 			"soldier": runner.soldier.paint(paint_target, e)
-			"bullet", "soldier_blast": runner.soldier.paint_projectile(paint_target, e)
+			"bullet", "soldier_blast", "barao_shot": runner.soldier.paint_projectile(paint_target, e)
 			"eye": hub.eye(self, Vector2(e.x, e.y + bob), 34)
 			"helicopter":
 				scenery.helicopter(paint_target, Vector2(e.x, e.y), 185, ui_time, sin(ui_time * 2) * 0.06)
@@ -1108,12 +2016,45 @@ func draw_run() -> void :
 	var visible = HordeCrowdVisibility.visible(runner)
 	passenger_captures.paint(paint_target, art, runner, false)
 	crowd_drawn = visible.size()
+	if screen == "cemetery_victory_scene":
+		cemetery_victory_scene.paint_world(self)
+		effects.paint(paint_target, art, actor)
+		scenery.paint_cemetery_foreground(paint_target, runner)
+		return
 
 	if runner.sky.active:
 		runner.sky.visual.paint(self, runner)
 		effects.paint(paint_target, art, actor)
 		return
+	if not victory:
+		awakening_view.paint_collection(self)
+		scrap_view.paint_cast(self)
+		bone_view.paint_cast(self)
+		titan_view.paint_cast(self)
+		gravewing_view.paint_cast(self)
+		webbound_view.paint_cast(self)
+		webbound_view.paint_tug(self)
+		underbite_view.paint_cast(self)
 	var draw_order: Array = visible.keys()
+	var contact_view := scenery.view_rect()
+	var quake_intro: bool = runner.awakening_transforming()
+	var scrap_intro: bool = runner.scrap.transforming(runner)
+	var bone_intro: bool = runner.bone_spring.transforming(runner)
+	var titan_intro: bool = runner.titan.transforming(runner)
+	var titan_mix := 0.0 if victory else titan_view.mix(runner)
+	var gravewing_intro: bool = runner.gravewing.transforming(runner)
+	var gravewing_mix := 0.0 if victory else gravewing_view.mix(runner)
+	var webbound_intro: bool = runner.webbound.transforming(runner)
+	var webbound_mix := 0.0 if victory else webbound_view.mix(runner)
+	var underbite_intro: bool = runner.underbite.transforming(runner)
+	var unleashed_intro: bool = runner.unleashed.transforming(runner)
+	var underbite_mix := 0.0 if victory else underbite_view.mix(runner)
+	if gravewing_mix > 0.0:
+		draw_order = range(runner.members.size())
+		crowd_drawn = draw_order.size()
+	var scrap_light := 0.0 if victory else scrap_view.charge_gleam(runner)
+	var progress: float = runner.transform_progress()
+	var chase_shot: bool = screen == city_chase.SCREEN
 	draw_order.sort_custom(func(a, b):
 		var ay = float(runner.members[a].y) - runner.member_depth(a)
 		var by = float(runner.members[b].y) - runner.member_depth(b)
@@ -1124,6 +2065,8 @@ func draw_run() -> void :
 		if member.get("agourinho_hidden",false):continue
 		if intro_left>0: continue
 		for captive in captured_by_id.get(int(member.id), []): draw_civilian(captive)
+		if titan_mix >= 0.999:
+			continue
 		var kind = int(member.get("death_kind", member.kind)) if member.falling else (runner.perk_kind if runner.perk_left > 0 else int(member.kind))
 		if not member.falling and member.attack_left > 0.0: kind = int(member.get("attack_kind", kind))
 		var state = animation_state(member)
@@ -1132,20 +2075,51 @@ func draw_run() -> void :
 		var height = 112.0 * (1.4 if runner.perk_kind == 2 and runner.perk_left > 0 and int(runner.power_levels.get("mask_size", 0)) > 0 else 1)
 		var attack_duration: float = float(member.get("attack_duration", 0.62))
 		var phase = (attack_duration - float(member.attack_left)) / attack_duration if state == "capture" else float(member.run_phase)
+		if chase_shot:
+			foot.x -= city_chase.horde_entrance() * 148.0
+			phase += (city_chase.elapsed - city_chase.DURATION) * 1.45
 		if kind == 2 and state == "push":
 			phase = 1.0 - float(member.mask_flip_left) / HordeMaskedApprovedSprite.FLIP_SECONDS if float(member.get("mask_flip_left", 0)) > 0.0 else minf(0.37, (runner.elapsed - float(member.get("mask_push_at", runner.elapsed))) / HordeMaskedApprovedSprite.FLIP_SECONDS)
 		if kind == 2 and state == "panic": phase = 1.0 - float(member.get("hurt_left", 0)) / HordeMaskedApprovedSprite.DAMAGE_SECONDS
 		if kind == 3 and state == "push": phase = clampf((0.42 - float(member.push_left)) / 0.42, 0.0, 1.0)
 		if kind == 3 and state == "panic": phase = clampf(1.0 - (fly_panic_until - runner.elapsed) / HordeFlyApprovedSprite.DAMAGE_SECONDS, 0.0, 1.0)
-		if not member.falling:
-			var shadow_size = clampf(1 - (runner.ground_y(member.x) - member.y) / 420, 0.25, 1)
-			paint_target.draw_set_transform(Vector2(foot.x, float(member.get("surface_y", runner.ground_y(member.x))) - runner.member_depth(i) + 4), 0, Vector2(23 * shadow_size, 4 * shadow_size))
-			paint_target.draw_circle(Vector2.ZERO, 1, Color(0.02, 0.01, 0.05, 0.28 * shadow_size))
-			paint_target.draw_set_transform(Vector2.ZERO)
-			if runner.shields > 0: paint_target.draw_arc(foot - Vector2(0, 56), 62, 0, TAU, 32, Color(0.5, 0.9, 1, 0.4), 3, true)
+		if not member.falling and underbite_mix < 0.05:
+			var surface_y := float(member.get("surface_y", runner.ground_y(member.x))) - runner.member_depth(i)
+			if not art.vale.paint_actor_contact(paint_target, runner, foot, surface_y, height * 0.46, contact_view):
+				var shadow_size = clampf(1 - (runner.ground_y(member.x) - member.y) / 420, 0.25, 1)
+				paint_target.draw_set_transform(Vector2(foot.x, surface_y + 4), 0, Vector2(23 * shadow_size, 4 * shadow_size))
+				paint_target.draw_circle(Vector2.ZERO, 1, Color(0.02, 0.01, 0.05, 0.28 * shadow_size))
+				paint_target.draw_set_transform(Vector2.ZERO)
 		var blink = Color(1, 1, 1, 0.45) if runner.hit_grace > 0 and not member.get("agourinho_protection",false) and int(ui_time * 14) % 2 == 0 else Color.WHITE
-		if runner.transform_left > 0:
-			var progress = 1 - runner.transform_left / runner.transform_duration
+		blink.a *= 1.0 - titan_mix
+		if quake_intro:
+			foot.y -= sin(progress * PI) * 22.0
+			awakening_view.paint_charge(paint_target, foot, height, progress)
+		if scrap_light > 0.001 and not member.falling:
+			var grounded: bool = absf(float(member.y) - float(runner.ground_y(member.x))) < 13.0
+			scrap_view.stride(self, foot, height, phase, i, scrap_light, grounded)
+			if kind == 0:
+				blink = scrap_view.bronze_tint(scrap_light, blink.a)
+		var bone_mix := 0.0 if victory else bone_view.strength(runner, int(member.formation_rank))
+		if bone_intro and not member.falling:
+			foot.y -= 18.0 * sin(PI * progress) * smoothstep(0.23, 0.58, progress)
+		if not victory and runner.grave_grinder.active() and grinder_view.load_art():
+			grinder_view.paint_member(self, member, foot, blink)
+		elif underbite_mix > 0.0 and not member.falling:
+			if underbite_mix < 0.999:
+				actor.paint(paint_target, kind, foot, height, phase, state, runner.elapsed, float(member.land_left),
+					Color(blink, blink.a * (1.0 - underbite_mix)))
+			underbite_view.paint_member(self, member, foot, Color(blink, blink.a * underbite_mix))
+		elif webbound_mix > 0.0 and not member.falling:
+			if webbound_mix < 0.999:
+				actor.paint(paint_target, kind, foot, height, phase, state, runner.elapsed, float(member.land_left),
+					Color(blink, blink.a * (1.0 - webbound_mix)))
+			webbound_view.paint_member(self, member, foot, webbound_mix)
+		elif bone_mix > 0.0:
+			if bone_mix < 0.999:
+				actor.paint(paint_target, kind, foot, height, phase, state, runner.elapsed + i * 0.071, float(member.land_left), Color(blink, blink.a * (1.0 - bone_mix)), false, float(member.air_pose), true, float(member.air_time), float(member.vy), runner.cosmetics_for(member, kind))
+			bone_view.paint_member(self, member, foot, height, phase, state, int(member.formation_rank), Color(blink, blink.a * bone_mix))
+		elif runner.transform_left > 0 and not quake_intro and not scrap_intro and not bone_intro and not titan_intro and not gravewing_intro and not webbound_intro and not underbite_intro and not unleashed_intro:
 			var blend = smoothstep(0.16 + i * 0.007, 0.84 + i * 0.006, progress)
 			foot.y -= sin(progress * PI) * 22
 			var from_kind = runner.transform_from_kind if runner.transform_from_kind >= 0 else int(member.kind)
@@ -1165,14 +2139,42 @@ func draw_run() -> void :
 				paint_fly_smooth(member, foot, height, phase, state, blink, i)
 			else:
 				actor.paint(paint_target, kind, foot, height, phase, state, runner.elapsed + i * 0.071, float(member.land_left), blink, false, float(member.air_pose), true, float(member.air_time), float(member.vy), runner.cosmetics_for(member, kind))
-	run_intro.dirt(self,paint_target)
+	titan_view.paint(self, titan_mix)
+	gravewing_view.paint(self, gravewing_mix)
+	webbound_view.paint_rescue(self)
+	if not victory: grinder_view.paint_flight(self)
+	if not victory: underbite_view.paint_debris(self)
+	if not victory: unleashed_view.paint(self)
+	shield_art.paint(paint_target)
 	passenger_captures.paint(paint_target, art, runner, true)
 	runner.blessings.paint(self)
-	effects.paint(paint_target, art, actor)
+	if not victory:
+		effects.paint(paint_target, art, actor)
+		reliquary_view.paint_open(self)
+		scrap_view.paint_impacts(self)
+		bone_view.paint_aftermath(self)
+	scenery.paint_cemetery_foreground(paint_target, runner)
+	if runner.is_story_course() and runner.area() == MonsterCatalog.VALE_ANOMALIAS:
+		art.vale.paint_story_manifestation(paint_target, runner, scenery.view_rect())
+	if screen == "cemetery_coveiro_scene":
+		cemetery_coveiro_scene.paint_world(self)
+	elif fighting_coveiro():
+		coveiro_battle.paint_world(self)
 	if lab_active and lab_hitboxes: draw_collision_guides()
 
 func draw_run_hud() -> void :
 	gameplay_ui.hud(self)
+	if runner.is_story_course() and story.active(): story_view.paint_hud(self)
+	if fighting_coveiro():
+		coveiro_battle.fight_view.paint_hud(self, coveiro_battle.fight)
+	elif runner.cemetery_mission.active():
+		cemetery_view.paint_hud(self)
+	if screen == "run":
+		if special_birds.bill != null: special_birds.bill.paint_controls(self)
+		if special_birds.rabisco != null: special_birds.rabisco.controls(self, special_birds.rabisco_ready())
+		var slot = runner.bird.tranco_slot()
+		if slot != null:
+			slot.tranco.paint_drawer(self)
 	if not runner.space.active: hub.draw_run_notice(self)
 	if perfect_left > 0 and not runner.space.active:
 		var alpha = minf(1,perfect_left*3)
@@ -1233,14 +2235,16 @@ func validate_save(value) -> Dictionary:
 			result.ritual_pending.append({"key": key, "title": str(item.get("title", "Missão")).left(120), "points": clampi(int(item.get("points", 0)), 1, 9000)})
 	var areas = value.get("areas", [])
 	if areas is Array:
-		for area in areas:
-			if int(area) in [2, 3] and int(area) not in result.areas: result.areas.append(int(area))
+		result.areas = MonsterCatalog.unlocked_route(areas)
 	var raw_levels = value.get("levels", {})
 	if raw_levels is Dictionary:
 		for item in MonsterCatalog.UPGRADES: result.levels[item.id] = clampi(int(raw_levels.get(item.id, 0)), 0, int(item.max))
 	var owned = saved_ids(value.get("owned", []))
 	if owned is Array and 1 in owned: result.owned.append(1)
-	result.skin = 0
+	result.cemetery_mission = CemeteryMission.progress(value.get("cemetery_mission", 0))
+	result.cemetery_seals = CemeteryMission.seal_mask(value.get("cemetery_seals", 0))
+	result.cemetery_keys_ready = int(result.cemetery_mission) == CemeteryMission.Act.KEYS and value.get("cemetery_keys_ready", false) == true
+	result.skin = 1 if value.get("skin", 0) == 1 and 1 in result.owned else 0
 	var power_owned = saved_ids(value.get("power_owned", []))
 	if (power_owned is Array and 2 in power_owned) or (int(value.get("version", 0)) < 5 and owned is Array and 2 in owned): result.power_owned.append(2)
 	var power_levels = value.get("power_levels", {})
@@ -1265,6 +2269,9 @@ func validate_save(value) -> Dictionary:
 			if challenge.key in result.claimed: result.mission_progress[challenge.id] = int(challenge.target)
 	HordeMeta.migrate(result, value)
 	result.merge(preload("res://scripts/bird_catalog.gd").migrate(value),true)
+	result.story = StoryCampaign.restore(value.get("story"))
+	if result.cemetery_mission == CemeteryMission.Act.COMPLETE:
+		result.story.cleared = maxi(int(result.story.cleared), StoryCampaign.CITY_CHAPTER)
 	result.balance_v132 = true
 	result.sewer_event_v138 = true
 	result.journey_events_v139 = true
@@ -1520,6 +2527,13 @@ func animation_state(member: Dictionary) -> String:
 	return "run"
 
 func update_run_visuals(dt: float) -> void :
+	scrap_view.update(runner, sound)
+	if runner.scrap.active() or runner.scrap.transforming(runner):
+		var material := foreground_canvas.material as ShaderMaterial
+		material.set_shader_parameter("scrap_clock", float(runner.elapsed))
+	if runner.bone_spring.active() or runner.bone_spring.transforming(runner):
+		var material := foreground_canvas.material as ShaderMaterial
+		material.set_shader_parameter("bone_clock", float(runner.elapsed))
 	if runner.bird.rescue_pending():
 		effects.update(dt,0);ui_effects.update(dt,0)
 		if runner.space.active:runner.space.visual.advance(dt)
@@ -1545,39 +2559,50 @@ func update_run_visuals(dt: float) -> void :
 	if not runner.dead:
 		scenery.update(dt, runner)
 		for event in scenery.events:
-			sound.play("city_scream" if event == "background_scream" else "explosion", -23)
+			match event:
+				"chapel_bell": sound.play("chapel_bell", -8)
+				"background_scream": sound.play("city_scream", -23)
+				"background_crash": sound.play("explosion", -23)
 		scenery.events.clear()
 		voice_tick -= dt
 		if voice_tick <= 0 and runner.active_count() > 0:
 			var lead = runner.leader_index()
-			sound.play_monster(runner.perk_kind if runner.perk_left > 0 else int(runner.members[lead].kind))
+			var voice_kind: int = 1 if runner.bone_spring.active() else int(runner.perk_kind) if runner.perk_left > 0 else int(runner.members[lead].kind)
+			sound.play_monster(voice_kind)
 			voice_tick = 4.5
 	trail_tick += dt
 	if not runner.members.is_empty() and not runner.dead and trail_tick >= 0.09:
 		trail_tick = 0
 		var index = runner.members.size() - 1
 		var m = runner.members[index]
-		if not m.falling and (runner.boost_left > 0 or runner.speed >= 380):
+		if not runner.underbite.active() and not runner.bone_spring.active() and not runner.titan.active() and not m.falling and (runner.boost_left > 0 or runner.speed >= 380):
 			var foot = Vector2(runner.member_x(index), m.y - runner.member_depth(index))
 			effects.ghost(runner.perk_kind if runner.perk_left > 0 else int(m.kind), foot, float(m.run_phase), animation_state(m), m.land_left)
 			for i in range(2):
 				effects.add("speed", foot + Vector2(-22, randf_range(-75, -15)), Vector2(-100, 0), MINT, randf_range(20, 43), 0.22)
+
+func run_coin_height(height: float) -> float:
+	return height*runner.bird.coin_scale()
 
 func floating_item(index: int, centre: Vector2, height: float, modulate: Color = Color.WHITE, lantern: bool = false) -> void :
 	var texture = art.items[index]
 	var size = texture.get_size() * (height / texture.get_height())
 	var squash = maxf(0.624, absf(cos(ui_time * 3.8 + centre.x * 0.003))) if index == 1 else 1.0
 	paint_target.draw_set_transform(centre, sin(ui_time * 2.5 + centre.x * 0.003) * (0.035 if lantern else 0.09), Vector2(squash * 1.1 if index == 1 else squash, 1))
-	paint_target.draw_texture_rect(texture, Rect2( - size * 0.5, size), false, modulate)
+	ForegroundOutline.sprite(paint_target, texture, Rect2(-size * 0.5, size), modulate)
 	paint_target.draw_set_transform(Vector2.ZERO)
 
 func buy_skin(index: int) -> bool:
 	if index not in [0, 1]: return false
 	if index in data.owned: return true
+	if market_denies(CampaignEconomy.skeleton(data)):
+		return false
 	var cost = int(MonsterCatalog.SKIN_PRICES[index])
 	if int(data.wallet) < cost: sound.play("ui_denied");show_toast("Faltam " + str(cost - int(data.wallet)) + " moedas.");return false
-	data.wallet -= cost;data.owned.append(index);data.skin = 0;sound.play("buy")
-	show_toast("ESQUELETO LIBERADO PARA A HORDA", 2);save_game();return true
+	var before: Dictionary = data.duplicate(true)
+	data.wallet -= cost
+	data.owned.append(index)
+	return commit_market(before, "ESQUELETO LIBERADO PARA A HORDA")
 
 func draw_missions() -> void :
 	views.missions(self)
@@ -1627,10 +2652,22 @@ func motion_preview() -> void :
 func draw_vehicle(entity: Dictionary) -> void :
 	var spec = MonsterCatalog.VEHICLES[entity.kind]
 	var height = float(entity.height); var width = float(entity.width)
-	var angle = float(entity.tilt) + sin(ui_time * 3 + entity.bob) * 0.006
+	var angle = float(entity.tilt) + sin(ui_time * 3 + entity.bob) * 0.006 + preload("res://scripts/toc_toc_art.gd").flinch(entity,runner.elapsed)
 	var point = Vector2(entity.x, entity.y - height * 0.5 - sin(angle) * height * 0.15)
+	var objective := entity.has("chapter_key_index")
+	if objective:
+		point = CemeteryMission.vehicle_center(entity, angle)
+		cemetery_view.paint_vehicle_contact(self, entity)
+	elif not runner.webbound.tug.is_empty() and int(runner.webbound.tug.vehicle.id) == int(entity.id):
+		point = webbound_view.pulled_vehicle_center(Vector2(entity.x, entity.y), Vector2(width, height), str(entity.kind), angle)
+	var bite_beat: float = runner.underbite.bite_progress(runner)
+	if bite_beat >= 0.0 and not runner.underbite.route.vehicle.is_empty() and int(runner.underbite.route.vehicle.id) == int(entity.id):
+		var heave := smoothstep(0.13, 0.56, bite_beat)
+		point.y -= 21.0 * heave + 4.0 * heave * absf(sin(bite_beat * 34.0))
+		angle -= 0.18 * heave
 	paint_target.draw_set_transform(point, angle, Vector2(-1 if spec.reverse else 1, 1))
-	paint_target.draw_texture_rect(art.vehicle(entity.kind), Rect2( - width * 0.5, - height * 0.5, width, height), false)
+	var tint := Color("ddd3ed") if objective else Color.WHITE
+	ForegroundOutline.sprite(paint_target, art.vehicle(entity.kind), Rect2(-width * 0.5, -height * 0.5, width, height), tint)
 	var deform = clampf(float(entity.damage_stage) * 0.4 + sin(ui_time * 16) * 0.03 if entity.state == "pushing" else 0, 0, 0.9)
 	paint_target.draw_texture_rect(art.damaged_vehicles[int(spec.icon)], Rect2( - width * 0.5, - height * 0.5, width, height), false, Color(1, 1, 1, deform))
 	paint_target.draw_set_transform(Vector2.ZERO)
@@ -1644,7 +2681,7 @@ func draw_vehicle(entity: Dictionary) -> void :
 
 
 		paint_target.draw_set_transform(point + MOTORCYCLE_RIDER_SEAT_OFFSET.rotated(angle) * float(entity.scale), angle)
-		paint_target.draw_texture_rect(rider, Rect2(Vector2(-65, -80) * float(entity.scale), Vector2(130, 130) * float(entity.scale)), false)
+		ForegroundOutline.sprite(paint_target, rider, Rect2(Vector2(-65, -80) * float(entity.scale), Vector2(130, 130) * float(entity.scale)))
 		paint_target.draw_set_transform(Vector2.ZERO)
 	elif entity.kind != "moto":
 
@@ -1661,11 +2698,12 @@ func draw_vehicle(entity: Dictionary) -> void :
 			var start = point + Vector2(x, -10 - sin(ui_time * 60) * height * 0.11).rotated(angle)
 			var end = point + Vector2(x, -10 + sin(ui_time * 60) * height * 0.11).rotated(angle)
 			paint_target.draw_line(start, end, Color(0.9, 0.94, 1, 0.72), 3, true)
+	if objective: cemetery_view.paint_vehicle_key(self, entity)
+	if entity.get("bill_scene", false) or runner.grave_grinder.active(): return
 	var need = int(entity.get("required_count", spec.need))
 	var count = entity.contacts.size()
-	var color = MINT if count >= need else (GOLD if count > 0 else CORAL)
-	var effort = 0
-	for value in entity.contacts.values(): effort += int(value)
+	var effort = runner.vehicle_effort(entity)
+	var color = MINT if effort >= need else (GOLD if count > 0 else CORAL)
 	if entity.rushing and not runner.tutorial_hints(): return
 	var label = "PULE!" if entity.rushing else ((str(effort) + " / " + str(need)) if count > 0 else "VIRAR: " + str(need))
 	panel(Rect2(entity.x - 70, entity.y - height - (133 if entity.kind == "moto" else 51), 140, 37), Color(0.13, 0.08, 0.19, 0.96), color, 12, 2, false)
@@ -1674,30 +2712,54 @@ func draw_vehicle(entity: Dictionary) -> void :
 
 func buy_area(index: int) -> bool:
 	if index < 0 or index >= MonsterCatalog.AREAS.size(): return false
-	if index in data.areas:
+	if market_denies(CampaignEconomy.area(data, index)):
+		return false
+	return buy_route_entry(data.areas, index, MonsterCatalog.AREAS[index])
+
+func buy_cemetery_area(index: int) -> bool:
+	if index <= 0 or index >= CemeteryMission.Course.SECTORS.size():
+		return false
+	if market_denies(CampaignEconomy.sector(data, index)):
+		return false
+	return buy_route_entry(data.cemetery_scenarios, index, CemeteryMission.Course.SECTORS[index])
+
+func buy_route_entry(owned_areas: Array, index: int, area: Dictionary) -> bool:
+	if index in owned_areas:
 		show_toast("Este cenário já está na sua rota.", 1.7);return true
-	var cost = int(MonsterCatalog.AREAS[index].price)
+	var cost := int(area.price)
 	if int(data.wallet) < cost:
 		sound.play("ui_denied");show_toast("Faltam " + str(cost - int(data.wallet)) + " moedas para este cenário.");return false
-	data.wallet -= cost;data.areas.append(index);sound.play("buy")
-	show_toast(MonsterCatalog.AREAS[index].name + " entra na próxima fuga!", 2.3)
-	save_game();return true
+	data.wallet -= cost
+	owned_areas.append(index)
+	if not save_game():
+		owned_areas.pop_back()
+		data.wallet += cost
+		sound.play("ui_denied")
+		show_toast("Não foi possível salvar a compra.", 2.3)
+		return false
+	sound.play("buy")
+	show_toast(str(area.name) + " entra na próxima fuga!", 2.3)
+	return true
 
 func draw_worlds() -> void :
 	text("CENÁRIOS DA FUGA", Vector2(67, 101), 42, GOLD, true, false, 5)
 	text("Cada túnel leva à próxima região. Dois cenários já vêm liberados!", Vector2(70, 144), 20, CREAM)
 	currency()
-	var notes = ["Névoa, lanternas e criaturas à espera.", "Fogo, civis fugindo e helicópteros caindo.", "Fábricas, fumaça e máquinas de guerra.", "Pista iluminada, hangares e aviões."]
-	for i in range(4):
-		var x = 64 + i * 291
+	var width := 1164.0 / MonsterCatalog.AREAS.size() - 13.0
+	for i in range(MonsterCatalog.AREAS.size()):
+		var x := 64.0 + i * (width + 13.0)
 		var area = MonsterCatalog.AREAS[i]
 		var owned = i in data.areas
-		panel(Rect2(x, 186, 278, 430), Color(0.18, 0.11, 0.25, 0.94), area.color if owned else Color("76527d"), 22, 3)
-		paint_target.draw_rect(Rect2(x + 12, 202, 254, 191), Color("38264c"))
-		paint_target.draw_texture_rect(art.world_thumbnails[i], Rect2(x + 12, 205, 254, 188), false, Color.WHITE if owned else Color(0.55, 0.49, 0.63, 1))
-		text(area.name.to_upper(), Vector2(x + 139, 434), 18, area.color, true, true, 2)
-		wrapped(notes[i], Vector2(x + 24, 474), 230, 17, Color("ded0e7"), 3)
-		button(Rect2(x + 16, 551, 246, 52), "NA SUA ROTA" if owned else str(area.price) + " MOEDAS", "area_" + str(i), Color("557d70") if owned else Color("8054a7"), -2, 19)
+		panel(Rect2(x, 186, width, 430), Color(0.18, 0.11, 0.25, 0.94), area.color if owned else Color("76527d"), 22, 3)
+		var preview := Rect2(x + 12, 205, width - 24, 188)
+		paint_target.draw_rect(preview, Color("38264c"))
+		if i == MonsterCatalog.VALE_ANOMALIAS:
+			art.vale.paint_thumbnail(paint_target, preview)
+		else:
+			paint_target.draw_texture_rect(art.world_thumbnails[i], preview, false, Color.WHITE if owned else Color(0.55, 0.49, 0.63, 1))
+		text(area.name.to_upper(), Vector2(x + width * 0.5, 434), 18, area.color, true, true, 2)
+		wrapped(area.description, Vector2(x + 18, 467), width - 36, 16, Color("ded0e7"), 4)
+		button(Rect2(x + 16, 551, width - 32, 52), "NA SUA ROTA" if owned else str(area.price) + " MOEDAS", "area_" + str(i), Color("557d70") if owned else Color("8054a7"), -2, 19)
 	button(Rect2(68, 650, 218, 49), "VOLTAR", "back", Color("513c67"), -2, 20)
 	text("A rota começa no cemitério. Novas regiões entram após a cidade.", Vector2(319, 682), 17, MINT)
 
@@ -1716,9 +2778,20 @@ func draw_fuse(point: Vector2, time: float) -> void :
 
 func draw_civilian(entity: Dictionary) -> void :
 	if entity.kind == "soldier": runner.soldier.paint(paint_target, entity);return
-	var visual_foot = Vector2(entity.x, entity.y)
+	if entity.get("dinheiro_sack", false): BillVaultArt.paint_sack(self, entity)
+	var foot_at := Vector2(entity.x, entity.y)
+	var visual_foot = foot_at
 	var angle = float(entity.get("bird_angle",0.0))
 	var capture_tint = Color.WHITE
+	if entity.state == "normal" and entity.has("barao_exit_at"):
+		var t := smoothstep(0.0, .33, runner.elapsed - float(entity.barao_exit_at))
+		visual_foot += Vector2(entity.barao_exit_offset) * (1.0 - t) - Vector2(0, 18.0 * sin(t * PI))
+		angle += -.27 * sin(t * PI)
+		capture_tint.a = .44 + .56 * t
+	if entity.state == "normal" and runner.area() == MonsterCatalog.VALE_ANOMALIAS:
+		var shoe_span := 52.0 if int(entity.get("variant", 0)) == 2 else 45.0
+		art.vale.paint_actor_contact(paint_target, runner, visual_foot, runner.ground_y(visual_foot.x),
+			shoe_span, scenery.view_rect())
 	if entity.kind in ["civilian", "police"] and entity.state == "capture":
 		var civil_height = HordePoliceSprite.HEIGHT if entity.kind == "police" else float(MonsterCatalog.CIVILIANS[clampi(int(entity.variant), 0, 2)].height)
 		if int(entity.get("capture_kind", -1)) == 2 and actor.masked_approved.has_assets():
@@ -1739,7 +2812,8 @@ func draw_civilian(entity: Dictionary) -> void :
 	if bool(entity.get("rescued_civil",false)):
 		var frame = mini(3,int((runner.elapsed-float(entity.drop_at))*5)) if entity.get("airdrop",false) else 4+posmod(int(entity.age*7),4)
 		if entity.state == "capture": frame = 8+clampi(int(HordeCaptureMotion.progress(entity)*4),0,3)
-		adventure_art.sprite(paint_target,"civil",frame,visual_foot-Vector2(0,55),116,angle,capture_tint)
+		adventure_art.sprite(paint_target, "civil", frame, visual_foot - Vector2(0, 55),
+			116, angle, capture_tint, false, true)
 		return
 	if entity.kind == "police" and art.police_sprite.has_assets():
 		art.police_sprite.paint(paint_target, entity, visual_foot, HordePoliceSprite.HEIGHT, capture_tint, angle)
@@ -1761,7 +2835,7 @@ func draw_civilian(entity: Dictionary) -> void :
 	var rig = 5 if entity.kind == "soldier" else (8 if entity.kind == "police" else int(spec.rig))
 	var state = "police_run" if entity.kind == "police" else ("panic_run" if entity.pose == "panic" else "run")
 	var height = float(spec.height)
-	var foot = Vector2(entity.x, entity.y)
+	var foot = foot_at
 	var tint = Color.WHITE
 	if entity.state == "capture":
 		var progress = clampf(1 - float(entity.capture_left) / float(entity.get("capture_duration", 0.62)), 0.0, 1.0)
@@ -1930,17 +3004,30 @@ func update_camera(dt: float) -> void :
 		return
 	camera_focus = move_toward(camera_focus, 1.0 if runner.transform_left > 0 else 0.0, dt * (1.8 if runner.transform_left > 0 else 1.2))
 	var desired = lerpf(CAMERA_BASE_ZOOM, CAMERA_TRANSFORM_ZOOM, smoothstep(0, 1, camera_focus))
+	if runner.underbite.active(): desired = minf(desired, 1.29)
+	if runner.grave_grinder.active(): desired = minf(desired, 1.28)
+	if runner.unleashed.active(): desired = lerpf(1.16, 1.03, runner.unleashed.raised)
 	var extent = 124.0
+	var titan_height := lerpf(124.0, HordeRun.PatchworkTitan.Rig.HEIGHT, titan_view.mix(runner))
 	for i in range(runner.members.size()):
 		var member = runner.members[i]
 		if member.falling: continue
 		var height = 124.0 * (1.4 if runner.perk_kind == 2 and runner.perk_left > 0 and int(runner.power_levels.get("mask_size", 0)) > 0 else 1.0)
+		height = maxf(maxf(height, titan_height), lerpf(124.0, HordeRun.Gravewing.HEIGHT, gravewing_view.mix(runner)))
+		if runner.grave_grinder.active(): height = maxf(height, 162.0)
 		var anticipation = maxf(0, - float(member.vy)) * 0.1
 		extent = maxf(extent, HordeRun.FLOOR - float(member.y) + height + runner.member_depth(i) + anticipation)
+	if runner.unleashed.active():
+		extent = maxf(extent, 118.0 + runner.unleashed.raised * 259.0)
 
 
 	var safe_top = - (get_viewport_rect().size.y - 720) * 0.5 + 140
 	var lift = clampf(safe_top + extent * desired - CAMERA_ANCHOR.y, 0, 48)
+	if not runner.webbound.rescuer.is_empty():
+		var rescue_phase := clampf((float(runner.elapsed) - float(runner.webbound.rescuer.start)) / HordeRun.Webbound.RESCUE_TIME, 0, 1)
+		lift -= (1.0 - smoothstep(0.5, 0.89, rescue_phase)) * 73.0
+	if runner.underbite.busy() and runner.underbite.route.rescue:
+		lift -= 57.0
 	var fit_zoom = (CAMERA_ANCHOR.y + 48 - safe_top) / extent
 	var target_zoom = clampf(minf(desired, fit_zoom), CAMERA_MIN_ZOOM, CAMERA_TRANSFORM_ZOOM)
 	camera_zoom = move_toward(camera_zoom, target_zoom, dt * (0.85 if target_zoom < camera_zoom else 0.35))
@@ -1951,7 +3038,7 @@ func configure_layout() -> void :
 	var size = get_viewport_rect().size
 	layout_origin = (size - Vector2(1280, 720)) * 0.5
 	position = layout_origin
-	if is_instance_valid(market_clip):
+	if is_instance_valid(market_clip) and market.category < 3:
 		var grid: Rect2 = market.layout(full_rect()).grid
 		if size != market_layout_size or market_clip.position != grid.position or market_clip.size != grid.size:
 			market_layout_size = size
@@ -1959,14 +3046,46 @@ func configure_layout() -> void :
 			market_clip.size = grid.size
 			market_canvas.position = - grid.position
 	var zoom = prepare_ui.camera_zoom(self) if screen == "prepare" else camera_zoom
+	var formation_pan := 0.0
+	if screen in ["run", "pause"] and not runner.sewer.active and not runner.space.active and not runner.sky.active:
+		formation_pan = 168.0 * gravewing_view.mix(runner) + 115.0 * underbite_view.mix(runner)
+	var camera_offset = Vector2.ZERO if screen == "prepare" else Vector2(camera_sewer_pan + formation_pan, camera_ground_shift)
+	var origin: Vector2 = CAMERA_ANCHOR + camera_offset - Vector2(HordeRun.ANCHOR, HordeRun.FLOOR) * zoom
+	var mixing := screen == "cemetery_tomb_scene" and cemetery_tomb_scene.arrival_alpha() < 1.0
+	if screen in ["run", "pause"] or mixing:
+		var approach := cemetery_arrival_camera(origin, zoom, mixing)
+		origin = approach.origin
+		zoom = approach.x.length()
+	elif screen == "cemetery_coveiro_scene":
+		var base := Transform2D(0.0, Vector2.ONE * zoom, 0.0, origin)
+		var shot := cemetery_coveiro_scene.camera(base, full_rect(), HordeRun.ANCHOR, HordeRun.FLOOR)
+		origin = shot.origin
+		zoom = shot.x.length()
+	elif screen == "cemetery_victory_scene":
+		var base := Transform2D(0.0, Vector2.ONE * zoom, 0.0, origin)
+		var shot := cemetery_victory_scene.camera(base, full_rect())
+		origin = shot.origin
+		zoom = shot.x.length()
+	elif screen == city_chase.SCREEN:
+		var base := Transform2D(0.0, Vector2.ONE * zoom, 0.0, origin)
+		var shot := city_chase.camera(base, full_rect())
+		origin = shot.origin
+		zoom = shot.x.length()
 	world_canvas.scale = Vector2.ONE * zoom
-	var camera_offset = Vector2.ZERO if screen == "prepare" else Vector2(camera_sewer_pan,camera_ground_shift)
-	world_canvas.position = CAMERA_ANCHOR + camera_offset - Vector2(HordeRun.ANCHOR, HordeRun.FLOOR) * zoom
-	world_canvas.visible = screen in ["run", "pause", "results", "revive", "prepare"]
+	world_canvas.position = origin
+	var leaving_tunnel := screen == "city_arrival_scene" and city_arrival.tunnel_visible()
+	var chase_street := screen == city_chase.SCREEN and city_chase.sees_live_street()
+	world_canvas.visible = mixing or leaving_tunnel or chase_street or screen in ["run", "pause", "results", "revive", "prepare", "story_result", "cemetery_result", "cemetery_coveiro_scene", "cemetery_victory_scene"]
+	city_arrival.sync(self)
+	cemetery_arrival_layer.visible = mixing
+	if mixing:
+		cemetery_arrival_layer.self_modulate = Color(1.0, 1.0, 1.0, cemetery_tomb_scene.arrival_alpha())
+		cemetery_arrival_canvas.queue_redraw()
 	scenery.view_left = ( - layout_origin.x - world_canvas.position.x) / zoom
 	scenery.view_right = (1280 + layout_origin.x - world_canvas.position.x) / zoom
 	scenery.view_top = ( - layout_origin.y - world_canvas.position.y) / zoom
 	scenery.view_bottom = (720 + layout_origin.y - world_canvas.position.y) / zoom
+	pit_view.sync(self)
 	if is_instance_valid(sewer_street_canvas):
 		var entrance_open: bool = runner.sewer.encounter.cutout_pending()
 		var entering: bool = entrance_open or (runner.sewer.active and runner.sewer.phase=="entry")
@@ -1987,9 +3106,35 @@ func configure_layout() -> void :
 	runner.sewer.visual.shaft.configure(self,runner.sewer)
 	if screen != "prepare":
 		runner.view_left = scenery.view_left
+		runner.view_top = scenery.view_top
 		runner.view_right = scenery.view_right
 		runner.planning_right = maxf(scenery.view_right, HordeRun.ANCHOR + (1280 + layout_origin.x - CAMERA_ANCHOR.x) / CAMERA_MIN_ZOOM)
 	prepare_ui.configure_layers(self)
+
+func cemetery_arrival_camera(origin: Vector2, zoom: float, mixing: bool) -> Transform2D:
+	var tomb: Dictionary = runner.cemetery_mission.scene_target
+	var base := Transform2D(0.0, Vector2.ONE * zoom, 0.0, origin)
+	if tomb.get("kind", "") != "chapter_tomb":
+		return base
+	var leader := runner.leader_index()
+	if leader < 0:
+		return base
+	var gap := float(tomb.x) - float(runner.members[leader].x)
+	var focus := 1.0 if mixing else 1.0 - smoothstep(CemeteryMission.TOMB_TRIGGER_DISTANCE, 680.0, gap)
+	if focus <= 0.0:
+		return base
+	var foot := Vector2(tomb.x, tomb.y)
+	var shot := cemetery_tomb_scene.arrival_projection(full_rect())
+	var matched_zoom := shot.x.length() * cemetery_tomb_scene.TOMB_WIDTH / cemetery_view.TOMB_WIDTH
+	var scale := lerpf(zoom, matched_zoom, focus)
+	var anchor := (base * foot).lerp(shot * cemetery_tomb_scene.TOMB, focus)
+	return Transform2D(0.0, Vector2.ONE * scale, 0.0, anchor - foot * scale)
+
+func paint_cemetery_arrival() -> void:
+	var previous := paint_target
+	paint_target = cemetery_arrival_canvas
+	cemetery_tomb_scene.paint(self)
+	paint_target = previous
 
 func full_rect() -> Rect2:
 	return Rect2( - layout_origin, Vector2(1280, 720) + layout_origin * 2)
@@ -2013,23 +3158,28 @@ func paint_sewer_street() -> void:
 
 func paint_world() -> void :
 	var interface_time = ui_time
-	if screen in ["pause", "results", "revive"]: ui_time = frozen_world_time
+	if screen in ["pause", "results", "revive", "story_result", "cemetery_result"]: ui_time = frozen_world_time
 	paint_target = world_canvas
 	if screen == "prepare": prepare_ui.paint_world(self)
-	else: backdrop()
+	else:
+		backdrop()
+		CityStoryArt.atmosphere(self)
+		if special_birds.bill != null: special_birds.bill.paint_background(self)
 	world_canvas.draw_rect(Rect2(scenery.view_left, scenery.view_top, scenery.view_right - scenery.view_left, scenery.view_bottom - scenery.view_top), Color(0.045, 0.018, 0.09, 0.12))
+	awakening_view.graves(self, world_canvas)
 	paint_target = self;ui_time = interface_time
 
 func paint_foreground() -> void :
 	var interface_time = ui_time
-	if screen in ["pause", "results", "revive"]: ui_time = frozen_world_time
+	if screen in ["pause", "results", "revive", "story_result", "cemetery_result"]: ui_time = frozen_world_time
 	paint_target = foreground_canvas
 	if screen == "prepare": prepare_ui.paint_foreground(self)
 	else:
 		draw_run()
+		city_chase.paint_road(self, paint_target)
 		if runner.bird.rescue_pending():
 			paint_target.draw_rect(Rect2(scenery.view_left,scenery.view_top,scenery.view_right-scenery.view_left,scenery.view_bottom-scenery.view_top),Color(.035,.015,.09,.13))
-		if screen in ["run","pause","results","revive"]: runner.bird.paint(self)
+		if intro_left <= 0.0 and screen in ["run","pause","results","revive"]: runner.bird.paint(self)
 	paint_target = self;ui_time = interface_time
 
 func animated_soul(point: Vector2, height: float, time: float, tint: Color = Color.WHITE) -> void :
@@ -2043,23 +3193,68 @@ func animated_soul(point: Vector2, height: float, time: float, tint: Color = Col
 	paint_target.draw_texture_rect(next, Rect2( - size * 0.5, size), false, tint * Color(1, 1, 1, blend))
 	paint_target.draw_set_transform(Vector2.ZERO)
 
-func sin_color(kind: String) -> Color:
-	return Color.WHITE
-
 func draw_speech(_entity: Dictionary, _y: float) -> void :
 	pass
 
 func draw_transformation_title() -> void :
-	var progress = 1 - runner.transform_left / runner.transform_duration
+	var progress: float = runner.transform_progress()
 	var alpha = smoothstep(0, 0.2, progress) * (1 - smoothstep(0.88, 1, progress))
 	var title = "SUPER FLY" if runner.transform_kind == 3 else "MASCARADO"
 	var color = MINT if runner.transform_kind == 3 else CORAL
+	var center := Vector2(640, 242)
+	if runner.awakening_transforming():
+		var cue := HordeRun.Awakening.SEAL_BREAK_PROGRESS
+		alpha *= smoothstep(cue, cue + 0.10, progress)
+		if alpha <= 0.0: return
+		title = MonsterCatalog.AWAKENING_NAME + "!"
+		color = awakening_view.TEAL.lerp(awakening_view.MINT, 0.46)
+	elif runner.scrap.transforming(runner):
+		title = MonsterCatalog.SCRAP_JACKPOT_NAME + "!"
+		color = scrap_view.IVORY
+		alpha *= smoothstep(0.36, HordeRun.ScrapJackpot.STAMP_PROGRESS, progress)
+		if alpha <= 0.0: return
+	elif runner.bone_spring.transforming(runner):
+		var cue := HordeRun.BoneSpring.REVEAL_PROGRESS
+		alpha *= smoothstep(cue, cue + 0.11, progress)
+		if alpha <= 0.0: return
+		title = MonsterCatalog.BONE_SPRING_NAME + "!"
+		color = bone_view.LILAC
+	elif runner.titan.transforming(runner):
+		var cue := HordeRun.PatchworkTitan.REVEAL_PROGRESS
+		alpha *= smoothstep(cue, cue + 0.12, progress)
+		if alpha <= 0.0: return
+		title = MonsterCatalog.PATCHWORK_TITAN_NAME + "!"
+		color = titan_view.AMBER
+		center = Vector2(912, 228)
+	elif runner.gravewing.transforming(runner):
+		var cue := HordeRun.Gravewing.REVEAL_PROGRESS
+		alpha *= smoothstep(cue, cue + 0.12, progress)
+		if alpha <= 0.0: return
+		title = MonsterCatalog.GRAVEWING_NAME + "!"
+		color = gravewing_view.GOLD
+		center = Vector2(893, 222)
+	elif runner.webbound.transforming(runner):
+		alpha *= smoothstep(0.43, 0.57, progress)
+		if alpha <= 0.0: return
+		title = "WEBBOUND!"
+		color = webbound_view.VIOLET
+		center = Vector2(897, 220)
+	elif runner.underbite.transforming(runner):
+		alpha *= smoothstep(0.39, 0.57, progress)
+		title = MonsterCatalog.UNDERBITE_NAME + "!"
+		color = underbite_view.AMBER
+		center = Vector2(897, 220)
+	elif runner.unleashed.transforming(runner):
+		alpha *= smoothstep(0.43, 0.57, progress)
+		if alpha <= 0.01: return
+		title = MonsterCatalog.HORDE_UNLEASHED_NAME + "!"
+		color = unleashed_view.LIME
+		center = Vector2(780, 202)
 	for i in range(9):
-		var point = Vector2(640, 242)
 		var a = i * TAU / 9 + ui_time * 0.35
-		paint_target.draw_colored_polygon(PackedVector2Array([point, point + Vector2(cos(a), sin(a)) * 260, point + Vector2(cos(a + 0.13), sin(a + 0.13)) * 280]), Color(color.r, color.g, color.b, 0.045 * alpha))
-	panel(Rect2(353, 169, 574, 119), Color(0.08, 0.035, 0.13, 0.88 * alpha), Color(color.r, color.g, color.b, alpha), 29, 3)
-	text(title, Vector2(640, 246 + sin(progress * PI) * 5), 53, Color(color.r, color.g, color.b, alpha), true, true, 8)
+		paint_target.draw_colored_polygon(PackedVector2Array([center, center + Vector2(cos(a), sin(a)) * 260, center + Vector2(cos(a + 0.13), sin(a + 0.13)) * 280]), Color(color.r, color.g, color.b, 0.045 * alpha))
+	panel(Rect2(center - Vector2(287, 73), Vector2(574, 119)), Color(0.08, 0.035, 0.13, 0.88 * alpha), Color(color.r, color.g, color.b, alpha), 29, 3)
+	text(title, center + Vector2(0, 4 + sin(progress * PI) * 5), 53, Color(color.r, color.g, color.b, alpha), true, true, 8)
 
 func buy_power(kind: int) -> bool:
 	var entry: Dictionary = {}
@@ -2067,9 +3262,14 @@ func buy_power(kind: int) -> bool:
 		if int(power.kind)==kind: entry = power;break
 	if entry.is_empty(): return false
 	if kind in data.power_owned: return true
+	if market_denies(CampaignEconomy.power(data, kind)):
+		return false
 	var cost = int(entry.price)
 	if int(data.wallet)<cost: sound.play("ui_denied");show_toast("Faltam " + str(cost-int(data.wallet)) + " moedas.");return false
-	data.wallet -= cost;data.power_owned.append(kind);sound.play("buy");save_game();show_toast(str(entry.name)+" LIBERADO!",2);return true
+	var before: Dictionary = data.duplicate(true)
+	data.wallet -= cost
+	data.power_owned.append(kind)
+	return commit_market(before, str(entry.name) + " LIBERADO!")
 
 func buy_power_upgrade(index: int) -> bool:
 	if index < 0 or index >= MonsterCatalog.POWER_UPGRADES.size(): return false
@@ -2077,9 +3277,14 @@ func buy_power_upgrade(index: int) -> bool:
 	if item.kind not in data.power_owned: show_toast("Libere este poder primeiro.", 1.7);return false
 	var level = int(data.power_levels[item.id])
 	if level >= int(item.max): return false
+	if market_denies(CampaignEconomy.upgrade(data, item, level)):
+		return false
 	var cost = MonsterCatalog.upgrade_cost(item, level)
 	if int(data.wallet) < cost: sound.play("ui_denied");show_toast("Faltam " + str(cost - int(data.wallet)) + " moedas.");return false
-	data.wallet -= cost;data.power_levels[item.id] = level + 1;sound.play("buy");save_game();return true
+	var before: Dictionary = data.duplicate(true)
+	data.wallet -= cost
+	data.power_levels[item.id] = level + 1
+	return commit_market(before)
 
 func draw_powers() -> void :
 	text("POWER-UPS", Vector2(68, 99), 44, GOLD, true, false, 5);currency()
@@ -2148,8 +3353,7 @@ func draw_settings() -> void :
 		draw_circle(Vector2(bar.position.x + bar.size.x * float(data.audio_levels[channel]), bar.get_center().y), 14, GOLD)
 		buttons.append({"rect": Rect2(394, y + 22, 527, 73), "action": "mix_slider_" + channel})
 	button(Rect2(69, 642, 245, 57), "VOLTAR", "back", Color("513c67"), -2, 23)
-	button(Rect2(330, 642, 256, 57), "DESENVOLVEDOR", "developer", Color("4c786a"), -2, 19)
-	button(Rect2(602, 642, 252, 57), "DIÁRIO DE PARTIDAS", "analytics_open", Color("427a72"), -2, 17)
+	button(Rect2(330, 642, 256, 57), "DIÁRIO DE PARTIDAS", "analytics_open", Color("427a72"), -2, 17)
 	if not data.audio: button(Rect2(878, 642, 258, 57), "ATIVAR SOM", "audio", Color("4c786a"), -2, 23)
 
 func draw_backup() -> void :

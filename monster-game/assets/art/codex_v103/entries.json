@@ -251,9 +251,9 @@
         "path": "res://assets/art/v170/book/barao.webp",
         "group": "bird",
         "tag": "Sua excelência exige espaço.",
-        "lore": "A cartola é pequena; a ambição, imensa. Só participa da confusão quando a sequência de Perfects merece aplausos.",
+        "lore": "Dobra moedas, deixa trilhas e transforma bombas em ouro. Seus bônus dão comissão por veículo virado. Compra a Rua uma vez por partida.",
         "hint": "O pergaminho aguarda a ave que ainda dorme dentro de uma Caixa Maldita.",
-        "ability": "Avança após sequências de Perfects."
+        "ability": "35 moedas. Toque para subornar por 8 s."
       }
     ]
   ]

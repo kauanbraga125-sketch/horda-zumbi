@@ -1,25 +1,34 @@
 extends RefCounted
 const Catalog = preload("res://scripts/bird_catalog.gd")
 const Art = preload("res://scripts/bird_art.gd")
+const BaraoArt = preload("res://scripts/barao_art.gd")
+const TocTocArt = preload("res://scripts/toc_toc_art.gd")
+const FubaArt = preload("res://scripts/fuba_art.gd")
+const HiperArt = preload("res://scripts/hiper_art.gd")
+const Tranco = preload("res://scripts/tranco_power.gd")
+const SCENE_BIRDS = ["lastro","dimitri","estatica","turbina","carbono","rabisco"]
+const Cinema = preload("res://scripts/cinema_power.gd")
 var pipoco = preload("res://scripts/pipoco_power.gd").new()
 var fiapo = preload("res://scripts/fiapo_power.gd").new()
 var ferrugem = preload("res://scripts/ferrugem_power.gd").new()
 var agourinho = preload("res://scripts/agourinho_power.gd").new()
+var barao = preload("res://scripts/barao_power.gd").new()
+var toc_toc = preload("res://scripts/toc_toc_power.gd").new()
+var fuba = preload("res://scripts/fuba_power.gd").new()
+var goteira = preload("res://scripts/goteira_power.gd").new()
+var apito = preload("res://scripts/apito_power.gd").new()
+var sinaleiro = preload("res://scripts/sinaleiro_power.gd").new()
+var tranco: Tranco
+var cinema: Cinema
 var companion
 var slot_index = 0
 var id = ""
 var level = 0
 var clock = 0.0
-var cooldown = 0.0
 var emotion_left = 0.0
 var rescued = false
-var perfects = 0
 var attacks = 0
 var point = Vector2(300,350)
-var target = Vector2.ZERO
-var beam_left = 0.0
-var warned = Vector2.ZERO
-var watched: Dictionary = {}
 var chirp_at = 8.0
 
 func configure(data: Dictionary) -> void:
@@ -35,64 +44,147 @@ func configure(data: Dictionary) -> void:
 	fiapo.reset(level)
 	ferrugem.reset(level)
 	agourinho.reset()
-	# Warm the action texture during the intro, not on the first spit.
+	barao.reset()
+	toc_toc.reset()
+	fuba.reset()
+	goteira.reset()
+	apito.reset()
+	sinaleiro.reset()
+	tranco = Tranco.new() if id == "tranco" else null
+	cinema = Cinema.new() if id == "blefe_farsa" else null
+	# Load action textures before the first cast.
 	if id=="pipoco":Art.spit_texture()
 	if id=="ferrugem":Art.laser_texture()
 	if id=="agourinho":Art.texture("agourinho");Art.ritual_texture();Art.portal_texture()
-	watched.clear();chirp_at = 8.0
-	clock = 0;cooldown = 2;emotion_left = 0;rescued = false;perfects = 0;attacks = 0;beam_left = 0;warned = Vector2.ZERO
+	if id=="barao":BaraoArt.warm()
+	if id=="toc_toc":TocTocArt.warm()
+	if id=="fuba":FubaArt.warm()
+	if id=="goteira":preload("res://scripts/goteira_art.gd").warm()
+	if id=="bill":Art.special_texture("bill", "res://assets/art/bird_powers/bill/voo.webp")
+	if id=="apito":preload("res://scripts/apito_art.gd").warm()
+	if id=="sinaleiro":preload("res://scripts/sinaleiro_art.gd").warm()
+	if tranco != null or cinema != null: HiperArt.warm(id)
+	chirp_at = 8.0
+	clock = 0;emotion_left = 0;rescued = false;attacks = 0
 
-func advance(r,dt: float) -> void:
-	if companion!=null: companion.advance(r,dt)
-	if id.is_empty(): return
-	clock += dt;cooldown = maxf(0,cooldown-dt);emotion_left = maxf(0,emotion_left-dt);beam_left = maxf(0,beam_left-dt)
+func resting_point(r) -> Vector2:
 	var lead = r.leader_index()
 	if lead>=0:
 		var m = r.members[lead];var desired = Vector2(m.x-55-slot_index*80,m.y-155-slot_index*34)
+		if id=="sinaleiro":
+			desired += Vector2(-36,-63)
+			if r.perk_kind == 3 and r.perk_left > 0.0:
+				desired.y = maxf(desired.y, r.ground_y(float(m.x)) - 127.0)
+		if tranco != null or cinema != null:
+			desired = Vector2(m.x - 82.0 - slot_index * 55.0, m.y - (183.0 if tranco != null else 155.0) - slot_index * 106.0)
+			desired.x = maxf(desired.x, r.view_left + 100.0)
+			var paired := companion != null and (companion.tranco != null or companion.cinema != null)
+			var minimum_top := (146.0 if tranco != null else 170.0) + (90.0 if paired else 0.0)
+			desired.y = maxf(desired.y, r.view_top + minimum_top)
 		if r.sewer.active: desired.y -= 30
-		point = desired if clock<=dt*1.5 else point.lerp(desired,1-exp(-dt*6))
-	if emotion_left>0 and not watched.is_empty(): warned = Vector2(watched.x,watched.y)
+		return desired
+	return point
+
+
+func pose_opening(r, seconds: float) -> void:
+	var dt := maxf(0.0, seconds - clock)
+	point = resting_point(r)
+	clock = seconds
+	chirp_at = 8.0 + seconds
+	if id == "goteira":
+		goteira.flight_time = seconds
+	if tranco != null:
+		tranco.advance_flight(point,dt)
+	if cinema != null:
+		cinema.advance_flight(point,dt)
+
+
+func advance(r,dt: float,real_dt: float = -1.0) -> void:
+	# Apply the multiplier before either bird checks its coin contacts.
+	if companion!=null and id!="barao":companion.advance(r,dt,real_dt)
+	if id.is_empty(): return
+	clock += dt;emotion_left = maxf(0,emotion_left-dt)
+	var desired := resting_point(r)
+	point = desired if clock<=dt*1.5 else point.lerp(desired,1-exp(-dt*6))
 	if id=="pipoco":pipoco.advance(self,r,dt)
 	if id=="fiapo":fiapo.advance(self,r,dt)
 	if id=="ferrugem":ferrugem.advance(self,r,dt)
 	if id=="agourinho":agourinho.advance(r,dt)
+	if id=="toc_toc":toc_toc.advance(self,r,dt)
+	if id=="fuba":fuba.advance(self,r,dt)
+	if id=="apito":apito.advance(self,r,real_dt if real_dt>=0 else dt)
+	if id=="sinaleiro":sinaleiro.advance(r,dt)
+	if tranco != null: tranco.advance(self, r, dt)
+	if cinema != null: cinema.advance(self, r, dt)
+	if id=="barao":
+		barao.advance(self,r,dt)
+		if companion!=null:companion.advance(r,dt,real_dt)
 	if r.sky.active or (r.space.active and r.space.phase!="flight") or (r.sewer.active and r.sewer.phase!="ride"): return
-	if clock>=chirp_at:
+	if id not in ["toc_toc","fuba","goteira","apito","sinaleiro","tranco","blefe_farsa"] and id not in SCENE_BIRDS and clock>=chirp_at:
 		chirp_at = clock+10+Catalog.tier(id)*1.3;r.events.append({"type":"bird_chirp","bird":id})
-	if id=="barao" and perfects>=6-level and attacks<3 and cooldown<=0:
-		if attack(r): perfects = 0;attacks += 1;cooldown = 12
 
-func find_target(r) -> Dictionary:
-	var candidates = r.space.objects if r.space.active else r.sewer.objects if r.sewer.active else r.entities
-	var from = r.space.x if r.space.active else r.ANCHOR
-	var result: Dictionary = {};var best = 850.0
-	for e in candidates:
-		if e.taken or e.get("bird_weakened",false) or e.get("state","") not in ["normal",""]: continue
-		if e.kind not in ["bomb","air_bomb","crate","spikes","bullet","car","bus","truck","tank","plane","moto","meteor","rock","satellite","parasite","shot","fighter","cargo","saucer","tour_bus","ghost_frigate","rubble","barrel","pipe","gate"]: continue
-		var delta = float(e.x)-from
-		if delta>100 and delta<best and e.x<r.view_right-40: best = delta;result = e
-	return result
+func coin_multiplier() -> int:
+	if id=="barao" and barao.doubles_coins():return 2
+	return companion.coin_multiplier() if companion!=null else 1
 
-func attack(r) -> bool:
-	var e = find_target(r)
-	if e.is_empty() or e.kind in ["pipe","gate"]: return false
-	target = Vector2(e.x,e.y);emotion_left = 1.0;beam_left = .38
-	if r.space.active and r.space.battle.SHIPS.has(e.kind): r.space.battle.hit_ship(r.space,r,e,1)
-	elif not r.sewer.active and MonsterCatalog.VEHICLES.has(e.kind):
-		e.required_count = maxi(1,int(e.required_count)-2);e.bird_weakened = true
-	else: e.taken = true
-	r.events.append({"type":"bird_attack","x":target.x,"y":target.y})
-	return true
+func barao_slot():
+	if id == "barao":
+		return self
+	return companion if companion != null and companion.id == "barao" else null
+
+func fuba_slot():
+	if id=="fuba":return self
+	return companion if companion!=null and companion.id=="fuba" else null
+
+func goteira_slot():
+	if id=="goteira":return self
+	return companion if companion!=null and companion.id=="goteira" else null
+
+func apito_slot():
+	if id=="apito":return self
+	return companion if companion!=null and companion.id=="apito" else null
+
+func sinaleiro_slot():
+	if id=="sinaleiro":return self
+	return companion if companion!=null and companion.id=="sinaleiro" else null
+
+func tranco_slot():
+	if tranco != null: return self
+	return companion if companion != null and companion.tranco != null else null
+
+func cinema_slot():
+	if cinema != null: return self
+	return companion if companion != null and companion.cinema != null else null
+
+func timed_bonus_duration(seconds: float, run = null) -> float:
+	var slot = sinaleiro_slot()
+	if slot == null:
+		return seconds
+	var extra := Catalog.sinaleiro_extra_seconds(slot.level)
+	if run != null:
+		run.events.append({"type":"sinaleiro_extend","bird":"sinaleiro","extra":extra})
+	return seconds + extra
+
+func bonus_ended() -> void:
+	var slot = sinaleiro_slot()
+	if slot != null: slot.sinaleiro.expire()
+
+func vehicle_multiplier() -> int:
+	var slot = apito_slot()
+	return slot.apito.multiplier() if slot!=null else 1
+
+func coin_scale() -> float:
+	if id=="barao":return barao.coin_scale()
+	return companion.coin_scale() if companion!=null else 1.0
 
 func on_perfect(r) -> void:
 	if companion!=null: companion.on_perfect(r)
-	if id.is_empty(): return
-	perfects += 1;emotion_left = .9
+	if id=="barao":emotion_left = .9
 
 func prepare_last_chance(r,m: Dictionary) -> bool:
 	if companion!=null and companion.prepare_last_chance(r,m): return true
 	if id!="agourinho" or rescued or not agourinho.last_member(r,m): return false
-	rescued = true;emotion_left = 0;beam_left = 0;agourinho.begin(self,r,m)
+	rescued = true;agourinho.begin(self,r,m)
 	return true
 
 func rescue_pending() -> bool:
@@ -107,23 +199,33 @@ func advance_ritual(r,dt: float) -> bool:
 
 func cancel_ritual(r) -> void:
 	if companion!=null:companion.cancel_ritual(r)
-	if agourinho.phase=="ritual":
-		agourinho.phase = "spent";agourinho.saved = {}
-		var m = r.member_by_id(agourinho.member_id)
-		if not m.is_empty():m.agourinho_hidden = false
+	agourinho.cancel(r)
 
 func paint(g) -> void:
 	if companion!=null: companion.paint(g)
-	if id.is_empty(): return
+	paint_slot(g)
+
+func paint_slot(g) -> void:
+	if id.is_empty() or id in SCENE_BIRDS: return
 	if id=="pipoco":pipoco.paint(g,self);return
 	if id=="fiapo":fiapo.paint(g,self);return
 	if id=="ferrugem":ferrugem.paint(g,self);return
 	if id=="agourinho":agourinho.paint(g,self);return
-	var c = g.paint_target
-	if beam_left>0:
-		var color = Catalog.COLORS[Catalog.tier(id)]
-		c.draw_line(point,target,Color(color,beam_left*1.2),2.5,true)
-		c.draw_arc(target,14+(1-beam_left)*15,0,TAU,18,Color(color,beam_left),2,true)
-	if id=="fiapo" and emotion_left>0 and warned!=Vector2.ZERO:
-		c.draw_arc(warned,42,-PI*.9,-PI*.1,14,Color(1,.77,.36,emotion_left*.5),2,true)
-	Art.paint(c,id,point,82 if id=="barao" else 68,clock,"ability" if emotion_left>0 else "")
+	if id=="toc_toc":toc_toc.paint(g,self);return
+	if id=="fuba":fuba.paint(g,self);return
+	if id=="goteira":
+		if g.goteira_view.slot==null:goteira.paint(g.paint_target,self)
+		return
+	if id=="apito":apito.paint(g.paint_target,self);return
+	if id=="sinaleiro":sinaleiro.paint(g,self);return
+	if tranco != null: tranco.paint(g);return
+	if cinema != null: cinema.paint(g);return
+	if id == "bill":
+		var suite = g.special_birds.bill
+		if suite != null and suite.acts.replaces_bird(): return
+		var at: Vector2 = suite.position() if suite != null else point
+		if suite != null and suite.ready("dinheiro") and not suite.occupied() and g.intro_left <= 0.0:
+			g.paint_target.draw_circle(at, 38.0, Color(1.0, 0.69, 0.20, 0.12 + sin(clock * 8.0) * 0.05), true, -1.0, true)
+		Art.paint_bill(g.paint_target, at, 89.0, clock)
+		return
+	if id=="barao":barao.paint(g,self)

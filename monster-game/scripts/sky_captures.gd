@@ -42,7 +42,7 @@ func grip(r, person: Dictionary) -> void:
 	var member = choose_member(r, person)
 	if member.is_empty(): return
 	r.begin_capture(person, member)
-	if person.from_vehicle and person.sprite.is_empty():
+	if (person.from_vehicle or person.get("bill_reward", false)) and person.sprite.is_empty():
 		match int(person.variant):
 			0:
 				person.civil_key = "civil_casaco_azul_nerd"
@@ -118,7 +118,7 @@ func settle(r, sky) -> void:
 func paint(g, motion, member_id: int) -> void:
 	for person in active:
 		if person.state != "capture" or int(person.capturer) != member_id: continue
-		if person.from_vehicle and person.sprite.is_empty():
+		if (person.from_vehicle or person.get("bill_reward", false)) and person.sprite.is_empty():
 			g.draw_civilian(person)
 			continue
 		var u = HordeCaptureMotion.progress(person)

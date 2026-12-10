@@ -1,0 +1,38 @@
+{
+  "fps": 30,
+  "frame_size": [
+    320,
+    320
+  ],
+  "pivot_px": [
+    163,
+    97
+  ],
+  "world_scale": 0.388,
+  "rebote_antecipacao_quadros": 10,
+  "rebote_impacto_quadro": 14,
+  "clips": {
+    "Rebote": {
+      "texture": "Lastro_Rebote.webp.bin",
+      "columns": 8,
+      "rows": 5,
+      "frames": 34
+    },
+    "Pescada": {
+      "texture": "Lastro_Pescada.webp.bin",
+      "columns": 8,
+      "rows": 6,
+      "frames": 48
+    },
+    "Decolagem": {
+      "texture": "Lastro_Decolagem.webp.bin",
+      "columns": 8,
+      "rows": 7,
+      "frames": 54
+    }
+  },
+  "rebote_impacto_relativo_px": [
+    37.841,
+    108.136
+  ]
+}

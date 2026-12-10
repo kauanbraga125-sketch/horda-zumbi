@@ -30,6 +30,24 @@ var sewer = preload("res://scripts/sewer.gd").new()
 var sky = preload("res://scripts/sky.gd").new()
 var bird = preload("res://scripts/bird_run.gd").new()
 var blessings = preload("res://scripts/field_powers.gd").new()
+const Awakening = preload("res://scripts/awakening.gd")
+var awakening := Awakening.new()
+const ScrapJackpot = preload("res://scripts/scrap_jackpot.gd")
+var scrap := ScrapJackpot.new()
+const BoneSpring = preload("res://scripts/bone_spring.gd")
+var bone_spring := BoneSpring.new()
+const PatchworkTitan = preload("res://scripts/patchwork_titan.gd")
+var titan := PatchworkTitan.new()
+const Gravewing = preload("res://scripts/gravewing.gd")
+var gravewing := Gravewing.new()
+const Webbound = preload("res://scripts/webbound.gd")
+var webbound := Webbound.new()
+const Underbite = preload("res://scripts/underbite.gd")
+var underbite := Underbite.new()
+const GraveGrinder = preload("res://scripts/grave_grinder.gd")
+var grave_grinder := GraveGrinder.new()
+const Unleashed = preload("res://scripts/horde_unleashed.gd")
+var unleashed := Unleashed.new()
 var coin_rows: Dictionary = {}
 var next_coin_row = 0
 var jump_buffer_hold = -1.0
@@ -44,6 +62,7 @@ var sequence_rejections = 0
 var next_rhythm_world = 0.0
 
 var view_left = 0.0
+var view_top = 0.0
 var view_right = 1600.0
 var planning_right = 1600.0
 var generation_started = false
@@ -70,6 +89,7 @@ var next_member_id = 0
 var coins = 0
 var recruits = 0
 var souls = 0
+var webbound_extra_souls := 0
 var soldiers = 0
 var rescues = 0
 var groups = 0
@@ -144,18 +164,58 @@ var opening_power = -1
 var eyes_collected = 0
 var loss_causes: Dictionary = {}
 var active_cosmetics: Array = []
+var bird_route_blocked := false
+var story_course: Dictionary = {}
+const CityCourse = preload("res://scripts/city_story_course.gd")
+var city_signals: Dictionary = {}
+var cemetery := preload("res://scripts/cemetery_course.gd").new()
+const CemeteryMission = preload("res://scripts/cemetery_mission.gd")
+var cemetery_mission := CemeteryMission.new()
+var coveiro_crossing: RefCounted
 
-func start(upgrades: Dictionary, seed_value: int = 0, skin: int = 0, areas: Array = [0, 1], collection: Array = [0], powers: Array = [3], power_upgrades: Dictionary = {}) -> void :
+func start(upgrades: Dictionary, seed_value: int = 0, skin: int = 0, areas: Array = [0, 1], collection: Array = [0], powers: Array = [3], power_upgrades: Dictionary = {}, starting_area: int = 0, chapter: Dictionary = {}) -> void :
 	mission_stats.clear();last_loss_world=0.0
+	coveiro_crossing = null
+	story_course = chapter.duplicate()
+	city_signals.clear()
+	cemetery_mission.reset(int(chapter.get("cemetery_mission", -1)), int(chapter.get("cemetery_seals", 0)),
+		bool(chapter.get("cemetery_keys_ready", false)))
+	var cemetery_layout := bool(story_course.get("cemetery_layout", false))
+	story_course.erase("cemetery_layout")
+	var purchased: Array[int] = cemetery.purchased_sectors(story_course.get("cemetery_scenarios", []))
+	story_course.erase("cemetery_scenarios")
+	if cemetery_mission.active():
+		cemetery_layout = true
+		story_course.clear()
+	bird_route_blocked = false
 	run_items.clear();rare_pending = false;opening_power = -1;eyes_collected = 0;loss_causes.clear()
 	levels = upgrades.duplicate(true)
 	levels.jump = 0;levels.magnet = 0
 	blessings.reset();coin_rows.clear();next_coin_row = 0;jump_buffer_hold = -1;jump_buffer_pressed_at = -1
+	awakening.reset()
+	scrap.reset()
+	bone_spring.reset()
+	titan.reset()
+	gravewing.reset()
+	webbound.reset()
+	underbite.reset()
+	grave_grinder.reset()
+	unleashed.reset()
 	owned = collection.duplicate();power_owned = powers.duplicate();power_levels = power_upgrades.duplicate(true)
-	route.assign([0, 1])
-	for area in areas:
-		if int(area) in [2, 3] and int(area) not in route: route.append(int(area))
+	route.assign(MonsterCatalog.unlocked_route(areas))
+	var entry := route.find(starting_area)
+	if entry > 0:
+		route.assign(route.slice(entry) + route.slice(0, entry))
+	if cemetery_layout:
+		route.assign([0])
+	elif is_story_course():
+		route.assign([int(chapter.area)])
 	run_seed = seed_value if seed_value else Time.get_ticks_usec()
+	cemetery.reset(cemetery_layout, run_seed)
+	if cemetery_mission.active():
+		cemetery.begin_in(cemetery_mission.sectors())
+	elif not cemetery_layout and not is_story_course() and not purchased.is_empty():
+		cemetery.extend_route(route, purchased)
 	rng.seed = run_seed;course_rng.seed = run_seed ^ 3699770;reward_rng.seed = run_seed ^ 5556785
 	bonus_director.reset(run_seed)
 	space.reset(run_seed)
@@ -170,25 +230,76 @@ func start(upgrades: Dictionary, seed_value: int = 0, skin: int = 0, areas: Arra
 	shields = 0;perk_kind = -1;perk_left = 0;boost_left = 0;next_segment = 0;last_variant = -1
 	dead = false;hit_grace = 0;jumped = false;clean_air = false;speed = 305;pressure = 0;recovery_left = 0;recovery_speed = 275
 	transform_left = 0;transform_kind = -1;revive_charges = 0;next_pattern_world = 2400;pattern_index = 0;last_gap_world = 0;voice_cooldown = 0
-	max_horde = 1;next_member_id = 0;next_entity_id = 0;last_area = 0;last_tunnel = 0
+	max_horde = 1;next_member_id = 0;next_entity_id = 0;last_area = route[0];last_tunnel = 0
 	cruise_speed = 305;last_effective_speed = 305;time_scale = 1;next_power_tunnel = 1;last_three_world = -100000
 	speech_text = "";speech_left = 0;speech_npc = 0;speech_cooldown = 0
 	jump_sequence = 0;jump_buffer_until = -1.0;tutorial_enabled = false;wave_holds.clear();wave_durations.clear();wave_started.clear();npc_serial = 0;next_rush_world = 0
 	course_deck.clear();course_deck_advanced = false;last_course_pattern = "";course_category_streak = 0;last_course_obstacle = -100000;course_unplaced = 0
 	last_coin_group = -100000;coin_groups.clear();recent_phrases.clear();terrain.reset()
-	souls = 0;soldiers = 0;rescues = 0;groups = 0;entered_tunnels = 0;completed_tunnels = 0
-	schedule_tunnel(1, HordeTuning.TUNNEL_DISTANCE)
-	terrain.reserve(self, 9000, 305)
-	for i in range(1 + int(levels.get("horde", 0))): add_member(0 if i == 0 else recruit_kind(), false)
-	spawn_segment(0)
-	next_segment = 1;generation_started = true
+	souls = 0;webbound_extra_souls = 0;soldiers = 0;rescues = 0;groups = 0;entered_tunnels = 0;completed_tunnels = 0
+	if is_story_course():
+		speed = HordeDirector.stage_speed(int(chapter.stage)) * story_approach_speed_scale()
+		cruise_speed = speed
+		last_effective_speed = speed
+	else:
+		schedule_tunnel(1, HordeTuning.TUNNEL_DISTANCE)
+	terrain.reserve(self, 9000, speed)
+	var starter := skin if skin in owned else 0
+	for i in range(1 + int(levels.get("horde", 0))):
+		var kind := starter if i == 0 else recruit_kind()
+		if i > 0 and cemetery_mission.act in [CemeteryMission.Act.ESCAPE, CemeteryMission.Act.COVEIRO, CemeteryMission.Act.TUNNEL]:
+			kind = 0
+		add_member(kind, false)
+	if cemetery_mission.active(): cemetery_mission.begin(self)
+	elif story_course.has("city_stage"): CityCourse.populate(self)
+	elif is_story_course(): spawn_story_opening()
+	else: spawn_segment(0)
+	if not cemetery_mission.active() and not story_course.has("city_stage"): next_segment = 1
+	generation_started = true
 	for e in entities:
 		if e.kind == "coin": coin_credit -= 1
+
+func is_story_course() -> bool:
+	return not story_course.is_empty()
+
+func course_profile() -> Dictionary:
+	var scripted_pace := is_story_course() and not bool(story_course.get("tower_route", false))
+	var stage := int(story_course.stage) if scripted_pace else tunnel_number()
+	if cemetery_mission.act == CemeteryMission.Act.COVEIRO: stage = 0
+	var profile := HordeDirector.profile(world_px, active_count(), pressure, recovery_left, stage)
+	profile.speed *= story_approach_speed_scale()
+	return profile
+
+func story_approach_speed_scale() -> float:
+	var meters := float(story_course.get("approach_meters", 0.0))
+	if meters <= 0.0:
+		return 1.0
+	var end_px := meters * 30.0
+	return lerpf(float(story_course.get("approach_speed_scale", 1.0)), 1.0,
+		smoothstep(end_px, end_px + 240.0, world_px))
+
+func spawn_story_opening() -> void:
+	if story_course.goal == "coins":
+		for row in range(2):
+			var group := new_coin_row(6)
+			for i in range(6):
+				var x := 800.0 + row * 850.0 + i * HordeBalance.COIN_SPACING
+				add_entity("coin", x, FLOOR - 48.0).coin_row = group
+	else:
+		HordeCourse.create_formation(self, 740.0, speed, 0, 0)
+	var civilians := 4 if area() == MonsterCatalog.VALE_ANOMALIAS else 2
+	for i in range(civilians):
+		add_entity("civilian", 1080.0 + i * 610.0, FLOOR, i % 3)
+	if civilians > 2:
+		next_pattern_world = 3220.0
 
 func slot_x(index: int) -> float:
 	var columns = 10 if members.size() > 24 else 8
 	var spacing = 52.0 if members.size() <= 6 else (26.0 if columns == 10 else 35.0)
 	var rank = int(members[index].get("formation_rank", index)) if index < members.size() else index
+	if gravewing.active(): return gravewing.slot(self, rank)
+	if underbite.active(): spacing = 85.0 if members.size() <= 6 else 56.0
+	if grave_grinder.active(): spacing = 89.0 if members.size() <= 6 else 53.0
 	# Keep every column distinct even when the camera zooms in.
 	var rows = int(maxi(0, members.size() - 1) / columns)
 	var available_width = maxf(72.0 if sewer.encounter.cutout_pending() else 180.0, ANCHOR - view_left - rows * 15.0 - 12.0)
@@ -239,11 +350,12 @@ func refresh_formation() -> void:
 	for i in range(order.size()): order[i].formation_rank = i
 
 func separate_members(dt: float, blockers = null) -> void:
+	if gravewing.active(): return
 	# Adjacent neighbours per lane, instead of every pair testing every vehicle.
 	var lanes: Dictionary = {}
 	var minimum = 38.0 if members.size() <= 6 else 24.0 if members.size() > 24 else 30.0
 	for i in range(members.size()):
-		if members[i].falling: continue
+		if members[i].falling or underbite.travelling(self, members[i]): continue
 		var lane = member_lane(i)
 		if not lanes.has(lane): lanes[lane] = []
 		lanes[lane].append(members[i])
@@ -267,15 +379,24 @@ func add_member(kind: int, count_recruit: bool = true, spawn: Vector2 = Vector2(
 	if members.size() >= MAX_HORDE:
 		coins += 2;events.append({"type": "coin", "amount": 2, "x": ANCHOR, "y": FLOOR - 70})
 		return
+	var index := members.size()
+	append_member(kind, spawn)
+	if count_recruit:
+		recruits += 1
+		events.append({"type": "recruit", "x": slot_x(index), "y": FLOOR - 50})
+
+func append_member(kind: int, spawn: Vector2) -> Dictionary:
 	var index = members.size()
-	members.append({"id": next_member_id, "kind": clampi(kind, 0, 3), "x": slot_x(index) if is_inf(spawn.x) else spawn.x, "y": ground_y(slot_x(index)) if is_inf(spawn.y) else minf(FLOOR, spawn.y), "vy": 0.0, "jump_delay": -1.0, "jump_at": -1.0, 
-		"hurt_left": 0.0, "mask_flip_left": 0.0, "mask_push_at": 0.0, "landed_at": -1.0, "last_jump_at": -1.0, "air_jumps": 0, "coyote": 0.1, "land_left": 0.0, "glide_left": 0.0, "arrival": 0.0, "step_phase": -1, "falling": false, "attack_left": 0.0, "push_left": 0.0, "run_phase": index * 0.11, "air_pose": 0.0, "jump_ground_only": false, "jump_queue": [], "wave_id": -1, "air_time": 0.0, "roof_id": -1, "reform_hold_until": 0.0, "jump_gravity_scale": 1.0, "formation_rank": index})
+	var member := {"id": next_member_id, "kind": clampi(kind, 0, 3), "x": slot_x(index) if is_inf(spawn.x) else spawn.x, "y": ground_y(slot_x(index)) if is_inf(spawn.y) else minf(FLOOR, spawn.y), "vy": 0.0, "jump_delay": -1.0, "jump_at": -1.0,
+		"hurt_left": 0.0, "mask_flip_left": 0.0, "mask_push_at": 0.0, "landed_at": -1.0, "last_jump_at": -1.0, "air_jumps": 0, "coyote": 0.1, "land_left": 0.0, "glide_left": 0.0, "arrival": 0.0, "step_phase": -1, "falling": false, "attack_left": 0.0, "push_left": 0.0, "run_phase": index * 0.11, "air_pose": 0.0, "jump_ground_only": false, "jump_queue": [], "wave_id": -1, "air_time": 0.0, "roof_id": -1, "reform_hold_until": 0.0, "jump_gravity_scale": 1.0, "formation_rank": index}
+	if gravewing.active(): member.gravewing_joined = elapsed
+	members.append(member)
 	cached_active = -1
 	next_member_id += 1;max_horde = maxi(max_horde, active_count())
-	if count_recruit:
-		recruits += 1;events.append({"type": "recruit", "x": slot_x(index), "y": FLOOR - 50})
+	return member
 
-func add_entity(kind: String, x: float, y: float = FLOOR, variant: int = 0, width: float = 70, power_delivery: bool = false) -> Dictionary:
+func add_entity(kind: String, x: float, y: float = FLOOR, variant: int = 0, width: float = 70,
+		power_delivery: bool = false, fixed_passengers: int = -1) -> Dictionary:
 
 	if kind == "recruit": kind = "civilian"
 	if y == FLOOR and (MonsterCatalog.VEHICLES.has(kind) or kind in ["civilian", "police", "soldier", "bomb", "crate", "spikes"]): y = ground_y(x)
@@ -311,6 +432,7 @@ func add_entity(kind: String, x: float, y: float = FLOOR, variant: int = 0, widt
 		entity.required_count = int(spec.need);entity.reinforced = false
 		var passenger_count = 0
 		if variant == -89: entity.rushing = true;entity.variant = 0
+		elif fixed_passengers >= 0: passenger_count = fixed_passengers
 		else:
 			var available = remaining_soul_slots()
 			if available < int(spec.rescue_min): entity.taken = true;return entity
@@ -318,7 +440,7 @@ func add_entity(kind: String, x: float, y: float = FLOOR, variant: int = 0, widt
 		for i in range(passenger_count): entity.passengers.append(rng.randi_range(0, 2))
 	if kind in ["civilian", "soldier", "police"] and not power_delivery and remaining_soul_slots() <= 0:
 		entity.taken = true;return entity
-	entity.budgeted_coin = kind == "coin" and generation_started and developer_kind.is_empty()
+	entity.budgeted_coin = kind == "coin" and generation_started and developer_kind.is_empty() and not power_delivery
 	if entity.budgeted_coin: coin_credit -= 1
 	entity.created_x = x;entity.created_right = planning_right;entity.created_world = world_px
 	entities.append(entity)
@@ -354,16 +476,19 @@ func member_floor(m: Dictionary) -> Dictionary:
 		if float(m.x) < body.position.x or float(m.x) > body.end.x: continue
 		if float(m.y) <= roof + 12.0 and roof < float(result.y):
 			result = {"y": roof, "solid": true, "roof": int(e.id)}
+	if coveiro_crossing != null and not result.solid:
+		return coveiro_crossing.support_at(world_px + float(m.x), float(m.y), elapsed, result)
 	return result
 
-func reform_x(m: Dictionary, target: float, dt: float, blockers = null) -> float:
+func reform_x(m: Dictionary, target: float, dt: float, blockers = null, swing_motion := false) -> float:
 
-	if float(m.get("reform_hold_until", 0.0)) > elapsed: return float(m.x)
-	# Keep every follower's takeoff point stable through this road branch.
-	# Reordering a crowded formation mid-jump could pull a safe arc into the hole.
-	if sewer.encounter.pending and (float(m.vy)<0 or float(m.y)<FLOOR-2.0 or not m.jump_queue.is_empty()): return float(m.x)
+	if not swing_motion:
+		if m.has("web_swing") and Webbound.Swing.latched(m.web_swing): return float(m.x)
+		if float(m.get("reform_hold_until", 0.0)) > elapsed: return float(m.x)
+		# Keep followers' takeoff points stable at the sewer entrance.
+		if sewer.encounter.pending and (float(m.vy)<0 or float(m.y)<FLOOR-2.0 or not m.jump_queue.is_empty()): return float(m.x)
 	var airborne = float(m.y) < float(m.get("surface_y", ground_y(float(m.x)))) - 4.0
-	var candidate: = move_toward(float(m.x), target, dt * (HordeTuning.REFORM_AIR_SPEED if airborne else HordeTuning.REFORM_WALK_SPEED))
+	var candidate := target if swing_motion else move_toward(float(m.x), target, dt * (HordeTuning.REFORM_AIR_SPEED if airborne else HordeTuning.REFORM_WALK_SPEED))
 	if not airborne:
 		# Never slide a grounded character into a hole or through a step.
 		if not has_floor(candidate) or ground_y(candidate) < float(m.y) - 3.0: return float(m.x)
@@ -486,6 +611,7 @@ func has_floor(x: float) -> bool:
 	if sewer.encounter.contains(self, x): return false
 	if boost_protected(): return true
 	if inside_tunnel(): return true
+	if coveiro_crossing != null and coveiro_crossing.over_pit(world_px + x): return false
 	for e in physics_gaps:
 		if e.kind in ["gap", "collapse"] and (e.kind == "gap" or e.get("collapsed", false)) and x > e.x and x < e.x + e.width: return false
 	return true
@@ -501,13 +627,24 @@ func jump() -> void :
 	if sky.active: sky.impulse(self);return
 	if sewer.active: sewer.request_jump(self);return
 	if space.active: space.impulse();return
+	if underbite.busy(): return
+	if unleashed.active():
+		unleashed.press(self)
+		return
 	HordeJump.request(self)
 
 func release_jump() -> void :
+	gravewing.release(self)
 	if jump_buffer_until >= elapsed and jump_buffer_pressed_at >= 0 and jump_buffer_hold < 0: jump_buffer_hold = maxf(HordeTuning.MIN_TAP_HOLD,elapsed-jump_buffer_pressed_at)
 	if bool(wave_holds.get(jump_sequence, false)):
 		wave_durations[jump_sequence] = clampf(elapsed - float(wave_started.get(jump_sequence, elapsed)), 0, HordeBalance.MAX_HOLD)
 	wave_holds[jump_sequence] = false
+
+func transform_progress() -> float:
+	return 1.0 - transform_left / transform_duration
+
+func awakening_transforming() -> bool:
+	return transform_left > 0.0 and transform_kind == MonsterCatalog.AWAKENING_POWER
 
 func grant_perk(kind: int) -> void :
 	if kind in [5,6]:
@@ -525,7 +662,8 @@ func grant_perk(kind: int) -> void :
 func activate_perk(kind: int) -> void :
 	perk_kind = kind
 	power_warning_tick = 4
-	perk_left = (15.0 if run_items.has("bonus_time") else 0.0) + HordeTuning.BASE_POWER_SECONDS + int(levels.get("perk", 0)) * 2 + int(power_levels.get("fly_time" if kind == 3 else "mask_time", 0)) * 3
+	var seconds = (15.0 if run_items.has("bonus_time") else 0.0) + HordeTuning.BASE_POWER_SECONDS + int(levels.get("perk", 0)) * 2 + int(power_levels.get("fly_time" if kind == 3 else "mask_time", 0)) * 3
+	perk_left = bird.timed_bonus_duration(seconds,self)
 	revive_charges = 1 if kind == 2 and int(power_levels.get("mask_revive", 0)) > 0 else 0
 	if kind == 2 and int(power_levels.get("mask_shield", 0)) > 0: shields = maxi(shields, 3)
 	if kind == 3:
@@ -533,6 +671,10 @@ func activate_perk(kind: int) -> void :
 		for m in members:
 			if not m.falling: m.jump_delay = -1;m.jump_at = -1;m.vy = minf(m.vy, -180)
 	events.append({"type": "perk", "kind": kind})
+
+func activate_boost() -> void:
+	boost_left = bird.timed_bonus_duration(HordeTuning.BOOST_SECONDS,self)
+	boost_warning_tick = 4
 
 func recruit_kind() -> int:
 	return 1 if 1 in owned and rng.randf() < 0.3 else 0
@@ -557,7 +699,8 @@ func register_loss() -> void :
 	while not loss_times.is_empty() and loss_times[0] < elapsed - 4.5: loss_times.pop_front()
 	if (loss_times.size() >= 3 or active_count() <= 3) and recovery_left <= 0 and active_count() > 0:
 		recovery_left = 3.0 if active_count() >= 24 else 7.0;recovery_speed = maxf(275, speed * 0.93);pressure = maxf(0, pressure - 0.35)
-		if developer_kind.is_empty() and not space.active and not sky.active: spawn_civilians(spawn_left() - world_px + 100, 3 if active_count() <= 12 else 1, next_entity_id + 500000)
+		if developer_kind.is_empty() and not space.active and not sky.active and cemetery_mission.act != CemeteryMission.Act.ESCAPE:
+			spawn_civilians(spawn_left() - world_px + 100, 3 if active_count() <= 12 else 1, next_entity_id + 500000)
 		events.append({"type": "recovery"})
 
 func remove_member(index: int, cause: String) -> void :
@@ -565,7 +708,9 @@ func remove_member(index: int, cause: String) -> void :
 	bird.prepare_last_chance(self,members[index])
 	loss_causes[cause] = int(loss_causes.get(cause, 0)) + 1
 	var old = members[index]
+	underbite.journeys.erase(int(old.id))
 	var shown = int(old.get("death_kind", old.kind)) if old.falling else (perk_kind if perk_left > 0 else int(old.kind))
+	if bone_spring.active(): shown = 1
 	var hit = {"type": "hit", "x": old.x, "y": minf(old.y - 45, FLOOR - 30), "foot_x": member_x(index), "foot_y": float(old.y) - member_depth(index), "kind": shown, "cause": cause}
 	if space.active:
 		hit.in_space = true;hit.foot_x = old.x;hit.foot_y = old.y;hit.space_height = space.member_height(self);hit.space_wear = cosmetics_for(old,shown).duplicate()
@@ -581,9 +726,11 @@ func remove_member(index: int, cause: String) -> void :
 func damage(index: int, cause: String = "impact") -> bool:
 	if bird.rescue_pending():return false
 	if dead or index < 0 or index >= members.size() or members[index].falling: return false
+	if underbite.travelling(self, members[index]): return false
 	if hit_grace > 0 or transform_left > 0 or boost_protected(): return false
 	hit_grace = 0.06;clean_air = false
 	if blessings.guard(self,Vector2(members[index].x,members[index].y-55)): return true
+	if titan.guard(self, Vector2(members[index].x, members[index].y - 55.0)): return true
 	if shields > 0:
 		if (perk_kind if perk_left > 0 else int(members[index].kind)) == 2:
 			members[index].hurt_left = HordeMaskedApprovedSprite.DAMAGE_SECONDS
@@ -594,11 +741,41 @@ func damage(index: int, cause: String = "impact") -> bool:
 func finish() -> void :
 	if dead: return
 	bird.cancel_ritual(self)
+	if underbite.active(): underbite.stop(self)
+	if grave_grinder.active(): grave_grinder.stop(self)
+	if unleashed.active(): unleashed.stop(self)
+	if unleashed.transforming(self):
+		transform_left = 0.0
+		transform_kind = -1
+	if scrap.transforming(self):
+		transform_left = 0.0
+		transform_kind = -1
+	if scrap.active(): bird.bonus_ended()
+	scrap.reset()
+	if bone_spring.transforming(self):
+		transform_left = 0.0
+		transform_kind = -1
+	if bone_spring.active(): bone_spring.stop(self)
+	if titan.transforming(self):
+		transform_left = 0.0
+		transform_kind = -1
+		titan.reset()
+	if titan.active(): titan.stop(self)
+	if gravewing.transforming(self):
+		transform_left = 0.0
+		transform_kind = -1
+		gravewing.reset()
+	if gravewing.active(): gravewing.stop(self)
+	if awakening_transforming():
+		transform_left = 0.0
+		transform_kind = -1
+		awakening.reset()
+	if awakening.active(): awakening.end(self)
 	dead = true;save_generation_trace();events.append({"type": "finish"})
 
 func update_enemies(dt: float) -> void :
 	var pending: Array[Dictionary] = []
-	var p = HordeDirector.profile(world_px, active_count(), pressure, recovery_left, tunnel_number())
+	var p = course_profile()
 	for e in entities:
 		if e.taken or e.state == "capture": continue
 		e.flash = maxf(0, e.flash - dt);e.speech_left = maxf(0, e.speech_left - dt)
@@ -628,43 +805,105 @@ func update_enemies(dt: float) -> void :
 
 func advance(dt: float, jump_held: bool = false) -> void :
 	if dead: return
-	if bird.advance_ritual(self,dt):return
+	var real_dt = dt
+	var goteira_bird = bird.goteira_slot()
+	if bird.advance_ritual(self,dt):
+		if goteira_bird!=null:goteira_bird.goteira.interrupt()
+		var apito_bird = bird.apito_slot()
+		if apito_bird!=null:apito_bird.apito.interrupt()
+		return
+	if goteira_bird!=null:
+		# The appliance and its cooldown run on real time. The street simulation uses scaled time.
+		goteira_bird.goteira.advance(goteira_bird,self,dt)
+		dt *= goteira_bird.goteira.world_rate()
 	update_meta_run()
 	cached_active = -1
 	if not jump_held: release_jump()
 	blessings.advance(self,dt)
+	awakening.tick(self, dt)
+	scrap.advance(self, dt)
+	bone_spring.advance(self, dt)
+	titan.advance(self, dt)
+	gravewing.prepare_tick(self, dt)
+	webbound.advance(self, dt)
+	underbite.advance(self, dt)
+	grave_grinder.advance(self, dt)
+	unleashed.advance(self, dt)
 	elapsed += dt;voice_cooldown = maxf(0, voice_cooldown - dt)
-	bird.advance(self,dt)
+	bird.advance(self,dt,real_dt)
+	var cinema = bird.cinema_slot()
 	speech_left = maxf(0, speech_left - dt);speech_cooldown = maxf(0, speech_cooldown - dt)
 	if sewer.active:
 		sewer.visual.notice_left = maxf(0,sewer.visual.notice_left-dt)
 		sewer.advance(self,dt,jump_held)
 		return
 	if sky.active:
-		sky.advance(self, dt)
+		sky.advance(self, dt, jump_held)
 		return
 	if space.active:
 		space.advance(self, dt, jump_held)
 		return
 	if absf(speed - last_effective_speed) > 2: cruise_speed = speed / maxf(0.2, time_scale)
 	if transform_left > 0:
+		var quake_intro := awakening_transforming()
+		var scrap_intro := scrap.transforming(self)
+		var bone_intro := bone_spring.transforming(self)
+		var titan_intro := titan.transforming(self)
+		var gravewing_intro := gravewing.transforming(self)
+		var webbound_intro := webbound.transforming(self)
+		var underbite_intro := underbite.transforming(self)
+		var unleashed_intro := unleashed.transforming(self)
+		var previous := transform_progress()
 		transform_left = maxf(0, transform_left - dt)
+		var progress := transform_progress()
+		if quake_intro and previous < Awakening.SEAL_BREAK_PROGRESS and progress >= Awakening.SEAL_BREAK_PROGRESS:
+			events.append({"type": "awakening_seal_break"})
+		if scrap_intro and previous < ScrapJackpot.STAMP_PROGRESS and progress >= ScrapJackpot.STAMP_PROGRESS:
+			events.append({"type": "scrap_stamp"})
+		if bone_intro and previous < BoneSpring.REVEAL_PROGRESS and progress >= BoneSpring.REVEAL_PROGRESS:
+			events.append({"type": "bone_reveal"})
+		if titan_intro and previous < PatchworkTitan.REVEAL_PROGRESS and progress >= PatchworkTitan.REVEAL_PROGRESS:
+			events.append({"type": "titan_reveal"})
+		if gravewing_intro and previous < Gravewing.REVEAL_PROGRESS and progress >= Gravewing.REVEAL_PROGRESS:
+				events.append({"type": "gravewing_reveal"})
 		time_scale = move_toward(time_scale, 0.22, dt * 2.2)
 		speed = cruise_speed * time_scale;last_effective_speed = speed
 		world_px += speed * dt;update_tunnels()
 		for e in entities:
-			if e.kind == "bullet": e.previous_x = e.x;e.previous_y = e.y
+			if e.kind in ["bullet", "barao_shot"]: e.previous_x = e.x;e.previous_y = e.y
 			e.x += ( - speed + float(e.vx) * time_scale) * dt
-			if e.kind == "bullet": e.y += float(e.vy) * dt * time_scale
+			if e.kind in ["bullet", "barao_shot"]: e.y += float(e.vy) * dt * time_scale
+		if cinema != null: cinema.cinema.update_shots(self)
 		update_civilians(dt * time_scale);update_enemies(dt * time_scale)
 		while next_segment < 99999 and next_pattern_world - world_px < generation_horizon(): spawn_next_pattern()
 		for member in members: member.run_phase += dt * 0.75
 		if transform_left <= 0:
-			activate_perk(transform_kind);transform_kind = -1
-			for member in members: member.glide_left = maxf(member.glide_left, 1.1)
+			if quake_intro:
+				awakening.activate(self)
+			elif scrap_intro:
+				scrap.activate(self)
+			elif bone_intro:
+				bone_spring.activate(self)
+			elif titan_intro:
+				titan.activate(self)
+			elif gravewing_intro:
+				gravewing.activate(self)
+			elif webbound_intro:
+				webbound.activate(self)
+			elif underbite_intro:
+				underbite.activate(self)
+			elif unleashed_intro:
+				unleashed.activate(self)
+			else:
+				activate_perk(transform_kind)
+				for member in members: member.glide_left = maxf(member.glide_left, 1.1)
+			transform_kind = -1
 		return
-	boost_left = maxf(0, boost_left - dt);recovery_left = maxf(0, recovery_left - dt)
-	var p = HordeDirector.profile(world_px, active_count(), pressure, recovery_left, tunnel_number())
+	if boost_left > 0.0:
+		boost_left = maxf(0.0, boost_left - dt)
+		if boost_left == 0.0: bird.bonus_ended()
+	recovery_left = maxf(0, recovery_left - dt)
+	var p = course_profile()
 	pressure = move_toward(pressure, float(p.pressure_target), dt * 0.17)
 	var target_speed = float(p.speed)
 	surge_left = maxf(0, surge_left - dt);surge_warning_left = maxf(0, surge_warning_left - dt)
@@ -697,12 +936,15 @@ func advance(dt: float, jump_held: bool = false) -> void :
 				for m in members:
 					if not m.falling: m.glide_left = 0.3
 			perk_kind = -1;events.append({"type": "perk_end"})
+			bird.bonus_ended()
 	for entity in entities:
-		if entity.kind == "bullet":
+		if entity.kind in ["bullet", "barao_shot"]:
 			entity.previous_x = entity.x;entity.previous_y = entity.y
 
 		entity.x += ( - speed + float(entity.vx)) * dt
-		if entity.kind == "bullet": entity.y += float(entity.vy) * dt
+		if entity.kind in ["bullet", "barao_shot"]: entity.y += float(entity.vy) * dt
+	bone_spring.advance_shot(self, dt)
+	if cinema != null: cinema.cinema.update_shots(self)
 	update_projectile_impacts()
 	update_civilians(dt)
 	update_enemies(dt)
@@ -710,18 +952,23 @@ func advance(dt: float, jump_held: bool = false) -> void :
 	rebuild_surfaces()
 	while next_segment < 99999 and next_pattern_world - world_px < generation_horizon():
 		spawn_next_pattern()
-	if developer_kind.is_empty():
-		sewer.encounter.tick(self)
+	if developer_kind.is_empty() and not bird_route_blocked:
+		if not is_story_course() and (not cemetery.active or (cemetery.mixed_route and cemetery.sector <= 0)):
+			sewer.encounter.tick(self)
 		if sewer.active or space.active: return
-		bonus_director.tick(self)
+		if not cemetery_mission.active(): bonus_director.tick(self)
 	refresh_formation()
+	unleashed.control(self, dt, jump_held)
 	var blockers: Array[Dictionary] = []
 	for entity in entities:
 		if not entity.taken and MonsterCatalog.VEHICLES.has(entity.kind): blockers.append(entity)
 	var launcher_contact: Dictionary = {}
 	var sewer_contact = false
+	var fuba_bird = bird.fuba_slot()
 	for i in range(members.size() - 1, -1, -1):
 		var m = members[i]
+		if underbite.move(self, m): continue
+		if webbound.move_rescue(self, m): continue
 		var previous_x = float(m.x)
 		if m.falling:
 			m.x -= step
@@ -735,6 +982,7 @@ func advance(dt: float, jump_held: bool = false) -> void :
 		m.mask_flip_left = maxf(0, float(m.get("mask_flip_left", 0)) - dt)
 		m.attack_left = maxf(0, m.attack_left - dt);m.push_left = maxf(0, m.push_left - dt)
 		m.land_left = maxf(0, m.land_left - dt);m.arrival = maxf(0, m.arrival - dt);m.glide_left = maxf(0, m.glide_left - dt)
+		if unleashed.carry(self, m): continue
 
 		if not m.falling:
 			for j in range(1, terrain.segments.size()):
@@ -755,6 +1003,7 @@ func advance(dt: float, jump_held: bool = false) -> void :
 		if was_grounded: m.coyote = 0.1;m.air_jumps = 0
 		else: m.coyote = maxf(0, m.coyote - dt)
 		HordeJump.step(self, m, was_grounded)
+		bone_spring.echo(self, m)
 
 		var flying = not m.falling and perk_kind == 3 and perk_left > 0
 		if flying:
@@ -780,45 +1029,94 @@ func advance(dt: float, jump_held: bool = false) -> void :
 			var recorded = float(wave_durations.get(wave, HordeBalance.MAX_HOLD if bool(wave_holds.get(wave, false)) else HordeTuning.MIN_TAP_HOLD))
 			var hold_for = maxf(HordeTuning.MIN_TAP_HOLD, recorded)
 			var held = not m.falling and bool(m.get("hold_open", false)) and float(m.air_time) < hold_for
-			var hold_step = minf(dt, maxf(0, hold_for - float(m.air_time))) if held else 0.0
-			if hold_step > 0: HordeBalance.integrate(m, hold_step, true)
-			if dt - hold_step > 1e-06: HordeBalance.integrate(m, dt - hold_step, false)
+			# The gust suspends vertical motion only. Road scroll and collisions still advance.
+			var pause = clampf(float(m.get("fuba_until",0))-(elapsed-dt),0,dt)
+			var swing_start_x := float(m.x)
+			var motion_dt := webbound.move_swing(self, m, dt - pause)
+			if not is_equal_approx(float(m.x), swing_start_x):
+				var target_x := float(m.x)
+				m.x = swing_start_x
+				m.x = reform_x(m, target_x, dt, blockers, true)
+				if not is_equal_approx(float(m.x), target_x): m.erase("web_swing")
+				var next_y := float(m.y)
+				m.y = previous_y
+				support = member_floor(m)
+				m.y = next_y
+				floor_here = bool(support.solid)
+				floor_y = float(support.y)
+				m.roof_id = int(support.roof)
+				m.surface_y = floor_y
+			var hold_step = minf(motion_dt, maxf(0, hold_for - float(m.air_time))) if held else 0.0
+			if not gravewing.sustain(self, m, motion_dt, jump_held):
+				grave_grinder.boost_jump(self, m, hold_step, jump_held, int(m.formation_rank) == 0)
+				if not grave_grinder.descend_with_jet(m, motion_dt, jump_held):
+					if hold_step > 0: HordeBalance.integrate(m, hold_step, true)
+					if motion_dt - hold_step > 1e-06: HordeBalance.integrate(m, motion_dt - hold_step, false)
+			if fuba_bird!=null:fuba_bird.fuba.observe(fuba_bird,self,m,floor_here,floor_y)
 			if sky.pending and sky.contact(self, m, Vector2(previous_x, previous_y), step): launcher_contact = m
 			if not m.falling and m.glide_left > 0 and not floor_here and m.y > FLOOR - 60:
 				m.y = FLOOR - 60;m.vy = 0.0
 
 			elif not m.falling and floor_here and previous_y <= floor_y + (12.0 if int(support.roof) >= 0 else 0.01) and m.y >= floor_y and m.vy >= 0:
-				if not was_grounded:
-					m.reform_hold_until = elapsed + HordeTuning.LANDING_RECOVERY_SECONDS
-				if m.vy > 250:
-					m.land_left = HordeMaskedApprovedSprite.LANDING_SECONDS if (perk_kind if perk_left > 0 else int(m.kind)) == 2 else 0.2;events.append({"type": "land", "x": m.x, "y": floor_y, "leader": i == leader_index()})
-					if i == leader_index() and clean_air: clean_jumps += 1;clean_air = false
-				m.landed_at = elapsed - dt + dt * clampf((floor_y - previous_y) / maxf(1e-05, float(m.y) - previous_y), 0, 1) if not was_grounded else float(m.get("landed_at", -1))
-				m.y = floor_y;m.vy = 0;m.air_jumps = 0
+				if not bone_spring.bite_roof(self, m, support):
+					var turbo_touch: bool = not was_grounded and grave_grinder.active() and grave_grinder.turbo_upgraded and grave_grinder.fired_this_jump(m)
+					if not was_grounded:
+						m.reform_hold_until = elapsed + HordeTuning.LANDING_RECOVERY_SECONDS
+						if turbo_touch:
+							events.append({"type": "grinder_touchdown", "x": m.x, "y": floor_y, "leading": int(m.formation_rank) == 0})
+						if gravewing.active() and i == leader_index():
+							gravewing.touchdown(self, m, int(support.roof))
+					if m.vy > 250 or turbo_touch:
+						var leads := i == leader_index()
+						m.land_left = HordeMaskedApprovedSprite.LANDING_SECONDS if (perk_kind if perk_left > 0 else int(m.kind)) == 2 else 0.2;events.append({"type": "land", "x": m.x, "y": floor_y, "leader": leads})
+						if leads and not was_grounded and int(support.roof) < 0:
+							awakening.launch(self, float(m.x), true)
+							titan.stomp(self, Vector2(m.x, floor_y))
+						if leads and clean_air: clean_jumps += 1;clean_air = false
+					m.landed_at = elapsed - dt + dt * clampf((floor_y - previous_y) / maxf(1e-05, float(m.y) - previous_y), 0, 1) if not was_grounded else float(m.get("landed_at", -1))
+					m.y = floor_y;m.vy = 0;m.air_jumps = 0
+					m.erase("web_swing")
 			if boost_protected() and not m.falling and m.y > floor_y: m.y = floor_y;m.vy = 0.0
 			if sewer.encounter.contains(self, float(m.x)) and float(m.y) > FLOOR + .01 and float(m.vy) > 0:
 				sewer_contact = true
 			elif m.y > FLOOR + 12:
+				if underbite.try_rescue(self, m): continue
+				if webbound.try_rescue(self, m): continue
 				if not m.falling: m.death_kind = perk_kind if perk_left > 0 else int(m.kind)
 				cached_active = -1
 				m.falling = true;m.jump_queue.clear();m.jump_delay = -1.0;m.jump_at = -1.0;m.coyote = 0.0;m.glide_left = 0.0
-		if not m.falling: HordeBalance.resolve_ceiling(m, previous_y, physics_surfaces)
+		if not m.falling and HordeBalance.resolve_ceiling(m, previous_y, physics_surfaces):
+			m.erase("web_swing")
 		if m.y > FLOOR + 145 and active_count() == 0 and not sewer_contact: rescue_from_pit()
 		if m.y > FLOOR + 170 and not sewer_contact:
 			remove_member(i, "fall")
 		elif int(m.formation_rank) < 3 and not m.falling and m.y >= floor_y - 0.1 and m.y <= floor_y + 0.1 and floor_here and m.jump_delay < 0:
 			var phase = int(float(m.run_phase) * 2)
 			if phase != m.step_phase:
-				m.step_phase = phase;events.append({"type": "step", "x": m.x - 6, "y": floor_y - member_depth(i)})
+				m.step_phase = phase
+				var step_event := {"type": "step", "x": m.x - 6, "y": floor_y - member_depth(i)}
+				if scrap.active() and int(support.roof) < 0:
+					step_event.scrap_rank = int(m.formation_rank)
+					step_event.scrap_phase = phase
+				events.append(step_event)
+	underbite.settle(self)
 	separate_members(dt, blockers)
 	if jump_buffer_until >= 0: HordeJump.resolve_buffer(self)
 	if members.is_empty(): finish();return
-	if leader_index() < 0: return
+	var front := leader_index()
+	if front < 0: return
 	if not launcher_contact.is_empty():
 		sky.begin(self, launcher_contact)
 		return
 	if sewer_contact and sewer.encounter.enter(self): return
 	sky.pass_launcher(self)
+	awakening.advance_waves(self, dt)
+	titan.follow(self, dt)
+	gravewing.follow(self, dt)
+	grave_grinder.follow(self, dt)
+	unleashed.sweep(self, members[front])
+	webbound.deliveries.step(self, webbound.active() and webbound.rescuer.is_empty() and webbound.tug.is_empty())
+	var front_x := maxf(ANCHOR, float(members[front].x))
 	for e in entities:
 		if e.taken: continue
 		if dead or active_count() == 0: break
@@ -826,18 +1124,38 @@ func advance(dt: float, jump_held: bool = false) -> void :
 			if leader_touches(e, 54.0):
 				e.taken = true;eyes_collected += 1;events.append({"type": "eye", "x": e.x, "y": e.y})
 			continue
+		if e.kind == "bill_selo":
+			if coin_in_reach(Vector2(e.x, e.y), 49.0):
+				e.taken = true
+				events.append({"type": "bill_selo", "x": e.x, "y": e.y})
+			continue
+		if e.kind == CityCourse.RELAY:
+			var signal_index := int(e.city_signal)
+			if city_signals.has(signal_index):
+				e.taken = true
+			elif coin_in_reach(Vector2(e.x, e.y), CityCourse.TOUCH_RADIUS):
+				e.taken = true
+				CityCourse.collect(self, signal_index, Vector2(e.x, e.y))
+			continue
 		if e.kind == "coin":
+			if elapsed < float(e.get("pickup_after", 0.0)):
+				continue
 			var radius = 175.0 if run_items.has("coin_magnet") else 54.0 + (30 if boost_left > 0 else 0)
-			if coin_in_reach(Vector2(e.x,e.y),radius):
-				var amount = 2 if boost_left > 0 else 1
-				e.taken = true;coins += amount;collect_coin_row(e)
+			var miner := underbite.wake_collector(self, e)
+			if coin_in_reach(Vector2(e.x,e.y),radius) or gravewing.tail_touches(self, Vector2(e.x, e.y)) or unleashed.touches_coin(self, Vector2(e.x, e.y)) or not miner.is_empty():
+				var amount = int(e.get("barao_bag", 1)) * (2 if boost_left > 0 else 1) * bird.coin_multiplier()
+				e.taken = true;gain_pickup_coins(amount);collect_coin_row(e)
 				mission_stats.clean_coin_current=int(mission_stats.get("clean_coin_current",0))+amount
 				mission_stats.clean_coins=maxi(int(mission_stats.get("clean_coins",0)),int(mission_stats.clean_coin_current))
 				if boost_left>0: mission_stats.frenzy_coins=int(mission_stats.get("frenzy_coins",0))+amount
-				events.append({"type":"coin","amount":amount,"x":e.x,"y":e.y,"physical_pickup":true,"frenzy_pickup":boost_left>0})
+				var receipt := {"type":"coin","amount":amount,"x":e.x,"y":e.y,"physical_pickup":true,"frenzy_pickup":boost_left>0,"barao_bag":e.has("barao_bag"),"dinheiro_vivo":e.get("dinheiro_vivo", false)}
+				if not miner.is_empty():
+					receipt.sulco = Vector2(miner.x, ground_y(miner.x))
+					receipt.stamp = underbite.uses
+				events.append(receipt)
 			continue
 		if e.kind in ["civilian", "soldier", "police"]:
-			if e.state == "normal":
+			if e.state == "normal" and not e.has("barao_ally_until"):
 				for i in range(members.size()):
 					var m = members[i]
 					if m.falling or m.attack_left > 0: continue
@@ -845,30 +1163,24 @@ func advance(dt: float, jump_held: bool = false) -> void :
 						begin_capture(e, m);break
 			continue
 		if e.kind=="sewer_key": e.taken = true;continue
-		if e.kind in ["crystal", "mask", "shield", "boost", "space_brain", "harvester", "spectral"]:
+		if HordeBonusDirector.is_pickup(e.kind):
 			if e.kind == "mask" and 2 not in power_owned: continue
 			if not power_eligible(): e.taken = true;continue
 			if leader_touches(e, 72.0):
 				e.taken = true
-				match e.kind:
-					"harvester": grant_perk(5)
-					"spectral": grant_perk(6)
-					"space_brain":
-						e.taken = true # Retired pickup; abduction is scheduled by the journey director.
-					"crystal": grant_perk(3)
-					"mask": grant_perk(2)
-					"shield": mark_power_collected();shields = 1;bonuses += 1;events.append({"type": "guard", "x": e.x, "y": e.y})
-					"boost": mark_power_collected();boost_left = HordeTuning.BOOST_SECONDS;boost_warning_tick = 4;bonuses += 1;events.append({"type": "boost", "x": e.x, "y": e.y})
+				collect_bonus_pickup(e.kind, Vector2(e.x, e.y))
 			continue
 		if MonsterCatalog.VEHICLES.has(e.kind):
-			update_vehicle(e, dt);continue
+			update_vehicle(e, dt, front_x);continue
 		if e.kind not in ["crate", "spikes", "hump", "bomb", "bullet", "helicopter", "air_bomb"]: continue
-		if e.x > ANCHOR + 200 or e.x < -150: continue
+		if e.x > front_x + 200 or e.x < -150: continue
 		for i in range(members.size()):
 			var m = members[i]
-			if m.falling: continue
+			if m.falling or underbite.travelling(self, m): continue
 			var overlapping = HordeBalance.projectile_swept_hit(e, m) if e.kind == "bullet" else HordeBalance.hazard_hits(e, m)
 			if not overlapping: continue
+			if e.kind == "bomb" and scrap.convert_bomb(self, e):
+				break
 			if e.kind == "bomb" and run_items.has("coin_bombs"):
 				if not e.has("gold_roll"): e.gold_roll = reward_rng.randf() < 0.25
 				if e.gold_roll:
@@ -885,10 +1197,17 @@ func advance(dt: float, jump_held: bool = false) -> void :
 					e.taken = true
 					if e.kind != "bullet": events.append({"type": "explosion", "x": e.x, "y": e.y - 35 if e.y == FLOOR else e.y})
 			break
+	cemetery_mission.step(self)
 	update_power_warnings()
 	for i in range(entities.size() - 1, -1, -1):
 		if entities[i].x < -850 and entities[i].state != "capture":
 			miss_coin_row(entities[i]);entities.remove_at(i)
+
+func gain_pickup_coins(amount: int) -> void:
+	coins += amount
+	var slot = bird.barao_slot()
+	if slot != null:
+		slot.barao.street.credit(self, amount * (2 if run_items.has("double_coins") else 1))
 
 func new_coin_row(count: int) -> int:
 	var id = next_coin_row;next_coin_row += 1
@@ -898,7 +1217,7 @@ func new_coin_row(count: int) -> int:
 func coin_in_reach(point: Vector2, radius: float) -> bool:
 	var radius_squared = radius * radius
 	for m in members:
-		if not m.falling and Vector2(m.x, m.y - 48).distance_squared_to(point) < radius_squared: return true
+		if not m.falling and not underbite.travelling(self, m) and Vector2(m.x, m.y - 48).distance_squared_to(point) < radius_squared: return true
 	return false
 
 func leader_touches(entity: Dictionary, radius: float) -> bool:
@@ -938,9 +1257,20 @@ func stats() -> Dictionary:
 func drain_events() -> Array[Dictionary]:
 	var result = events.duplicate();events.clear();return result
 
+static func tunnel_spacing(number: int) -> float:
+	return HordeTuning.tunnel_interval(HordeDirector.stage_speed(number - 1))
+
+static func tunnel_length(number: int) -> float:
+	return clampf(HordeDirector.stage_speed(maxi(0, number - 1)) * 5.5, 2100.0, 4200.0)
+
 func schedule_tunnel(number: int, entry: float) -> void :
-	var predicted = HordeDirector.stage_speed(maxi(0, number - 1))
-	tunnels.append({"number": number, "entry": entry, "length": clampf(predicted * 5.5, 2100, 4200), "from": route[(number - 1) % route.size()], "to": route[number % route.size()], "entered": false, "completed": false})
+	var tunnel := {"number": number, "entry": entry, "length": tunnel_length(number),
+		"from": route[(number - 1) % route.size()], "to": route[number % route.size()],
+		"entered": false, "completed": false}
+	if cemetery.active:
+		var start := 0.0 if tunnels.is_empty() else float(tunnels[-1].entry) + float(tunnels[-1].length)
+		cemetery.label_tunnel(tunnel, start)
+	tunnels.append(tunnel)
 
 func current_tunnel() -> Dictionary:
 	for t in tunnels:
@@ -948,13 +1278,16 @@ func current_tunnel() -> Dictionary:
 	return {}
 
 func ensure_tunnels(through: float) -> void :
-	if not developer_kind.is_empty(): return
+	if cemetery_mission.act in [CemeteryMission.Act.COVEIRO, CemeteryMission.Act.TUNNEL] or (cemetery_mission.act == CemeteryMission.Act.ESCAPE and cemetery_mission.won):
+		return
+	if is_story_course() or not developer_kind.is_empty(): return
 	if tunnels.is_empty(): schedule_tunnel(1, HordeTuning.TUNNEL_DISTANCE)
 	while float(tunnels[-1].entry) + float(tunnels[-1].length) < through:
 		var previous = tunnels[-1]
 		var number = int(previous.number) + 1
-		var interval = HordeTuning.tunnel_interval(HordeDirector.stage_speed(number - 1))
-		schedule_tunnel(number, float(previous.entry) + float(previous.length) + interval)
+		schedule_tunnel(number, float(previous.entry) + float(previous.length) + tunnel_spacing(number))
+	if cemetery.active:
+		cemetery.trim_passed(tunnels, world_px)
 
 func update_tunnels(on_journey: bool = false) -> void :
 	if not developer_kind.is_empty(): return
@@ -965,7 +1298,7 @@ func update_tunnels(on_journey: bool = false) -> void :
 		var end = entry + float(t.length)
 		if not on_journey and world_px < end and not bool(t.get("rewards_spawned", false)) and world_px >= entry - 1800.0:
 			t.rewards_spawned = true
-			spawn_tunnel_rewards(t)
+			if not cemetery_mission.active(): spawn_tunnel_rewards(t)
 		if world_px < entry: break
 		if not t.entered:
 			t.entered = true;entered_tunnels = int(t.number);t.mission_entry_losses=losses
@@ -973,6 +1306,7 @@ func update_tunnels(on_journey: bool = false) -> void :
 		if world_px >= end:
 			t.completed = true;completed_tunnels = int(t.number)
 			t.rewards_spawned = true
+			if cemetery.active: cemetery.arrive(t)
 			if losses==int(t.get("mission_entry_losses",losses)):
 				mission_stats.clean_tunnel_current=int(mission_stats.get("clean_tunnel_current",0))+1
 				mission_stats.clean_tunnel_streak=maxi(int(mission_stats.get("clean_tunnel_streak",0)),int(mission_stats.clean_tunnel_current))
@@ -1010,7 +1344,7 @@ func spawn_tunnel_rewards(t: Dictionary) -> void :
 		if car_x > ANCHOR + 180.0: add_entity("car", car_x, ground_y(car_x))
 
 func spawn_civilians(x: float, count: int, group_id: int) -> void :
-	if souls >= early_soul_limit(): return
+	if souls - webbound_extra_souls >= early_soul_limit(): return
 	if generation_started: x = maxf(x, spawn_left() - world_px + 60)
 	count = clampi(count, 1, 6)
 	if count >= 3 and world_px + x - last_three_world < 1800: count = 2
@@ -1036,6 +1370,7 @@ func member_by_id(id: int) -> Dictionary:
 
 func begin_capture(entity: Dictionary, member: Dictionary) -> void :
 	if dead or member.falling or entity.state != "normal": return
+	if underbite.travelling(self, member): return
 	var capture_kind: int = perk_kind if perk_left > 0 else int(member.kind)
 	var duration: float = HordeFlyApprovedSprite.CAPTURE_SECONDS if capture_kind == 3 else 0.62
 	if entity.kind == "soldier" and capture_kind != 3: duration = 0.82
@@ -1060,6 +1395,7 @@ func update_civilians(dt: float) -> void :
 		if e.kind in ["helicopter", "air_bomb"]:
 			e.y = e.base_y + sin(elapsed * 3 + e.bob) * 6
 		if e.kind not in ["civilian", "soldier", "police"]: continue
+		if e.state == "webbound_delivery": continue
 		if e.state == "capture":
 			var m = member_by_id(int(e.capturer))
 			if m.is_empty():
@@ -1101,7 +1437,9 @@ func update_civilians(dt: float) -> void :
 func complete_capture(entity: Dictionary, airborne_join: Vector2 = Vector2(INF, INF)) -> void :
 	if entity.taken or dead or active_count() == 0: return
 	entity.taken = true;entity.state = "converted"
+	webbound.recruited(self, entity)
 	souls += 1;recruits += 1
+	if bool(entity.get("delivery", {}).get("extra", false)): webbound_extra_souls += 1
 	if entity.kind=="soldier": mission_stats.army=int(mission_stats.get("army",0))+1
 	if entity.kind=="civilian" and not bool(entity.get("from_vehicle",false)):
 		mission_stats.civilians=int(mission_stats.get("civilians",0))+1
@@ -1125,10 +1463,23 @@ func complete_capture(entity: Dictionary, airborne_join: Vector2 = Vector2(INF, 
 	if not members.is_empty():
 		members[-1].arrival = 0.0
 		members[-1].reform_hold_until = elapsed
-	events.append({"type": "soul", "kind": kind, "x": entity.x, "y": entity.y - 58, "soldier": entity.kind in ["soldier", "police"], "from_vehicle": entity.get("from_vehicle", false)})
+	var ordinary: bool = entity.kind == "civilian" and not entity.get("from_vehicle", false) and not entity.get("bill_reward", false) and not entity.has("dinheiro_sack")
+	events.append({"type": "soul", "kind": kind, "x": entity.x, "y": entity.y - 58,
+		"soldier": entity.kind in ["soldier", "police"], "from_vehicle": entity.get("from_vehicle", false),
+		"ordinary_civilian": int(entity.get("variant", -1)) if ordinary else -1})
 
-func update_vehicle(entity: Dictionary, dt: float) -> void :
-	if entity.x - entity.width * 0.5 > ANCHOR + 80 or entity.x + entity.width * 0.5 < -150: return
+func vehicle_effort(entity: Dictionary) -> int:
+	var effort = 0
+	for value in entity.contacts.values(): effort += int(value)
+	return effort*bird.vehicle_multiplier()
+
+func update_vehicle(entity: Dictionary, dt: float, front_x := ANCHOR) -> void :
+	if entity.x - entity.width * 0.5 > front_x + 80 or entity.x + entity.width * 0.5 < -150: return
+	if webbound.haul(self, entity): return
+	if scrap.ready_to_discharge() and scrap.touches_bumper(self, entity):
+		entity.scrap_touch = true
+		flip_vehicle(entity)
+		return
 	if entity.rushing: update_rushing_car(entity);return
 	if boost_protected():
 		for member in members:
@@ -1138,7 +1489,7 @@ func update_vehicle(entity: Dictionary, dt: float) -> void :
 
 	var alive = {}
 	for m in members:
-		if not m.falling: alive[m.id] = true
+		if not m.falling and not underbite.travelling(self, m): alive[m.id] = true
 	for id in entity.contacts.keys():
 		var member = member_by_id(int(id))
 		if not alive.has(id) or member.is_empty():
@@ -1154,7 +1505,7 @@ func update_vehicle(entity: Dictionary, dt: float) -> void :
 	var bumper_reach = 18.0 + maxf(8.0, speed * dt)
 	var trapped_ids: Array[int] = []
 	for m in members:
-		if m.falling or m.y <= entity.y - float(entity.roof) + 12 or m.y > entity.y + 2 or not has_floor(m.x): continue
+		if not alive.has(m.id) or m.y <= entity.y - float(entity.roof) + 12 or m.y > entity.y + 2 or not has_floor(m.x): continue
 		var member_kind: int = perk_kind if perk_left > 0 else int(m.kind)
 		var reach: float = HordeFlyApprovedSprite.push_reach() if member_kind == 3 else (HordeMaskedApprovedSprite.push_reach(112.0 * (1.4 if perk_kind == 2 and perk_left > 0 and int(power_levels.get("mask_size", 0)) > 0 else 1.0)) if member_kind == 2 else 18.0)
 		if m.x < edge - (reach - 2.0) or m.x > right_edge - 4: continue
@@ -1179,7 +1530,7 @@ func update_vehicle(entity: Dictionary, dt: float) -> void :
 				break
 	# Grounded neighbours transmit their push through the queue. They do not
 	# need to occupy the same bumper position to contribute their strength.
-	var queue: Array = members.filter(func(m): return not m.falling and float(m.y) >= float(entity.y) - 12 and float(m.y) <= float(entity.y) + 2 and absf(float(m.vy)) < 1 and has_floor(float(m.x)) and float(m.x) <= edge + 2)
+	var queue: Array = members.filter(func(m): return alive.has(m.id) and float(m.y) >= float(entity.y) - 12 and float(m.y) <= float(entity.y) + 2 and absf(float(m.vy)) < 1 and has_floor(float(m.x)) and float(m.x) <= edge + 2)
 	queue.sort_custom(func(a, b): return float(a.x) > float(b.x))
 	var connected = {}
 	var previous_x = INF
@@ -1191,8 +1542,7 @@ func update_vehicle(entity: Dictionary, dt: float) -> void :
 		m.push_left = 0.15
 	entity.contacts = connected
 	var count = entity.contacts.size()
-	var effort = 0
-	for value in entity.contacts.values(): effort += int(value)
+	var effort = vehicle_effort(entity)
 	var damage_stage = mini(2, int(float(effort) / float(need) * 3))
 	if damage_stage > int(entity.damage_stage):
 		entity.damage_stage = damage_stage;events.append({"type": "glass", "x": entity.x, "y": entity.y - float(entity.height) * 0.7})
@@ -1205,7 +1555,7 @@ func update_vehicle(entity: Dictionary, dt: float) -> void :
 			entity.weak_warned = true
 			events.append({"type": "weak_vehicle", "x": entity.x, "y": entity.y - 120, "count": count, "need": need})
 
-func flip_vehicle(entity: Dictionary) -> void :
+func flip_vehicle(entity: Dictionary, awakened := false) -> void :
 	if entity.taken: return
 	var flip_delay = 0.0
 	for id in entity.contacts:
@@ -1217,23 +1567,55 @@ func flip_vehicle(entity: Dictionary) -> void :
 		if not member.is_empty() and (perk_kind == 3 and perk_left > 0 or int(member.kind) == 3): member.push_left = 0.0
 	var spec = MonsterCatalog.VEHICLES[entity.kind]
 	entity.taken = true;entity.roof_hold_until = elapsed + 0.9;cars += 1
+	if entity.has("city_signal"):
+		CityCourse.collect(self, int(entity.city_signal), Vector2(entity.x, entity.y - float(entity.height)))
 	var counter="vehicle_"+str(entity.kind);mission_stats[counter]=int(mission_stats.get(counter,0))+1
 	if perk_kind==2 and perk_left>0: mission_stats.mask_vehicles=int(mission_stats.get("mask_vehicles",0))+1
 	if run_items.has("coin_cars") and reward_rng.randf() < 0.25:
 		coins += 25;events.append({"type": "coin", "amount": 25, "x": entity.x, "y": entity.y - 100})
 	coins += int(spec.reward)
-	var presentation = {"type": "smash", "laser_destroyed": bool(entity.get("ferrugem_destroyed",false)), "object": entity.kind, "x": entity.x, "y": entity.y - float(entity.height) * 0.5, "tilt": entity.tilt, "flip_delay": flip_delay, "width": entity.width, "height": entity.height, "floor_y": entity.y, "rescued_count": entity.passengers.size(), "passenger_variants": entity.passengers.duplicate(), "join_ids": []}
+	var titan_laser := bool(entity.get("titan_laser", false))
+	var presentation = {"type": "smash", "laser_destroyed": bool(entity.get("ferrugem_destroyed",false)) or titan_laser, "titan_laser": titan_laser, "gravewing_burned": bool(entity.get("gravewing_burned", false)), "object": entity.kind, "x": entity.x, "y": entity.y - float(entity.height) * 0.5, "tilt": entity.tilt, "flip_delay": flip_delay, "width": entity.width, "height": entity.height, "floor_y": entity.y, "rescued_count": entity.passengers.size(), "passenger_variants": entity.passengers.duplicate(), "join_ids": []}
+	if awakened: presentation.awakened = true
+	if entity.get("webbound_flip", false): presentation.webbound_flip = true
+	if entity.get("underbite_flip", false): presentation.underbite_flip = true
+	if entity.get("grinder_sawn", false):
+		presentation.grinder_sawn = true
+		entity.erase("roof_hold_until")
+	if entity.get("unleashed_smashed", false):
+		presentation.unleashed_smashed = true
+		entity.erase("roof_hold_until")
+	if entity.get("bone_bitten", false):
+		presentation.bone_bitten = true
+		presentation.flip_delay = 0.14
+		entity.erase("roof_hold_until")
+	var mission_vehicle := entity.has("chapter_key_index")
+	if mission_vehicle: presentation.chapter_vehicle = true
+	if scrap.vehicle_reward(self, entity):
+		presentation.scrap_minted = true
+		entity.erase("roof_hold_until")
+	var cocooned := webbound.cocoons(self, entity)
+	if cocooned:
+		presentation.rescued_count = 0
+		presentation.passenger_variants = []
+		presentation.webbound_cocoon = not entity.passengers.is_empty()
 	events.append(presentation)
 	events.append({"type": "coin", "amount": spec.reward, "x": entity.x, "y": entity.y - 120})
-	for i in range(entity.passengers.size()):
+	var baron = bird.barao_slot()
+	if baron != null:
+		baron.barao.commission_vehicle(self, entity)
+	for i in range(0 if cocooned else entity.passengers.size()):
 
 
 		var human = {"taken": false, "state": "normal", "kind": "civilian", "rescued": true, 
 			"x": entity.x - float(entity.width) * 0.25 + i * 22, "y": entity.y - 20, 
 			"group": entity.id + 2000000, "from_vehicle": true}
 		var old_count = members.size()
-		complete_capture(human)
+		var safe_join := unleashed.recruit_landing(self) if entity.get("unleashed_smashed", false) else Vector2(INF, INF)
+		complete_capture(human, safe_join)
 		presentation.join_ids.append(int(members[-1].id) if members.size() > old_count else -1)
+	if mission_vehicle:
+		cemetery_mission.vehicle_flipped(self, entity)
 
 func helicopter_front_hit(entity: Dictionary, member: Dictionary) -> bool:
 	return HordeBalance.hazard_hits(entity, member)
@@ -1257,12 +1639,87 @@ func protect_civilian_path(e: Dictionary) -> void :
 
 func power_eligible() -> bool:
 
-	return not sky.active and not sky.pending and not space.active and not sewer.active and not sewer.encounter.pending and not blessings.active() and transform_left <= 0 and perk_left <= 0 and boost_left <= 0
+	return not sky.active and not sky.pending and not space.active and not sewer.active and not sewer.encounter.pending and not blessings.active() and not awakening.active() and not scrap.active() and not bone_spring.active() and not titan.active() and not gravewing.active() and not webbound.active() and not underbite.active() and not grave_grinder.active() and not unleashed.active() and webbound.deliveries.passengers.is_empty() and transform_left <= 0 and perk_left <= 0 and boost_left <= 0
+
+func collect_bonus_pickup(kind: String, point: Vector2) -> bool:
+	if kind == HordeBonusDirector.RELIQUARY:
+		if dead or leader_index() < 0 or not power_eligible():
+			return false
+		kind = bonus_director.draw_reward(self)
+	var before: int = bonuses
+	var first_event := events.size()
+	match kind:
+		Unleashed.PICKUP:
+			if not dead and Unleashed.ID in power_owned and power_eligible() and leader_index() >= 0:
+				unleashed.prepare(self, point)
+				mark_power_collected()
+				bonuses += 1
+		GraveGrinder.PICKUP:
+			if not dead and GraveGrinder.ID in power_owned and power_eligible() and leader_index() >= 0:
+				grave_grinder.activate(self, point)
+				mark_power_collected()
+				bonuses += 1
+		Underbite.PICKUP:
+			if not dead and Underbite.ID in power_owned and power_eligible() and leader_index() >= 0:
+				underbite.prepare(self, point)
+				mark_power_collected()
+				bonuses += 1
+		Webbound.PICKUP:
+			if not dead and Webbound.ID in power_owned and power_eligible() and leader_index() >= 0:
+				webbound.prepare(self, point)
+				mark_power_collected()
+				bonuses += 1
+		Gravewing.PICKUP:
+			if not dead and Gravewing.ID in power_owned and power_eligible() and leader_index() >= 0:
+				gravewing.prepare(self, point)
+				mark_power_collected()
+				bonuses += 1
+		PatchworkTitan.PICKUP:
+			if not dead and PatchworkTitan.ID in power_owned and power_eligible() and leader_index() >= 0:
+				titan.prepare(self, point)
+				mark_power_collected()
+				bonuses += 1
+		BoneSpring.PICKUP:
+			if not dead and BoneSpring.ID in power_owned and power_eligible() and leader_index() >= 0:
+				bone_spring.prepare(self, point)
+				mark_power_collected()
+				bonuses += 1
+		ScrapJackpot.PICKUP:
+			if not dead and ScrapJackpot.ID in power_owned and power_eligible() and leader_index() >= 0:
+				scrap.prepare(self, point)
+				mark_power_collected()
+				bonuses += 1
+		Awakening.PICKUP:
+			if not dead and MonsterCatalog.AWAKENING_POWER in power_owned and power_eligible() and leader_index() >= 0:
+				transform_kind = MonsterCatalog.AWAKENING_POWER
+				transform_left = transform_duration
+				awakening.prepare(self, point)
+				mark_power_collected()
+				bonuses += 1
+		"harvester": grant_perk(5)
+		"spectral": grant_perk(6)
+		"crystal": grant_perk(3)
+		"mask": grant_perk(2)
+		"shield":
+			mark_power_collected()
+			shields = maxi(shields, 1)
+			bonuses += 1
+			events.append({"type": "guard", "x": point.x, "y": point.y})
+		"boost":
+			mark_power_collected()
+			activate_boost()
+			bonuses += 1
+			events.append({"type": "boost", "x": point.x, "y": point.y})
+	if bonuses <= before:
+		return false
+	if kind in HordeBonusDirector.REWARDS:
+		events.insert(first_event, {"type": "reliquary_open", "reward": kind, "x": point.x, "y": point.y})
+	return true
 
 func mark_power_collected() -> void :
 	bonus_director.collected(self)
 	for entity in entities:
-		if entity.kind in ["crystal", "mask", "shield", "boost", "space_brain","harvester","spectral","sewer_key"]: entity.taken = true
+		if HordeBonusDirector.is_pickup(entity.kind): entity.taken = true
 
 func try_spawn_power(x: float) -> bool:
 	var before = bonus_director.last_opportunity
@@ -1300,9 +1757,10 @@ func remaining_soul_slots() -> int:
 	var pending = 0
 	for entity in entities:
 		if entity.taken: continue
-		if entity.kind in ["civilian", "soldier", "police"]: pending += 1
+		if entity.kind in ["civilian", "soldier", "police"]:
+			if not bool(entity.get("delivery", {}).get("extra", false)): pending += 1
 		elif MonsterCatalog.VEHICLES.has(entity.kind): pending += entity.passengers.size()
-	return maxi(0, early_soul_limit() - souls - pending)
+	return maxi(0, early_soul_limit() - (souls - webbound_extra_souls) - pending)
 
 func follower_delay(rank: int) -> float:
 	# Travel to the leader's launch point is handled by the jump command.
@@ -1395,7 +1853,7 @@ func configure_vehicle(entity: Dictionary) -> void :
 func configure_items(active: Dictionary, rare: bool) -> void:
 	run_items = active.duplicate();rare_pending = rare
 	if active.has("power_shield"): shields = maxi(shields,1)
-	if active.has("power_boost"): boost_left = HordeTuning.BOOST_SECONDS;mark_power_collected();bonuses += 1
+	if active.has("power_boost"): activate_boost();mark_power_collected();bonuses += 1
 	if active.has("power_harvester"): blessings.begin(self,5)
 	elif active.has("power_spectral"): blessings.begin(self,6)
 	opening_power = 3 if active.has("power_fly") else 2 if active.has("power_mask") else -1
@@ -1408,7 +1866,7 @@ func configure_items(active: Dictionary, rare: bool) -> void:
 		spawn_civilians(1200.0, 3, next_entity_id + 9000000)
 
 func update_meta_run() -> void:
-	if opening_power >= 0 and elapsed >= 1.2 and not dead and transform_left <= 0:
+	if opening_power >= 0 and elapsed >= 1.2 and not dead and transform_left <= 0 and not awakening.active() and not scrap.active() and not bone_spring.active() and not titan.active() and not gravewing.active() and not grave_grinder.active() and not unleashed.active():
 		var kind = opening_power;opening_power = -1;grant_perk(kind)
 	if not rare_pending or elapsed < 8.0: return
 	var start = ANCHOR + 560.0
@@ -1427,6 +1885,9 @@ func update_projectile_impacts() -> void:
 		if e.kind == "soldier_blast":
 			if float(e.age) > 0.45: e.taken = true
 			continue
+		if e.kind == "barao_shot":
+			soldier.update_allied_shot(self, e)
+			continue
 		if e.kind != "bullet" or str(e.get("shot_mode", "")) != "rocket": continue
 		var impact = e.y >= ground_y(e.x) - 4 and e.x > view_left
 		for obstacle in entities:
@@ -1436,6 +1897,11 @@ func update_projectile_impacts() -> void:
 
 func revive_horde(count: int) -> void:
 	bird.cancel_ritual(self)
+	scrap.reset()
+	titan.reset()
+	gravewing.reset()
+	grave_grinder.reset()
+	unleashed.reset()
 	dead = false;members.clear();cached_active = -1
 	perk_left = 0;perk_kind = -1;transform_left = 0;boost_left = 0
 	for e in entities:

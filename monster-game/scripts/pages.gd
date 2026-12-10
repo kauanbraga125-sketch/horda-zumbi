@@ -155,7 +155,10 @@ func collection(g) -> void :
 		g.actor.paint(g, 1, foot, height, g.ui_time * 0.55, "idle", g.ui_time, 0, Color.WHITE, false, 1, false)
 	g.home_menu.label(g, MonsterCatalog.MONSTERS[g.views.selected].name.to_upper(), foot + Vector2(0, 35), 30, g.GOLD, true, preview.size.x)
 	var unlocked = g.views.selected in g.data.owned
-	g.home_menu.label(g, "LIBERADO" if unlocked else "BLOQUEADO", foot + Vector2(0, 66), 18, g.MINT if unlocked else g.CORAL)
+	if unlocked and int(g.data.get("skin", 0)) != int(g.views.selected):
+		g.button(Rect2(foot + Vector2(-110, 45), Vector2(220, 32)), "ESCOLHER LÍDER", "collection_leader_%d" % g.views.selected, Color("547b77"), -2, 17)
+	else:
+		g.home_menu.label(g, "LIDERANDO A HORDA" if unlocked else "BLOQUEADO", foot + Vector2(0, 66), 18, g.MINT if unlocked else g.CORAL)
 	for i in range(2):
 		var kind = 3 if i == 0 else 2
 		var r: Rect2 = d.power_rows[i]

@@ -1,6 +1,8 @@
 class_name HordeFlyApprovedSprite
 extends RefCounted
 
+const ForegroundOutline = preload("res://scripts/foreground_outline.gd")
+
 
 
 const ROOT: String = "res://assets/art/mosca_aprovada/"
@@ -119,5 +121,5 @@ func paint(canvas: Node2D, foot: Vector2, height: float, phase: float, state: St
 
 		color *= Color(1.0 + flash * 0.28, 1.0 + flash * 0.15, 1.0 + flash * 0.12, 1.0)
 	canvas.draw_set_transform(position, 0.0, Vector2(-1.0 if reverse else 1.0, 1.0))
-	canvas.draw_texture_rect_region(textures[anim], draw_rect(height), region, color)
+	ForegroundOutline.region(canvas, textures[anim], draw_rect(height), region, color)
 	canvas.draw_set_transform(Vector2.ZERO)

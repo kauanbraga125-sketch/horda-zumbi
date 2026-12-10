@@ -1,6 +1,8 @@
 class_name HordeCivilSprite
 extends RefCounted
 
+const ForegroundOutline = preload("res://scripts/foreground_outline.gd")
+
 const ROOT = "res://assets/art/civil-azul-v089/"
 static var manifest: Dictionary = {}
 static var timings: Dictionary = {}
@@ -66,5 +68,5 @@ func paint(canvas: Node2D, e: Dictionary, foot: Vector2, height: float = 112.0, 
 	if progress < 0.5: flipped = bool(e.get("civil_previous_flip", flipped))
 	var width = 1.0 - sin(progress * PI) * 0.08
 	canvas.draw_set_transform(foot, angle, Vector2((-1.0 if flipped else 1.0) * width, 1) * height / 500.0)
-	canvas.draw_texture_rect(frames[selected[0]][selected[1]], Rect2(-320, -560, 640, 640), false, tint)
+	ForegroundOutline.sprite(canvas, frames[selected[0]][selected[1]], Rect2(-320, -560, 640, 640), tint)
 	canvas.draw_set_transform(Vector2.ZERO)

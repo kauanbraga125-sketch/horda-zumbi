@@ -18,19 +18,24 @@ func reset() -> void:
 
 func begin(r, value: int) -> void:
 	reset();kind = value
-	duration = 16.0 + 4.0 * int(r.power_levels.get("creeper_time",0)) if kind == 5 else 8.0 + 2.0 * int(r.power_levels.get("spectral_time",0))
+	var seconds := 16.0 + 4.0 * int(r.power_levels.get("creeper_time",0)) if kind == 5 else 8.0 + 2.0 * int(r.power_levels.get("spectral_time",0))
+	duration = r.bird.timed_bonus_duration(seconds,r)
 	left = duration;interval = 6.0 - .75 * clampi(int(r.power_levels.get("creeper_rate",0)),0,3);next_pass = .45;charges = 2 if kind == 6 else 0
 	r.events.append({"type":"field_power","kind":kind,"title":"CAÇADOR NOTURNO" if kind == 5 else "MANTO ESPECTRAL"})
 
 func guard(r, point: Vector2) -> bool:
 	if kind != 6 or left <= 0 or charges <= 0: return false
 	charges -= 1
-	if charges == 0: left = 0
+	if charges == 0:
+		left = 0
+		r.bird.bonus_ended()
 	r.events.append({"type":"spectral_guard","x":point.x,"y":point.y});return true
 
 func advance(r, dt: float) -> void:
 	if not active() or r.space.active: return
-	left = maxf(0,left-dt)
+	if left > 0.0:
+		left = maxf(0.0,left-dt)
+		if left == 0.0: r.bird.bonus_ended()
 	if kind != 5: return
 	if pass_age < 0:
 		next_pass -= dt

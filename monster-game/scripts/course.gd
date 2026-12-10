@@ -53,7 +53,7 @@ static func developer_pattern(run) -> String:
 
 static func draw_pattern(run, _index: int, _advanced: bool) -> String:
 	if not run.developer_kind.is_empty(): return developer_pattern(run)
-	var p = HordeDirector.profile(run.world_px, run.active_count(), run.pressure, run.recovery_left, run.tunnel_number())
+	var p = run.course_profile()
 	var planned = maxf(run.world_px + HordeRun.ANCHOR, run.next_pattern_world + HordeRun.ANCHOR)
 
 	for kind in ["tank", "plane"]:
@@ -98,7 +98,7 @@ static func placement(run, desired: float, before: float, after: float, speed: f
 		for tunnel in run.tunnels:
 			excluded.append(Vector2(float(tunnel.entry) + HordeRun.ANCHOR - 600, float(tunnel.entry) + HordeRun.ANCHOR + float(tunnel.length) + 900))
 		for e in run.entities:
-			if not e.taken and e.kind in ["crystal", "mask", "shield", "boost"]:
+			if not e.taken and HordeBonusDirector.concealed(e.kind):
 				excluded.append(Vector2(run.world_px + e.x - speed * 0.7, run.world_px + e.x + speed * 0.7))
 		excluded.sort_custom( func(a, b): return a.x < b.x)
 		for interval in excluded:
@@ -227,7 +227,7 @@ static func maintain_rhythm(_run) -> void :
 	pass
 
 static func build(run, absolute: float, index: int) -> float:
-	var p = HordeDirector.profile(run.world_px, run.active_count(), run.pressure, run.recovery_left, run.tunnel_number())
+	var p = run.course_profile()
 	var speed = maxf(305, float(p.speed))
 	var reaction = maxf(run.speed, speed)
 	run.terrain.reserve(run, absolute + maxf(45000, reaction * 75), reaction)

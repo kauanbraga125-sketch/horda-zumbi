@@ -1,4 +1,6 @@
 extends RefCounted
+
+const ForegroundOutline = preload("res://scripts/foreground_outline.gd")
 ## One presentation layer: shared art, cabin occlusion and one notice slot.
 static var textures: Dictionary = {}
 static var ship_layout: Dictionary = {}
@@ -26,7 +28,7 @@ func prop(g,key: String,point: Vector2,height: float,alpha: float = 1.0,angle: f
 			props[name] = ImageTexture.create_from_image(im)
 	var tex: Texture2D = props[key];var size = tex.get_size()*height/tex.get_height()
 	g.paint_target.draw_set_transform(point,angle)
-	g.paint_target.draw_texture_rect(tex,Rect2(-size*.5,size),false,Color(1,1,1,alpha))
+	ForegroundOutline.sprite(g.paint_target, tex, Rect2(-size * 0.5, size), Color(1, 1, 1, alpha))
 	g.paint_target.draw_set_transform(Vector2.ZERO)
 
 func reset() -> void:
@@ -132,7 +134,7 @@ func cabin(g,s) -> void:
 	(occupants.material as ShaderMaterial).set_shader_parameter("window_mask",textures[kind+"-inside"])
 	occupants.position = -clip.position;occupants.queue_redraw()
 	c.draw_set_transform_matrix(root)
-	c.draw_texture_rect(textures[kind+"-inside"],rect,false)
+	ForegroundOutline.sprite(c, textures[kind + "-inside"], rect)
 	c.draw_texture_rect(view.get_texture(),rect,false)
 	c.draw_texture_rect(textures[kind+"-front"],rect,false)
 	c.draw_set_transform(Vector2.ZERO)

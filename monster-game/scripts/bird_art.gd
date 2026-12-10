@@ -1,5 +1,8 @@
 extends RefCounted
+const SpecialArt = preload("res://scripts/special_bird_art.gd")
 const Catalog = preload("res://scripts/bird_catalog.gd")
+const Barao = preload("res://scripts/barao_art.gd")
+const RabiscoArt = preload("res://scripts/rabisco/rabisco_voo.gd")
 static var textures: Dictionary = {}
 static var laser_eyes: Array = []
 
@@ -109,18 +112,55 @@ static func frame(index: int,time: float,emotion: String = "") -> int:
 	if fposmod(time+index*.73,6.5)>.6 and fposmod(time+index*.73,6.5)<.82: return 3
 	return [0,1,2,1][posmod(int(time*([7.5,6.0,9.0,5.5,9.5][clampi(index,0,4)])),4)]
 
+static func paint_bill(canvas: Node2D, point: Vector2, height: float, time: float, tint := Color.WHITE) -> void:
+	var texture := special_texture("bill", "res://assets/art/bird_powers/bill/voo.webp")
+	var frame: int = [0, 1, 2, 3, 4, 5, 6, 7, 6, 5, 4, 3, 2, 1][posmod(floori(time * 10.0), 14)]
+	var size := Vector2(150.0 / 178.0, 1.0) * height
+	canvas.draw_set_transform(point + Vector2(0, sin(time * 4.5) * height * 0.027), sin(time * 2.4) * 0.07)
+	canvas.draw_texture_rect_region(texture, Rect2(-size * 0.5, size), Rect2(frame * 150, 0, 150, 178), tint)
+	canvas.draw_set_transform(Vector2.ZERO)
+
 static func paint(c,id: String,point: Vector2,height: float,time: float,emotion: String = "",tint: Color = Color.WHITE) -> void:
+	if id == "bill":
+		paint_bill(c, point, height, time, tint)
+		return
+	if id == "rabisco":
+		RabiscoArt.portrait(c, point, height * 1.16, time, tint)
+		return
+	if SpecialArt.PORTRAITS.has(id):
+		SpecialArt.paint(c,id,Rect2(point-Vector2.ONE*height*.5,Vector2.ONE*height),tint)
+		return
 	var index = Catalog.tier(id)
 	if index<0: return
+	if id=="toc_toc":
+		preload("res://scripts/toc_toc_art.gd").paint_flight(c,point,height*1.25,time,tint)
+		return
+	if id=="fuba":
+		preload("res://scripts/fuba_art.gd").paint_flight(c,point,height*1.17,time,tint)
+		return
+	if id=="goteira":
+		preload("res://scripts/goteira_art.gd").paint_flight(c,point,height*.89,time,tint)
+		return
+	if id=="apito":
+		preload("res://scripts/apito_art.gd").paint_flight(c,point,height*.89,time,tint)
+		return
+	if id in ["tranco", "blefe_farsa"]:
+		preload("res://scripts/hiper_art.gd").portrait(c, id, Rect2(point - Vector2.ONE * height * .5, Vector2.ONE * height), time, tint)
+		return
+	if id=="sinaleiro":
+		preload("res://scripts/sinaleiro_art.gd").portrait(c,point,Vector2.ONE*height,time,tint)
+		return
+	if id=="barao":
+		Barao.paint_idle(c,point,height,time,emotion,tint)
+		return
 	if id in ["ferrugem","agourinho"]:
 		# Match the old body/eye placement while leaving room for complete wings.
 		point += Vector2(.04,.055)*height;height *= 1.14
 	var f = frame(index,time,emotion)
 	var source = Rect2((f%3)*384,int(f/3)*384,384,384)
-	var bob = sin(time*(3.3 if index==4 else 4.7)+index)*height*.024
+	var bob = sin(time*4.7+index)*height*.024
 	var angle = sin(time*2.1+index)*.035
 	var stretch = Vector2.ONE
-	if index==4: stretch = Vector2(1+sin(time*5)*.014,1-sin(time*5)*.014)
 	if emotion=="ability": stretch *= 1+sin(clampf(time,0,1)*PI)*.06
 	c.draw_set_transform(point+Vector2(0,bob),angle,stretch)
 	if id=="agourinho" and emotion.is_empty() and f!=3:

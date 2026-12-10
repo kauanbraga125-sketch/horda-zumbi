@@ -5,7 +5,7 @@ const ITEMS = [
   {
     "id": "coveiro",
     "name": "CARTOLA DO COVEIRO",
-    "price": 220,
+    "price": 850,
     "kind": 0,
     "slot": "head",
     "group": "legacy",
@@ -17,7 +17,7 @@ const ITEMS = [
   {
     "id": "bruxa",
     "name": "CHAPÉU DA BRUXA",
-    "price": 650,
+    "price": 730,
     "kind": 0,
     "slot": "head",
     "group": "legacy",
@@ -29,7 +29,7 @@ const ITEMS = [
   {
     "id": "sobrevivente",
     "name": "BONÉ DO SOBREVIVENTE",
-    "price": 90,
+    "price": 120,
     "kind": 0,
     "slot": "head",
     "group": "legacy",
@@ -41,7 +41,7 @@ const ITEMS = [
   {
     "id": "z_plumber",
     "name": "BONÉ DO ENCANADOR",
-    "price": 180,
+    "price": 190,
     "kind": 0,
     "slot": "head",
     "group": "zombie_head",
@@ -53,7 +53,7 @@ const ITEMS = [
   {
     "id": "z_straw",
     "name": "CHAPÉU DE PALHA",
-    "price": 420,
+    "price": 430,
     "kind": 0,
     "slot": "head",
     "group": "zombie_head",
@@ -65,7 +65,7 @@ const ITEMS = [
   {
     "id": "z_adventure",
     "name": "CHAPÉU DO AVENTUREIRO",
-    "price": 780,
+    "price": 1050,
     "kind": 0,
     "slot": "head",
     "group": "zombie_head",
@@ -77,7 +77,7 @@ const ITEMS = [
   {
     "id": "z_nightmare",
     "name": "CHAPÉU DO PESADELO",
-    "price": 1900,
+    "price": 2650,
     "kind": 0,
     "slot": "head",
     "group": "zombie_head",
@@ -113,7 +113,7 @@ const ITEMS = [
   {
     "id": "z_beanie",
     "name": "GORRO DA MADRUGADA",
-    "price": 75,
+    "price": 80,
     "kind": 0,
     "slot": "head",
     "group": "zombie_head",
@@ -125,7 +125,7 @@ const ITEMS = [
   {
     "id": "z_pirate",
     "name": "TRICÓRNIO PIRATA",
-    "price": 1200,
+    "price": 1300,
     "kind": 0,
     "slot": "head",
     "group": "zombie_head",
@@ -137,7 +137,7 @@ const ITEMS = [
   {
     "id": "z_cyber",
     "name": "ÓCULOS CIBERNÉTICOS",
-    "price": 130,
+    "price": 165,
     "kind": 0,
     "slot": "face",
     "group": "zombie_style",
@@ -161,7 +161,7 @@ const ITEMS = [
   {
     "id": "z_hockey",
     "name": "MÁSCARA DO GELO",
-    "price": 24,
+    "price": 18,
     "kind": 0,
     "slot": "face",
     "group": "zombie_style",
@@ -173,7 +173,7 @@ const ITEMS = [
   {
     "id": "z_clown",
     "name": "CABELO DO PALHAÇO",
-    "price": 1600,
+    "price": 1700,
     "kind": 0,
     "slot": "head",
     "group": "zombie_style",
@@ -185,7 +185,7 @@ const ITEMS = [
   {
     "id": "z_scientist",
     "name": "CABELO DO CIENTISTA",
-    "price": 950,
+    "price": 1450,
     "kind": 0,
     "slot": "head",
     "group": "zombie_style",
@@ -197,7 +197,7 @@ const ITEMS = [
   {
     "id": "z_vampire",
     "name": "CAPA DO VAMPIRO",
-    "price": 2500,
+    "price": 3150,
     "kind": 0,
     "slot": "body",
     "group": "zombie_style",
@@ -209,7 +209,7 @@ const ITEMS = [
   {
     "id": "z_scarf",
     "name": "CACHECOL CARMESIM",
-    "price": 320,
+    "price": 430,
     "kind": 0,
     "slot": "neck",
     "group": "zombie_style",
@@ -221,7 +221,7 @@ const ITEMS = [
   {
     "id": "z_chain",
     "name": "CORRENTE DO SUBMUNDO",
-    "price": 260,
+    "price": 360,
     "kind": 0,
     "slot": "neck",
     "group": "zombie_style",
@@ -233,7 +233,7 @@ const ITEMS = [
   {
     "id": "s_chaos",
     "name": "GORRO DO CAOS",
-    "price": 480,
+    "price": 690,
     "kind": 1,
     "slot": "head",
     "group": "skeleton_head",
@@ -245,7 +245,7 @@ const ITEMS = [
   {
     "id": "s_north",
     "name": "ELMO DO NORTE",
-    "price": 1300,
+    "price": 1700,
     "kind": 1,
     "slot": "head",
     "group": "skeleton_head",
@@ -257,7 +257,7 @@ const ITEMS = [
   {
     "id": "s_wizard",
     "name": "CHAPÉU DAS ESTRELAS",
-    "price": 850,
+    "price": 1400,
     "kind": 1,
     "slot": "head",
     "group": "skeleton_head",
@@ -269,7 +269,7 @@ const ITEMS = [
   {
     "id": "s_striped",
     "name": "CARTOLA LISTRADA",
-    "price": 2100,
+    "price": 2400,
     "kind": 1,
     "slot": "head",
     "group": "skeleton_head",
@@ -281,7 +281,7 @@ const ITEMS = [
   {
     "id": "s_ice",
     "name": "COROA DE GELO",
-    "price": 30,
+    "price": 26,
     "kind": 1,
     "slot": "head",
     "group": "skeleton_head",
@@ -293,7 +293,7 @@ const ITEMS = [
   {
     "id": "s_ghostpirate",
     "name": "TRICÓRNIO FANTASMA",
-    "price": 2800,
+    "price": 2600,
     "kind": 1,
     "slot": "head",
     "group": "skeleton_head",
@@ -305,7 +305,7 @@ const ITEMS = [
   {
     "id": "s_space",
     "name": "CAPACETE ESPACIAL",
-    "price": 22,
+    "price": 21,
     "kind": 1,
     "slot": "head",
     "group": "skeleton_head",
@@ -317,7 +317,7 @@ const ITEMS = [
   {
     "id": "s_crown",
     "name": "COROA DO REI OSSUDO",
-    "price": 140,
+    "price": 245,
     "kind": 1,
     "slot": "head",
     "group": "skeleton_head",
@@ -329,7 +329,7 @@ const ITEMS = [
   {
     "id": "s_goth",
     "name": "ÓCULOS GÓTICOS",
-    "price": 90,
+    "price": 190,
     "kind": 1,
     "slot": "face",
     "group": "skeleton_style",
@@ -341,7 +341,7 @@ const ITEMS = [
   {
     "id": "s_plague",
     "name": "MÁSCARA DA PESTE",
-    "price": 1750,
+    "price": 2050,
     "kind": 1,
     "slot": "face",
     "group": "skeleton_style",
@@ -353,7 +353,7 @@ const ITEMS = [
   {
     "id": "s_comic",
     "name": "MÁSCARA DOS QUADRINHOS",
-    "price": 16,
+    "price": 14,
     "kind": 1,
     "slot": "face",
     "group": "skeleton_style",
@@ -365,7 +365,7 @@ const ITEMS = [
   {
     "id": "s_silver",
     "name": "CABELO PRATEADO",
-    "price": 1150,
+    "price": 1200,
     "kind": 1,
     "slot": "head",
     "group": "skeleton_style",
@@ -377,7 +377,7 @@ const ITEMS = [
   {
     "id": "s_punk",
     "name": "CRISTA PUNK",
-    "price": 240,
+    "price": 350,
     "kind": 1,
     "slot": "head",
     "group": "skeleton_style",
@@ -389,7 +389,7 @@ const ITEMS = [
   {
     "id": "s_vest",
     "name": "COLETE DA MEIA-NOITE",
-    "price": 520,
+    "price": 720,
     "kind": 1,
     "slot": "body",
     "group": "skeleton_style",
@@ -401,7 +401,7 @@ const ITEMS = [
   {
     "id": "s_bat",
     "name": "CAPA DE MORCEGO",
-    "price": 2600,
+    "price": 2900,
     "kind": 1,
     "slot": "body",
     "group": "skeleton_style",
@@ -413,7 +413,7 @@ const ITEMS = [
   {
     "id": "s_hourglass",
     "name": "AMPULHETA DO ALÉM",
-    "price": 7,
+    "price": 9,
     "kind": 1,
     "slot": "neck",
     "group": "skeleton_style",

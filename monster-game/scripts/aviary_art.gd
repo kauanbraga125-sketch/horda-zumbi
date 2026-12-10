@@ -1,8 +1,12 @@
 extends RefCounted
+const SpecialArt = preload("res://scripts/special_bird_art.gd")
+const LegendaryArt = preload("res://scripts/bird_art.gd")
 ## Small raw sprites; book illustrations and locked bird portraits are not preloaded.
 static var textures: Dictionary = {}
 static var styles: Dictionary = {}
+static var portrait_halo: GradientTexture2D
 const CORE = ["background","panel","selected","row","header","button","badge","nest","fusion","crate_0","egg_0","egg_1","egg_2","egg_3","egg_4","gear"]
+const PORTRAIT_HD := "portrait_hd/"
 var warm_cursor = 0
 
 func warm_step() -> void:
@@ -12,7 +16,14 @@ func texture(key: String) -> Texture2D:
 	if not textures.has(key):
 		var image = Image.new()
 		if image.load_webp_from_buffer(FileAccess.get_file_as_bytes("res://assets/art/v170/"+key+".webp"))!=OK:push_error("Aviary sprite missing: "+key);return null
-		textures[key] = ImageTexture.create_from_image(image)
+		if key.begins_with(PORTRAIT_HD):
+			image.generate_mipmaps()
+			var portrait_texture := CanvasTexture.new()
+			portrait_texture.diffuse_texture = ImageTexture.create_from_image(image)
+			portrait_texture.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			textures[key] = portrait_texture
+		else:
+			textures[key] = ImageTexture.create_from_image(image)
 	return textures[key]
 
 func draw(c: Node2D,key: String,rect: Rect2,tint: Color = Color.WHITE,angle: float = 0,stretch: bool = false) -> Rect2:
@@ -43,8 +54,49 @@ func frame(c: Node2D,key: String,rect: Rect2,tint: Color = Color.WHITE) -> void:
 	c.draw_set_transform_matrix(Transform2D.IDENTITY)
 
 func portrait(c: Node2D,id: String,rect: Rect2,time: float = 0,active: bool = false,tint: Color = Color.WHITE) -> void:
+	if id in ["bill", "rabisco"]:
+		LegendaryArt.paint(c, id, rect.get_center(), minf(rect.size.x, rect.size.y), time, "", tint)
+		return
+	if SpecialArt.PORTRAITS.has(id):
+		SpecialArt.paint(c,id,rect,tint)
+		return
+	if id=="toc_toc":
+		preload("res://scripts/toc_toc_art.gd").paint_flight(c,rect.get_center(),minf(rect.size.x,rect.size.y)*1.05,time,tint)
+		return
+	if id=="fuba":
+		preload("res://scripts/fuba_art.gd").paint_flight(c,rect.get_center()+Vector2(0,5),minf(rect.size.x,rect.size.y),time,tint)
+		return
+	if id=="goteira":
+		preload("res://scripts/goteira_art.gd").paint_flight(c,rect.get_center(),minf(rect.size.x,rect.size.y)*.84,time,tint)
+		return
+	if id=="apito":
+		preload("res://scripts/apito_art.gd").paint_flight(c,rect.get_center(),minf(rect.size.x,rect.size.y)*.84,time,tint)
+		return
+	if id in ["tranco", "blefe_farsa"]:
+		preload("res://scripts/hiper_art.gd").portrait(c, id, rect, time, tint)
+		return
+	if id=="sinaleiro":
+		preload("res://scripts/sinaleiro_art.gd").portrait(c,rect.get_center(),rect.size,time,tint)
+		return
 	var bob = sin(time*3+float(id.hash()%17))*(2 if active else .55)
 	draw(c,"portrait/"+id,Rect2(rect.position+Vector2(0,bob),rect.size),tint)
+
+func detailed_portrait(c: Node2D, id: String, rect: Rect2, tint := Color.WHITE) -> void:
+	draw(c, PORTRAIT_HD + id, rect, tint)
+
+func portrait_light(c: Node2D, center: Vector2, size: Vector2, tint: Color) -> void:
+	if portrait_halo == null:
+		var gradient := Gradient.new()
+		gradient.offsets = PackedFloat32Array([0.0, 0.36, 0.72, 1.0])
+		gradient.colors = PackedColorArray([Color.WHITE, Color(1, 1, 1, 0.62), Color(1, 1, 1, 0.18), Color(1, 1, 1, 0)])
+		portrait_halo = GradientTexture2D.new()
+		portrait_halo.gradient = gradient
+		portrait_halo.width = 128
+		portrait_halo.height = 128
+		portrait_halo.fill = GradientTexture2D.FILL_RADIAL
+		portrait_halo.fill_from = Vector2(0.5, 0.5)
+		portrait_halo.fill_to = Vector2(1.0, 0.5)
+	c.draw_texture_rect(portrait_halo, Rect2(center - size * 0.5, size), false, tint)
 
 func unknown(c: Node2D,rect: Rect2,g) -> void:
 	var centre = rect.get_center();var radius = minf(rect.size.x,rect.size.y)*.34

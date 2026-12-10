@@ -1,4 +1,6 @@
 extends RefCounted
+
+const ForegroundOutline = preload("res://scripts/foreground_outline.gd")
 ## Shared native texture cache; new civilians have actual drawn animation cels.
 static var textures: Dictionary = {}
 static var images: Dictionary = {}
@@ -58,7 +60,7 @@ static func boat(c,p: Vector2,height: float,angle: float = 0,tint: Color = Color
 	if front:
 		var v = .68
 		c.draw_texture_rect_region(tex,Rect2(Vector2(-size.x*.5,-size.y*.5+size.y*v),Vector2(size.x,size.y*(1-v))),Rect2(0,tex.get_height()*v,tex.get_width(),tex.get_height()*(1-v)),tint)
-	else: c.draw_texture_rect(tex,Rect2(-size*.5,size),false,tint)
+	else: ForegroundOutline.sprite(c, tex, Rect2(-size * 0.5, size), tint)
 	c.draw_set_transform(Vector2.ZERO)
 
 static func immersed(c, tex: Texture2D, surface: Vector2, size: Vector2, region: Rect2, immersion: float, angle: float = 0.0, tint: Color = Color.WHITE, dry: float = 0.0) -> void:
@@ -103,15 +105,15 @@ static func captive(c,variant: int,p: Vector2,height: float,progress: float,tint
 static func flipping_boat(c,p: Vector2,progress: float) -> void:
 	var tex = fresh("civil_boat");var size = tex.get_size()*225/tex.get_width()
 	c.draw_set_transform(p,-progress*PI*1.6)
-	c.draw_texture_rect(tex,Rect2(-size*.5,size),false,Color(1,1,1,1-smoothstep(.65,1,progress)))
+	ForegroundOutline.sprite(c, tex, Rect2(-size * 0.5, size), Color(1, 1, 1, 1 - smoothstep(0.65, 1.0, progress)))
 	c.draw_set_transform(Vector2.ZERO)
 
-static func runner_new(c,variant: int,foot: Vector2,height: float,time: float,tint: Color = Color.WHITE,angle: float = 0) -> void:
+static func runner_new(c,variant: int,foot: Vector2,height: float,time: float,tint: Color = Color.WHITE,angle: float = 0,reverse := false) -> void:
 	var id = "runner_woman" if variant==0 else "runner_worker"
 	var spec: Dictionary = data()[id];var index = posmod(int(time*13),8)
 	var size = Vector2(256.0/342*height,height);var anchor_y = float(spec.feet[index])/342*height
-	c.draw_set_transform(foot,angle)
-	cel(c,id,index,Rect2(-size.x*.5,-anchor_y,size.x,size.y),tint)
+	c.draw_set_transform(foot,angle,Vector2(-1.0 if reverse else 1.0,1.0))
+	ForegroundOutline.sprite(c, cell_texture(id, index), Rect2(-size.x * 0.5, -anchor_y, size.x, size.y), tint)
 	c.draw_set_transform(Vector2.ZERO)
 
 static func flood_new(c,point: Vector2,height: float,time: float,opacity: float = 1.0) -> void:

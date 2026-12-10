@@ -142,9 +142,12 @@ static func hazard_hits(e: Dictionary, m: Dictionary, dx: float = 0.0, dy: float
 	return false
 
 static func projectile_swept_hit(e: Dictionary, m: Dictionary) -> bool:
+	var body := Rect2(float(m.x) - 34, float(m.y) - 106, 68, 105)
+	return projectile_hits_rect(e, body)
+
+static func projectile_hits_rect(e: Dictionary, box: Rect2) -> bool:
 	var start = Vector2(e.get("previous_x", e.x), e.get("previous_y", e.y))
 	var finish = Vector2(e.x, e.y)
-	var box = Rect2(float(m.x) - 34, float(m.y) - 106, 68, 105)
 	var direction = finish - start
 	var enter = 0.0; var leave = 1.0
 	for axis in range(2):

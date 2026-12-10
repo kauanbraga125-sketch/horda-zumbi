@@ -1,4 +1,6 @@
 extends RefCounted
+
+const ForegroundOutline = preload("res://scripts/foreground_outline.gd")
 ## Shared raw atlas cache; no dependency on editor import state on Android.
 static var textures: Dictionary = {}
 static var cells: Dictionary = {}
@@ -13,11 +15,16 @@ func warm() -> void:
 		for index in range(16):
 			var tile = AtlasTexture.new();tile.atlas = textures[key];tile.region = Rect2((index % 4) * 256,int(index / 4) * 256,256,256);tile.filter_clip = true;cells[key].append(tile)
 
-func sprite(c, key: String, frame: int, point: Vector2, size: float, angle: float = 0.0, tint: Color = Color.WHITE, reverse: bool = false) -> void:
+func sprite(c, key: String, frame: int, point: Vector2, size: float, angle: float = 0.0, tint: Color = Color.WHITE, reverse: bool = false, outline: bool = false) -> void:
 	warm()
 	if not cells.has(key): return
 	c.draw_set_transform(point,angle,Vector2(-1 if reverse else 1,1))
-	c.draw_texture_rect(cells[key][posmod(frame,16)],Rect2(Vector2.ONE * -size * .5,Vector2.ONE * size),false,tint)
+	var cel: Texture2D = cells[key][posmod(frame, 16)]
+	var rect := Rect2(Vector2.ONE * -size * 0.5, Vector2.ONE * size)
+	if outline:
+		ForegroundOutline.sprite(c, cel, rect, tint)
+	else:
+		c.draw_texture_rect(cel, rect, false, tint)
 	c.draw_set_transform(Vector2.ZERO)
 
 func power(c, kind: int, point: Vector2, size: float, time: float) -> void:

@@ -73,14 +73,23 @@ func hud(g) -> void :
 		return
 	var d = hud_layout(g.full_rect())
 	var labels = ["DISTÂNCIA", "HORDA", "ALMAS", "MOEDAS"]
-	var values = [str(g.runner.distance()) + " m", str(g.runner.active_count()), str(g.runner.souls), str(g.runner.coins)]
+	var horde_size: int = g.runner.active_count() + g.runner.unleashed.visible_reinforcements(g.runner)
+	var values = [str(g.runner.distance()) + " m", str(horde_size), str(g.runner.souls), str(g.runner.coins)]
 	for i in range(4):
 		var rect: Rect2 = d.counters[i]
 		g.home_menu.slab(g, rect, Color("21152e"), Color("bd915b"), 12, 3)
 		g.home_menu.label(g, labels[i], rect.position + Vector2(15, 23), 15, g.MINT, false, rect.size.x - 28)
 		var centre = rect.position + Vector2(37, 52)
 		if i == 0: glyph(g, "distance", centre, 30, g.CREAM)
-		elif i == 1: g.scenery.sprite(g, g.actor.zombie.portrait, centre + Vector2(0, sin(g.ui_time * 2.5) * 1.5), 47, Color.WHITE, sin(g.ui_time * 2.5) * 0.045)
+		elif i == 1:
+			if g.runner.webbound.active(): g.webbound_view.portrait(g, centre)
+			elif g.runner.underbite.active(): g.underbite_view.icon(g.paint_target, centre, 23.0)
+			elif g.runner.grave_grinder.active(): g.grinder_view.icon(g.paint_target, centre, 23.0, g.ui_time)
+			elif g.runner.unleashed.active(): g.unleashed_view.icon(g, centre, 23.0)
+			elif g.runner.gravewing.active(): g.gravewing_view.portrait(g, centre)
+			elif g.runner.titan.active(): g.titan_view.portrait(g, centre)
+			elif g.runner.bone_spring.active(): g.bone_view.portrait(g, centre)
+			else: g.scenery.sprite(g, g.actor.zombie.portrait, centre + Vector2(0, sin(g.ui_time * 2.5) * 1.5), 47, Color.WHITE, sin(g.ui_time * 2.5) * 0.045)
 		elif i == 2: g.animated_soul(centre, 44, g.ui_time)
 		else: g.scenery.sprite(g, g.art.items[1], centre + Vector2(0, sin(g.ui_time * 2) * 1.4), 39 + g.coin_pulse * 3, Color.WHITE, sin(g.ui_time * 1.8) * 0.035)
 		var inset = 62 if i == 0 else 69
@@ -91,13 +100,34 @@ func hud(g) -> void :
 	g.home_menu.slab(g, pause_rect, Color("493053"), Color("bd915b"), 12, 4)
 	glyph(g, "pause", pause_rect.get_center(), 40, g.CREAM)
 	g.home_menu.register(g, pause_rect, "pause")
-	g.home_menu.label(g, ("TESTE  •  " + g.LAB_LABELS[g.LAB_KINDS.find(g.lab_kind)] if g.lab_active else MonsterCatalog.AREAS[g.runner.area()].name.to_upper() + "  •  TÚNEL " + str(g.runner.tunnel_number())), d.location, 19, MonsterCatalog.AREAS[g.runner.area()].color, false, 680)
+	var area: Dictionary = MonsterCatalog.AREAS[g.runner.area()]
+	var location := str(area.name).to_upper()
+	if g.lab_active:
+		location = "TESTE  •  " + g.LAB_LABELS[g.LAB_KINDS.find(g.lab_kind)]
+	elif g.runner.cemetery.active and g.runner.cemetery.sector >= 0:
+		location += "  •  " + g.runner.cemetery.location().to_upper()
+	elif g.runner.story_course.has("city_alley_after"):
+		location += "  •  " + g.scenery.CityStreets.location(g.runner)
+	elif g.runner.is_story_course():
+		location += "  •  CAPÍTULO " + str(int(g.story.attempt) + 1)
+	else:
+		location += "  •  TÚNEL " + str(g.runner.tunnel_number())
+	g.home_menu.label(g, location, d.location, 19, area.color, false, 680)
 	if g.lab_active and g.lab_kind == "sky" and not g.runner.sky.pending:
 		var retry = Rect2(pause_rect.end.x - 182.0, pause_rect.end.y + 12.0, 182.0, 41.0)
 		g.button(retry, "TENTAR DE NOVO", "lab_sky_restart", Color("513c67"), -2, 16)
 	var effect: Rect2 = d.effect
 	if g.runner.space.active:
 		g.runner.space.paint_hud(g)
+	elif g.runner.awakening.active(): g.awakening_view.hud(g, effect)
+	elif g.runner.scrap.active(): g.scrap_view.hud(g, effect)
+	elif g.runner.bone_spring.active(): g.bone_view.hud(g, effect)
+	elif g.runner.titan.active(): g.titan_view.hud(g, effect)
+	elif g.runner.gravewing.active(): g.gravewing_view.hud(g, effect)
+	elif g.runner.webbound.active(): g.webbound_view.hud(g, effect)
+	elif g.runner.underbite.active(): g.underbite_view.hud(g, effect)
+	elif g.runner.grave_grinder.active(): g.grinder_view.hud(g, effect)
+	elif g.runner.unleashed.active(): g.unleashed_view.hud(g, effect)
 	elif g.runner.blessings.active(): g.runner.blessings.paint_hud(g,effect)
 	elif g.runner.perk_left > 0:
 		g.home_menu.slab(g, effect, Color("33203f"), Color("a582bd"), 12, 3)
@@ -107,15 +137,34 @@ func hud(g) -> void :
 		if g.runner.perk_kind == 2:
 
 			power_note = "FORÇA %d  (%d × %d)" % [g.runner.active_count() * g.runner.member_force(), g.runner.active_count(), g.runner.member_force()]
+		if g.runner.bird.sinaleiro_slot() != null:
+			power_note = "%d s  •  %s" % [ceili(g.runner.perk_left), power_note]
 		g.home_menu.label(g, power_note, effect.position + Vector2(72, 53), 17, g.CREAM, false, effect.size.x - 84)
 
 	elif g.runner.boost_left > 0:
 		g.home_menu.slab(g, effect, Color("483142"), Color("d2a35c"), 12, 3)
 		g.scenery.sprite(g, g.actor.zombie.portrait, effect.position + Vector2(35, 41), 48)
 		g.home_menu.label(g, "FRENESI", effect.position + Vector2(72, 36), 24, g.GOLD, false, effect.size.x - 84)
-		g.home_menu.label(g, "IMPLACÁVEL" if g.runner.boost_protected() else "ACELERAÇÃO", effect.position + Vector2(73, 61), 18, g.CREAM, false)
+		var boost_note := "IMPLACÁVEL" if g.runner.boost_protected() else "ACELERAÇÃO"
+		if g.runner.bird.sinaleiro_slot() != null:
+			boost_note = "%d s  •  %s" % [ceili(g.runner.boost_left), boost_note]
+		g.home_menu.label(g, boost_note, effect.position + Vector2(73, 61), 18, g.CREAM, false)
+	var apito_bird = g.runner.bird.apito_slot()
+	if apito_bird!=null and apito_bird.apito.power_left>0:
+		var extra = 84.0 if (g.runner.blessings.active() or g.runner.awakening.active() or g.runner.scrap.active() or g.runner.bone_spring.active() or g.runner.titan.active() or g.runner.gravewing.active() or g.runner.webbound.active() or g.runner.underbite.active() or g.runner.grave_grinder.active() or g.runner.unleashed.active() or g.runner.perk_left>0 or g.runner.boost_left>0) else 0.0
+		var rect = Rect2(effect.position+Vector2(75,extra),Vector2(233,61))
+		g.home_menu.slab(g,rect,Color("513421"),Color("efad54"),12,3)
+		g.home_menu.label(g,"APITO  •  FORÇA ×2",rect.get_center()+Vector2(0,3),20,g.GOLD)
+		g.paint_target.draw_rect(Rect2(rect.position+Vector2(18,47),Vector2(197*apito_bird.apito.power_left/3.0,3)),Color("ffca67"))
 	if g.runner.inside_tunnel() and not g.runner.space.active:
-		g.home_menu.label(g, "TÚNEL " + str(g.runner.tunnel_number()), Vector2(g.full_rect().get_center().x, d.location.y + 43), 24, g.GOLD)
+		var number: int = g.runner.tunnel_number()
+		var description := "TÚNEL %d" % number
+		if g.runner.cemetery.active and not g.runner.cemetery.mixed_route:
+			if g.runner.cemetery_mission.act == HordeRun.CemeteryMission.Act.TUNNEL:
+				description = "TÚNEL %d DE %d" % [number, HordeRun.CemeteryMission.CITY_TUNNEL]
+			else:
+				description = "TÚNEL %d DE %d" % [g.runner.cemetery.tunnel_slot(number), g.runner.cemetery.SECTORS.size()]
+		g.home_menu.label(g, description, Vector2(g.full_rect().get_center().x, d.location.y + 43), 24, g.GOLD)
 	for car in g.runner.entities:
 		if g.runner.tutorial_hints() and car.kind == "car" and car.rushing and car.warned and not car.taken and car.x > HordeRun.ANCHOR:
 			var warn = Rect2(g.full_rect().end.x - 370, d.location.y + 26, 292, 52)
@@ -123,7 +172,7 @@ func hud(g) -> void :
 			g.home_menu.label(g, "CARRO!  PULE!", warn.get_center() + Vector2(0, 10), 26, g.GOLD)
 			break
 
-	if g.runner.tutorial_hints() and g.runner.elapsed < 7 and not g.runner.space.active:
+	if g.runner.tutorial_hints() and g.runner.elapsed < 7 and not g.runner.space.active and g.toast_left <= 0:
 		g.home_menu.slab(g, Rect2(405, g.full_rect().position.y + 107, 711, 74), Color("241a32"), g.GOLD, 12, 2)
 		g.wrapped("TOQUE PARA PULAR. SEGURE PARA IR MAIS LONGE. TOQUE DE NOVO AO POUSAR.", Vector2(425, g.full_rect().position.y + 135), 670, 19, g.CREAM, 2)
 	elif g.runner.speech_left > 0 and not g.runner.speech_text.is_empty() and g.toast_left <= 0: dialogue(g)
@@ -226,6 +275,10 @@ func ground(g, offset: float, terrain_run: HordeRun = null) -> void:
 	var edge: float = g.scenery.road_end(run)
 	var resume: float = g.scenery.road_resume(run)
 	var has_opening = not is_inf(edge)
+	var cut_pits: bool = terrain_run == null and g.paint_target == g.pit_view.road
+	var vale_span: Vector2 = Vector2.ZERO
+	if not run.sewer.active and not has_opening:
+		vale_span = g.art.vale.visible_ground(run, left, right)
 	for segment in run.terrain.segments:
 		var start = maxf(left, float(segment.start)-offset)
 		var end = minf(right, float(segment.end)-offset)
@@ -233,6 +286,8 @@ func ground(g, offset: float, terrain_run: HordeRun = null) -> void:
 		var spans: Array = [Vector2(start, end)]
 		if has_opening:
 			spans = [Vector2(start,minf(end,edge)),Vector2(maxf(start,resume),end)]
+		if cut_pits:
+			spans = g.pit_view.cut_ground(spans)
 		for span in spans:
 			var x1 = float(span.x)
 			var x2 = float(span.y)
@@ -251,7 +306,7 @@ func ground(g, offset: float, terrain_run: HordeRun = null) -> void:
 				bank = HordeTerrainArt.sewer_bank_outline(x1,edge,floor_y,body_bottom)
 			elif far_lip or exit_lip:
 				bank = HordeTerrainArt.sewer_bank_outline(x2,resume if far_lip else bank_start,floor_y,body_bottom,true)
-			ground_span(g,offset,x1,x2,floor_y,body_bottom,bank)
+			ground_span(g, run, offset, x1, x2, floor_y, body_bottom, bank, vale_span)
 			if near_lip: HordeTerrainArt.sewer_lip(g,edge,floor_y)
 			if far_lip: HordeTerrainArt.pit_edge(g,resume,floor_y,true)
 		if float(segment.height)>0:
@@ -261,7 +316,24 @@ func ground(g, offset: float, terrain_run: HordeRun = null) -> void:
 				if has_opening and elevation_edge>edge and elevation_edge<resume: continue
 				HordeTerrainArt.elevation(g,elevation_edge,floor_y,float(segment.height),i==1)
 
-func ground_span(g, offset: float, start: float, end: float, floor_y: float, bottom: float, bank: PackedVector2Array) -> void:
+func ground_span(g, run: HordeRun, offset: float, start: float, end: float, floor_y: float, bottom: float, bank: PackedVector2Array, vale_span: Vector2) -> void:
+	if vale_span != Vector2.ZERO and bank.is_empty() and run.is_story_course() and run.area() == MonsterCatalog.VALE_ANOMALIAS:
+		g.art.vale.paint_ground(g.paint_target, run,
+			Rect2(start, floor_y, end - start, bottom - floor_y), vale_span, offset, false)
+		return
+	var left := maxf(start, vale_span.x)
+	var right := minf(end, vale_span.y)
+	if vale_span == Vector2.ZERO or right <= left or not bank.is_empty():
+		stone_span(g, offset, start, end, floor_y, bottom, bank)
+		return
+	var fade: float = g.art.vale.TUNNEL_BLEND
+	var left_band := minf(end, vale_span.x + fade)
+	var right_band := maxf(start, vale_span.y - fade)
+	if start < left_band: stone_span(g, offset, start, left_band, floor_y, bottom, bank)
+	if right_band < end: stone_span(g, offset, right_band, end, floor_y, bottom, bank)
+	g.art.vale.paint_ground(g.paint_target, run, Rect2(left, floor_y, right - left, bottom - floor_y), vale_span, offset)
+
+func stone_span(g, offset: float, start: float, end: float, floor_y: float, bottom: float, bank: PackedVector2Array) -> void:
 	var height = 192.0
 	var width = ground_texture.get_width()*height/ground_texture.get_height()
 	var body_rect = Rect2(start,floor_y,end-start,maxf(0.0,bottom-floor_y))

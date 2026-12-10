@@ -1,0 +1,19 @@
+{
+  "name": "Lastro — voo",
+  "texture": "Lastro_Voo.webp.bin",
+  "frame_width": 288,
+  "frame_height": 288,
+  "columns": 9,
+  "rows": 10,
+  "frame_count": 90,
+  "order": "esquerda para direita, de cima para baixo",
+  "fps": 30,
+  "duration_seconds": 3.0,
+  "loop": true,
+  "pivot_px": [
+    154.0,
+    74.0
+  ],
+  "world_scale_preview": 0.388,
+  "notes": "Quadros RGBA completos com as asas, o corpo, a boia, a corrente e a âncora."
+}

@@ -296,13 +296,14 @@ func advance(s,r,dt: float) -> void:
 		if index<0: continue
 		match e.kind:
 			"coin":
-				e.taken = true;r.coins += 2;s.collected += 2;s.charge = minf(100,s.charge+1.5)
+				var amount: int = 2*r.bird.coin_multiplier()
+				e.taken = true;r.gain_pickup_coins(amount);s.collected += amount;s.charge = minf(100,s.charge+1.5)
 				var id = int(e.get("coin_row",-1));var row = r.coin_rows.get(id,{})
 				var completed = not row.is_empty() and int(row.total)>=3 and int(row.collected)+1>=int(row.total)
 				r.collect_coin_row(e)
 				if completed and not s.perfect_rows.has(id): s.perfect_rows[id] = true;s.charge = minf(100,s.charge+10)
 
-				r.events.append({"type":"coin","amount":2,"x":e.x,"y":e.y,"physical_pickup":true})
+				r.events.append({"type":"coin","amount":amount,"x":e.x,"y":e.y,"physical_pickup":true})
 			"astronaut","pod":
 				if e.age<float(e.get("grace",0)): continue
 				e.state = "capture";e.age = 0;r.members[index].attack_left = .72;r.members[index].attack_duration = .72
@@ -314,7 +315,10 @@ func advance(s,r,dt: float) -> void:
 			"boarding":
 				e.taken = true;pilot_kind = str(e.get("ship","tour_bus"));pilot_left = 5.0;pilot_hp = 3;shot_clock = .45
 				r.hit_grace = maxf(r.hit_grace,.65);s.visual.notify("NAVE • MESMO CONTROLE • 3 DE CASCO",3,2.0)
-			"alien_power","orbital_power": e.taken = true;give_power(s,r,7 if e.kind=="alien_power" else 8)
+			"alien_power","orbital_power":
+				e.taken = true
+				r.events.append({"type": "reliquary_open", "reward": e.kind, "space": true, "x": e.x, "y": e.y})
+				give_power(s, r, 7 if e.kind == "alien_power" else 8)
 			"eye": e.taken = true;r.eyes_collected += 1;r.events.append({"type":"eye","x":e.x,"y":e.y})
 			"monolith":
 				e.taken = true;r.coins += 40;s.charge = 100
@@ -343,7 +347,7 @@ func paint_object(g,s,e: Dictionary,alpha: float) -> bool:
 		var flash = float(e.get("flash",0))>0
 		s.atmosphere.exhaust(g,s,e,float(spec.size))
 		# Same hull registration at every HP; damage never replaces the whole geometry.
-		art.sprite(c,"fleet",int(spec.frame),p,float(spec.size),sin(float(e.age)*1.4+float(e.seed))*.045,Color(1,.78,.7,alpha) if flash else tint)
+		art.sprite(c,"fleet",int(spec.frame),p,float(spec.size),sin(float(e.age)*1.4+float(e.seed))*.045,Color(1,.78,.7,alpha) if flash else tint, false, true)
 		s.life.ship_details(g,s,e,float(spec.size),alpha)
 		if bool(e.get("counter",false)):
 			var open = bool(e.get("core_open",false))
@@ -384,7 +388,7 @@ func paint_object(g,s,e: Dictionary,alpha: float) -> bool:
 		g.home_menu.label(g,"SUBIR",p+Vector2(0,-119),17,g.MINT,true,130)
 		return true
 	if e.kind=="boarding":
-		art.sprite(c,"fleet",0,p,135,0,tint)
+		art.sprite(c, "fleet", 0, p, 135, 0, tint, false, true)
 		c.draw_arc(p,62,0,TAU,32,Color(.4,.9,1,.65*alpha),2,true)
 		g.home_menu.label(g,"PILOTAR",p+Vector2(0,-58),13,g.MINT,true,130)
 		return true
@@ -392,7 +396,7 @@ func paint_object(g,s,e: Dictionary,alpha: float) -> bool:
 		var spec: Dictionary = SHIPS[e.ship];var t = clampf(float(e.age)/.58,0,1)
 		var colour = Color(1,.64,.34,(1-t)*alpha)
 		if t<.35: c.draw_circle(p,22+t*65,Color(1,.8,.45,(1-t/.35)*.34*alpha))
-		art.sprite(c,"fleet",int(spec.frame)+1,p+Vector2(-t*25,t*t*90),float(spec.size)*(1-t*.25),t*.55,Color(.7,.65,.7,(1-t)*(1-t)*alpha))
+		art.sprite(c,"fleet",int(spec.frame)+1,p+Vector2(-t*25,t*t*90),float(spec.size)*(1-t*.25),t*.55,Color(.7,.65,.7,(1-t)*(1-t)*alpha), false, true)
 		for j in range(7):
 			var direction = Vector2.from_angle(j*TAU/7+float(e.seed))
 			var at = p+direction*(12+t*90)
@@ -401,7 +405,7 @@ func paint_object(g,s,e: Dictionary,alpha: float) -> bool:
 	if e.kind=="beam":
 		var warning = float(e.age)<LASER_WARNING;var span = laser_segment(e)
 		var emitter = Vector2(e.x,e.y)
-		art.sprite(c,"fleet",10,emitter,85,PI,tint)
+		art.sprite(c, "fleet", 10, emitter, 85, PI, tint, false, true)
 		c.draw_circle(emitter+Vector2(-22,0),10,Color(1,.3,.2,(.35+sin(e.age*14)*.12)*alpha))
 		if warning:
 			for i in range(ceili((span.y-span.x)/25)):
@@ -423,8 +427,11 @@ func paint_object(g,s,e: Dictionary,alpha: float) -> bool:
 		art.sprite(c,"fleet",10+posmod(int(float(e.age)*3),2),p,83,sin(float(e.age)*2)*.05,tint)
 		g.home_menu.label(g,"+",p+Vector2(0,-43),25,g.MINT,true)
 		return true
-	if e.kind in ["alien_power","orbital_power","fuel","core"]:
-		var frame = {"alien_power":12,"orbital_power":13,"fuel":14,"core":15}[e.kind]
+	if e.kind in ["alien_power", "orbital_power"]:
+		g.reliquary_view.pickup(g, p, float(s.age) + float(e.y) * 0.011, false, alpha)
+		return true
+	if e.kind in ["fuel","core"]:
+		var frame = 14 if e.kind == "fuel" else 15
 		c.draw_circle(p,36,Color(.45,.9,1,.065*alpha))
 		art.sprite(c,"fleet",frame,p,60,sin(float(e.age)*2)*.045,tint)
 		return true

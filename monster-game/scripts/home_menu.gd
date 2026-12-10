@@ -7,6 +7,7 @@ const INK = Color("20132f")
 const IVORY = Color("fff0cc")
 const GOLD = Color("ffc464")
 const MINT = Color("8fe7c9")
+const PropArt = preload("res://scripts/progression_art.gd")
 var logo_font: Font = preload("res://assets/fonts/LuckiestGuy-Regular.ttf")
 var label_font: Font = preload("res://assets/fonts/LilitaOne-Regular.ttf")
 var menu_zombie = HordeMenuZombie.new()
@@ -120,7 +121,7 @@ func corners(g, rect: Rect2, color: Color = Color("d5a65d")) -> void :
 		var line = PackedVector2Array([point + direction * Vector2(0, 16), point + direction * Vector2(0, 8), point + direction * Vector2(8, 0), point + direction * Vector2(21, 0)])
 		g.paint_target.draw_polyline(line, INK, 6, true)
 		g.paint_target.draw_polyline(line, color, 3, true)
-		g.draw_circle(point + direction * Vector2(6, 6), 1.6, Color("ffe0a2"))
+		g.paint_target.draw_circle(point + direction * Vector2(6, 6), 1.6, Color("ffe0a2"))
 
 func logo(g, rect: Rect2) -> void :
 	g.paint_target.draw_texture_rect(logo_texture, rect, false)
@@ -243,14 +244,24 @@ func paint_cauldron(g, p: Vector2, h: float) -> void :
 
 func play(g, d: Dictionary) -> void :
 	var rect: Rect2 = d.play
-	var face = rect
+	var play_rect := Rect2(rect.position, Vector2((rect.size.x - 12.0) * 0.48, rect.size.y))
+	var story_rect := Rect2(play_rect.end.x + 12.0, rect.position.y, rect.end.x - play_rect.end.x - 12.0, rect.size.y)
+	var face := play_rect
 	if g.pressed_button == "play": face.position.y += 3
 	g.paint_target.draw_style_box(play_style, face)
-	var triangle = face.position + Vector2(62, face.size.y * 0.5)
+	var triangle = face.position + Vector2(38, face.size.y * 0.5)
 	g.paint_target.draw_colored_polygon(PackedVector2Array([triangle + Vector2(-12, -19), triangle + Vector2(17, 0), triangle + Vector2(-12, 19)]), INK)
 	g.paint_target.draw_colored_polygon(PackedVector2Array([triangle + Vector2(-9, -15), triangle + Vector2(12, 0), triangle + Vector2(-9, 15)]), IVORY)
-	label(g, "JOGAR", face.get_center() + Vector2(20, 26), 74, IVORY, true, face.size.x - 112, true, 4)
-	register(g, rect, "play")
+	label(g, "FREE PLAY", face.get_center() + Vector2(19, 13), 37, IVORY, true, face.size.x - 78, false, 4)
+	register(g, play_rect, "play")
+	face = story_rect
+	if g.pressed_button == "story_map_open": face.position.y += 3
+	g.paint_target.draw_style_box(panel_style, face)
+	var book_center := Vector2(face.position.x + 47.0, face.get_center().y)
+	PropArt.light(g.paint_target, book_center, Vector2(104, 74), Color(0.68, 0.37, 0.91, 0.25 + 0.10 * sin(g.ui_time * 2.7)))
+	PropArt.draw(g.paint_target, "livro", book_center, 47.0 + sin(g.ui_time * 2.7) * 1.2, Color.WHITE, sin(g.ui_time * 1.8) * 0.034)
+	label(g, "MODO HISTÓRIA", face.get_center() + Vector2(36, 10), 31, IVORY, true, face.size.x - 115, false, 3)
+	register(g, story_rect, "story_map_open")
 
 func nav_icon(g, index: int, point: Vector2) -> void :
 	match index:

@@ -34,6 +34,9 @@ static func request(run) -> void :
 	if lead < 0: return
 	if run.perk_kind == 3 and run.perk_left > 0:
 		run.events.append({"type": "wing", "x": run.members[lead].x, "y": run.members[lead].y - 50});return
+	if run.gravewing.press_rebound(run, run.members[lead]): return
+	if run.bone_spring.press_in_air(run, run.members[lead]): return
+	if run.webbound.press_swing(run, run.members[lead]): return
 	var index = available(run)
 	var double = false
 	if index < 0:

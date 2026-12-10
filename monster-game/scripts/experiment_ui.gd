@@ -7,7 +7,7 @@ static func layout(body: Rect2) -> Dictionary:
 	for i in range(3): cards.append(Rect2(x,body.position.y+i*(h+gap),w,h))
 	return {"chamber":chamber,"cards":cards,"adrenaline":Rect2(x,body.end.y-55,w,55)}
 func paint(g) -> void:
-	var r: Rect2=g.hub.frame(g,"EXPERIMENTO DE RESSURREIÇÃO","Complete missões. Encha o frasco. Ressuscite sua próxima mistura.")
+	var r: Rect2=g.hub.frame(g,"EXPERIMENTO DE RESSURREIÇÃO","Ganhe essência no Free Play e nas missões para encher a ampola.")
 	var d=layout(r);var chamber: Rect2=d.chamber;var p: HordeExperimentPresentation=g.hub.presentation
 	var variant=HordeExperimentArt.variant(p.shown_level)
 	g.paint_target.draw_style_box(g.hub.profile_ui.featured,chamber)
@@ -16,14 +16,15 @@ func paint(g) -> void:
 	g.pages.lines(g,variant.name,Rect2(chamber.position+Vector2(20,44),Vector2(chamber.size.x-40,39)),18,g.MINT,true,2)
 	var vessel=Rect2(chamber.position+Vector2(25,77),Vector2(chamber.size.x-50,chamber.size.y-180))
 	g.hub.experiment(g,vessel)
-	g.hub.label(g,"FRASCO CHEIO!" if p.stage() in ["react","award"] else str(floori(p.shown_xp))+" / "+str(HordeProgress.level_target(p.shown_level))+" ESSÊNCIA",Vector2(chamber.get_center().x,chamber.end.y-85),22,g.CREAM,true,chamber.size.x-35)
+	g.hub.label(g,"AMPOLA CHEIA!" if p.stage() in ["react","award"] else str(floori(p.shown_xp))+" / "+str(HordeProgress.level_target(p.shown_level))+" ESSÊNCIA",Vector2(chamber.get_center().x,chamber.end.y-85),22,g.CREAM,true,chamber.size.x-35)
 	g.progress_bar(Rect2(chamber.position.x+24,chamber.end.y-72,chamber.size.x-48,10),p.amount(),variant.color)
 	var reward=Rect2(chamber.position.x+17,chamber.end.y-53,chamber.size.x-34,39)
 	g.home_menu.slab(g,reward,Color("24172d"),Color("b78b4b"),8,2)
-	HordeExperimentArt.draw(g.paint_target,"mission_coins",Rect2(reward.position+Vector2(6,3),Vector2(37,33)))
-	var next=100+mini(50,p.shown_level+1)*10
+	var diamonds := HordeMeta.level_eyes(p.shown_level + 1)
+	g.hub.result_ui.prize_icon(g, reward.position + Vector2(26, 20), 29.0, diamonds > 0)
+	var next: String = g.hub.result_ui.amount_text(diamonds if diamonds > 0 else HordeProgress.level_coins(p.shown_level + 1), diamonds > 0)
 	g.hub.label(g,"PRÓXIMO NÍVEL",reward.position+Vector2(49,15),12,g.MINT,false,reward.size.x-53)
-	g.hub.label(g,str(next)+" MOEDAS" if p.shown_level<500 else "NÍVEL MÁXIMO",reward.position+Vector2(49,32),18,g.GOLD,false,reward.size.x-53)
+	g.hub.label(g,next if p.shown_level<500 else "NÍVEL MÁXIMO",reward.position+Vector2(49,32),18,g.GOLD,false,reward.size.x-53)
 	var missions=HordeMissionCatalog.active(g.data)
 	for i in range(3): card(g,missions[i],d.cards[i],i)
 	adrenaline(g,d.adrenaline)

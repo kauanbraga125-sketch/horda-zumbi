@@ -1,0 +1,455 @@
+{
+  "name": "Dimitri",
+  "fps": 30,
+  "frame_size": [
+    352,
+    352
+  ],
+  "world_scale": 0.46,
+  "release_order": [
+    "Violeta",
+    "Coral",
+    "Verde",
+    "Dourado"
+  ],
+  "activation": {
+    "release_frame": 10,
+    "frames": 24,
+    "tap_focus_frame": 6
+  },
+  "clips": {
+    "Voo_4": {
+      "texture": "Dimitri_Voo_4.webp.bin",
+      "columns": 6,
+      "rows": 7,
+      "frames": 40,
+      "pivot_px": [
+        149,
+        234
+      ],
+      "frame_size": [
+        269,
+        287
+      ],
+      "world_scale": 0.46,
+      "loop": true
+    },
+    "Toque_4": {
+      "texture": "Dimitri_Toque_4.webp.bin",
+      "columns": 6,
+      "rows": 4,
+      "frames": 19,
+      "pivot_px": [
+        142,
+        238
+      ],
+      "frame_size": [
+        257,
+        301
+      ],
+      "world_scale": 0.46,
+      "loop": false
+    },
+    "Ativa_4": {
+      "texture": "Dimitri_Ativa_4.webp.bin",
+      "columns": 6,
+      "rows": 4,
+      "frames": 24,
+      "pivot_px": [
+        149,
+        237
+      ],
+      "frame_size": [
+        278,
+        301
+      ],
+      "world_scale": 0.46,
+      "loop": false
+    },
+    "Voo_3": {
+      "texture": "Dimitri_Voo_3.webp.bin",
+      "columns": 6,
+      "rows": 7,
+      "frames": 40,
+      "pivot_px": [
+        149,
+        234
+      ],
+      "frame_size": [
+        269,
+        287
+      ],
+      "world_scale": 0.46,
+      "loop": true
+    },
+    "Toque_3": {
+      "texture": "Dimitri_Toque_3.webp.bin",
+      "columns": 6,
+      "rows": 4,
+      "frames": 19,
+      "pivot_px": [
+        142,
+        238
+      ],
+      "frame_size": [
+        257,
+        301
+      ],
+      "world_scale": 0.46,
+      "loop": false
+    },
+    "Ativa_3": {
+      "texture": "Dimitri_Ativa_3.webp.bin",
+      "columns": 6,
+      "rows": 4,
+      "frames": 24,
+      "pivot_px": [
+        138,
+        237
+      ],
+      "frame_size": [
+        266,
+        301
+      ],
+      "world_scale": 0.46,
+      "loop": false
+    },
+    "Voo_2": {
+      "texture": "Dimitri_Voo_2.webp.bin",
+      "columns": 6,
+      "rows": 7,
+      "frames": 40,
+      "pivot_px": [
+        97,
+        234
+      ],
+      "frame_size": [
+        217,
+        287
+      ],
+      "world_scale": 0.46,
+      "loop": true
+    },
+    "Toque_2": {
+      "texture": "Dimitri_Toque_2.webp.bin",
+      "columns": 6,
+      "rows": 4,
+      "frames": 19,
+      "pivot_px": [
+        90,
+        238
+      ],
+      "frame_size": [
+        205,
+        301
+      ],
+      "world_scale": 0.46,
+      "loop": false
+    },
+    "Ativa_2": {
+      "texture": "Dimitri_Ativa_2.webp.bin",
+      "columns": 6,
+      "rows": 4,
+      "frames": 24,
+      "pivot_px": [
+        118,
+        237
+      ],
+      "frame_size": [
+        248,
+        301
+      ],
+      "world_scale": 0.46,
+      "loop": false
+    },
+    "Voo_1": {
+      "texture": "Dimitri_Voo_1.webp.bin",
+      "columns": 6,
+      "rows": 7,
+      "frames": 40,
+      "pivot_px": [
+        97,
+        234
+      ],
+      "frame_size": [
+        171,
+        287
+      ],
+      "world_scale": 0.46,
+      "loop": true
+    },
+    "Toque_1": {
+      "texture": "Dimitri_Toque_1.webp.bin",
+      "columns": 6,
+      "rows": 4,
+      "frames": 19,
+      "pivot_px": [
+        90,
+        238
+      ],
+      "frame_size": [
+        156,
+        301
+      ],
+      "world_scale": 0.46,
+      "loop": false
+    },
+    "Ativa_1": {
+      "texture": "Dimitri_Ativa_1.webp.bin",
+      "columns": 6,
+      "rows": 4,
+      "frames": 24,
+      "pivot_px": [
+        118,
+        237
+      ],
+      "frame_size": [
+        249,
+        301
+      ],
+      "world_scale": 0.46,
+      "loop": false
+    },
+    "Descida": {
+      "texture": "Dimitri_Descida.webp.bin",
+      "columns": 6,
+      "rows": 4,
+      "frames": 24,
+      "pivot_px": [
+        109,
+        107
+      ],
+      "frame_size": [
+        200,
+        171
+      ],
+      "world_scale": 0.46,
+      "loop": false
+    },
+    "Pouso": {
+      "texture": "Dimitri_Pouso.webp.bin",
+      "columns": 6,
+      "rows": 4,
+      "frames": 19,
+      "pivot_px": [
+        86,
+        135
+      ],
+      "frame_size": [
+        160,
+        139
+      ],
+      "world_scale": 0.46,
+      "loop": false
+    },
+    "Sentado": {
+      "texture": "Dimitri_Sentado.webp.bin",
+      "columns": 6,
+      "rows": 6,
+      "frames": 36,
+      "pivot_px": [
+        63,
+        135
+      ],
+      "frame_size": [
+        118,
+        139
+      ],
+      "world_scale": 0.46,
+      "loop": true
+    }
+  },
+  "projectiles": {
+    "Lanca_Coral": {
+      "texture": "Dimitri_Lanca_Coral.webp.bin",
+      "columns": 6,
+      "rows": 6,
+      "frames": 31,
+      "pivot_px": [
+        73,
+        90
+      ],
+      "frame_size": [
+        145,
+        194
+      ],
+      "world_scale": 0.65,
+      "loop": false
+    },
+    "Lanca_Dourado": {
+      "texture": "Dimitri_Lanca_Dourado.webp.bin",
+      "columns": 6,
+      "rows": 6,
+      "frames": 31,
+      "pivot_px": [
+        77,
+        95
+      ],
+      "frame_size": [
+        153,
+        204
+      ],
+      "world_scale": 0.65,
+      "loop": false
+    },
+    "Lanca_Violeta": {
+      "texture": "Dimitri_Lanca_Violeta.webp.bin",
+      "columns": 6,
+      "rows": 6,
+      "frames": 31,
+      "pivot_px": [
+        74,
+        90
+      ],
+      "frame_size": [
+        147,
+        194
+      ],
+      "world_scale": 0.65,
+      "loop": false
+    },
+    "Lanca_Verde": {
+      "texture": "Dimitri_Lanca_Verde.webp.bin",
+      "columns": 6,
+      "rows": 6,
+      "frames": 31,
+      "pivot_px": [
+        76,
+        93
+      ],
+      "frame_size": [
+        151,
+        200
+      ],
+      "world_scale": 0.65,
+      "loop": false
+    }
+  },
+  "fx": {
+    "Estouro_Coral": {
+      "texture": "Dimitri_Estouro_Coral.webp.bin",
+      "columns": 6,
+      "rows": 4,
+      "frames": 22,
+      "pivot_px": [
+        157,
+        116
+      ],
+      "frame_size": [
+        314,
+        289
+      ],
+      "world_scale": 0.64,
+      "loop": false
+    },
+    "Estouro_Dourado": {
+      "texture": "Dimitri_Estouro_Dourado.webp.bin",
+      "columns": 6,
+      "rows": 4,
+      "frames": 22,
+      "pivot_px": [
+        157,
+        116
+      ],
+      "frame_size": [
+        314,
+        289
+      ],
+      "world_scale": 0.64,
+      "loop": false
+    },
+    "Estouro_Violeta": {
+      "texture": "Dimitri_Estouro_Violeta.webp.bin",
+      "columns": 6,
+      "rows": 4,
+      "frames": 22,
+      "pivot_px": [
+        157,
+        116
+      ],
+      "frame_size": [
+        314,
+        289
+      ],
+      "world_scale": 0.64,
+      "loop": false
+    },
+    "Estouro_Verde": {
+      "texture": "Dimitri_Estouro_Verde.webp.bin",
+      "columns": 6,
+      "rows": 4,
+      "frames": 22,
+      "pivot_px": [
+        157,
+        116
+      ],
+      "frame_size": [
+        314,
+        289
+      ],
+      "world_scale": 0.64,
+      "loop": false
+    },
+    "Completo": {
+      "texture": "Dimitri_Completo.webp.bin",
+      "columns": 6,
+      "rows": 8,
+      "frames": 46,
+      "pivot_px": [
+        131,
+        106
+      ],
+      "frame_size": [
+        259,
+        170
+      ],
+      "world_scale": 0.73,
+      "loop": false
+    }
+  },
+  "balloons": {
+    "texture": "Dimitri_Baloes.webp.bin",
+    "cell": 128,
+    "colors": [
+      "Coral",
+      "Dourado",
+      "Violeta",
+      "Verde"
+    ],
+    "launch_offsets_px": [
+      [
+        89,
+        -102
+      ],
+      [
+        89,
+        -102
+      ],
+      [
+        89,
+        -102
+      ],
+      [
+        89,
+        -102
+      ]
+    ],
+    "travel_seconds": 1.0333333333333334,
+    "growth_ratio": 2.74,
+    "held_height_px": [
+      84,
+      89,
+      84,
+      87
+    ]
+  },
+  "nameplate": {
+    "texture": "Dimitri_Plaquinha.webp.bin",
+    "text": "Dimitri",
+    "placement": "coleira"
+  },
+  "completion": {
+    "clip": "Completo",
+    "trigger": "fourth_pop"
+  }
+}

@@ -1,6 +1,8 @@
 class_name HordeSkeletonApprovedSprite
 extends RefCounted
 
+const ForegroundOutline = preload("res://scripts/foreground_outline.gd")
+
 
 
 
@@ -107,5 +109,5 @@ func paint(canvas: Node2D, foot: Vector2, height: float, phase: float, state: St
 	var bottom: float = foot_anchor_for(clip, index, clip == "jump" and state == "run" and landing > 0.0)
 	var origin: Vector2 = Vector2( - float(spec["center_x"]), - bottom) * scale
 	canvas.draw_set_transform(foot, 0.0, Vector2(-1.0 if reverse else 1.0, 1.0))
-	canvas.draw_texture_rect_region(atlases[clip], Rect2(origin, size), frame_source, tint)
+	ForegroundOutline.region(canvas, atlases[clip], Rect2(origin, size), frame_source, tint)
 	canvas.draw_set_transform_matrix(Transform2D.IDENTITY)

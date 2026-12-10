@@ -23,6 +23,14 @@ static func pit_edge(g, edge: float, floor_y: float, right_bank: bool) -> void :
 	source.position += Vector2(94 if right_bank else 290, 118);source.size = Vector2(150, 314)
 	g.paint_target.draw_texture_rect_region(g.art.terrain_parts, Rect2(edge - (12 if right_bank else 44), floor_y - 1, 55, 115), source)
 
+static func paint_pit(g, gap: Rect2) -> void:
+	if not gap.has_area(): return
+	var soil: Texture2D = g.pit_view.soil
+	if soil == null:
+		g.paint_target.draw_rect(gap, Color("252334"))
+	else:
+		g.paint_target.draw_texture_rect(soil, gap, false, Color("505063"))
+
 static func sewer_bank_outline(inside: float, edge: float, top: float, bottom: float, right_bank: bool = false) -> PackedVector2Array:
 	var direction = 1.0 if right_bank else -1.0
 	var outer = edge + direction*maxf((inside-edge)*direction,SEWER_BANK_INSET)

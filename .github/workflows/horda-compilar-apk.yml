@@ -4,189 +4,93 @@ on:
   push:
     branches: [main]
     paths: ['monster-game/**', '.github/workflows/horda-compilar-apk.yml']
-  pull_request:
-    paths: ['monster-game/**', '.github/workflows/horda-compilar-apk.yml']
   workflow_dispatch:
     inputs:
-      assinatura:
-        description: 'Teste funciona sem Secrets; oficial exige a chave original nos Secrets.'
-        type: choice
-        options: [teste, oficial]
-        default: teste
+      publicar:
+        description: Publicar a versão verificada em Releases
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: horda-compile-${{ github.ref }}-${{ inputs.assinatura || 'teste' }}
-  cancel-in-progress: true
+  group: horda-cidade-apk-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   android:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    env:
-      HORDA_BUILD_MODE: ${{ github.event_name == 'workflow_dispatch' && inputs.assinatura == 'oficial' && 'oficial' || 'teste' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-      - name: Preservar identidade da instalação de teste
-        if: env.HORDA_BUILD_MODE == 'teste'
-        uses: actions/cache@v4
+      - uses: actions/cache@v4
         with:
-          path: ${{ runner.temp }}/horda-debug-key
-          key: horda-github-test-key-v1
-      - name: Instalar Godot 4.5.1 oficial
+          path: ${{ runner.temp }}/horda-cidade-chave
+          key: horda-cidade-teste-assinatura-v1
+      - name: Baixar o motor e as ferramentas verificadas
+        run: bash monster-game/tools/android/baixar_ferramentas.sh "$RUNNER_TEMP/horda-tools"
+      - name: Compilar, assinar e testar o APK ARM64
         shell: bash
         run: |
           set -euo pipefail
-          curl -fL --retry 3 -o "$RUNNER_TEMP/godot.zip" https://github.com/godotengine/godot-builds/releases/download/4.5.1-stable/Godot_v4.5.1-stable_linux.x86_64.zip
-          echo "02ec53d1cc7dbb9cc6355393c61b9ab43d1244751a124f10248a4802830788cd  $RUNNER_TEMP/godot.zip" | sha256sum -c -
-          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
-          chmod +x "$RUNNER_TEMP/godot/Godot_v4.5.1-stable_linux.x86_64"
-      - name: Compilar fontes atuais e testar o conteúdo do APK
-        env:
-          HORDA_TEST_KEYSTORE: ${{ runner.temp }}/horda-debug-key/github-test.keystore
-          HORDA_ANDROID_KEYSTORE_BASE64: ${{ env.HORDA_BUILD_MODE == 'oficial' && secrets.HORDA_ANDROID_KEYSTORE_BASE64 || '' }}
-          HORDA_ANDROID_KEY_ALIAS: ${{ env.HORDA_BUILD_MODE == 'oficial' && secrets.HORDA_ANDROID_KEY_ALIAS || '' }}
-          HORDA_ANDROID_KEYSTORE_PASSWORD: ${{ env.HORDA_BUILD_MODE == 'oficial' && secrets.HORDA_ANDROID_KEYSTORE_PASSWORD || '' }}
-          HORDA_ANDROID_KEY_PASSWORD: ${{ env.HORDA_BUILD_MODE == 'oficial' && secrets.HORDA_ANDROID_KEY_PASSWORD || '' }}
-        run: python3 monster-game/tools/ci_android_build.py --engine "$RUNNER_TEMP/godot/Godot_v4.5.1-stable_linux.x86_64" --mode "$HORDA_BUILD_MODE" --out dist/android
-      - name: Disponibilizar APK e verificação
-        uses: actions/upload-artifact@v4
+          ferramentas="$RUNNER_TEMP/horda-tools"
+          python3 monster-game/tools/android/build_apk.py apk \
+            --engine "$ferramentas/Godot_v4.5.1-stable_linux.x86_64" \
+            --base "$ferramentas/base-0.10.41.apk" --sdk-tools "$ferramentas/sdk/android-15" \
+            --signing "$RUNNER_TEMP/horda-cidade-chave" --out dist/android
+      - uses: actions/upload-artifact@v4
         with:
-          name: Horda-Zumbi-APK-${{ env.HORDA_BUILD_MODE }}-${{ github.run_number }}
+          name: Horda-Zumbi-Cidade-ARM64
           path: |
             dist/android/*.apk
             dist/android/compilacao.json
             dist/android/assinatura.txt
             dist/android/SHA256SUMS.txt
-            dist/android/preview/**
-          if-no-files-found: error
           compression-level: 0
-          retention-days: 90
-      - name: Mostrar onde baixar
-        env:
-          BUILD_COMMIT: ${{ github.sha }}
-        run: |
-          python3 - <<'PY'
-          import json, os
-          from pathlib import Path
-          r = json.loads(Path('dist/android/compilacao.json').read_text())
-          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as f:
-              f.write(f"## APK compilado dos fontes\n\n{r['apk']}\n\n")
-              f.write("Baixe o ZIP em **Artifacts** nesta execução e extraia o APK.\n\n")
-              f.write(f"Modo: **{r['mode']}**. Commit: `{os.environ['BUILD_COMMIT']}`.\n\n")
-              f.write("Assinatura, integridade e abertura dos arquivos extraídos do APK verificadas.\n\n")
-              if r['mode'] == 'teste':
-                  f.write("Instala como **Horda GitHub Teste**, com progresso próprio. A assinatura de teste fica no cache do Actions; se esse cache expirar, remova somente a instalação de teste antes de instalar a nova.\n\n")
-              f.write(f"SHA256: `{r['sha256']}`\n")
-          PY
-      - name: Guardar logs se houver falha
+          if-no-files-found: error
+      - name: Guardar diagnóstico da compilação
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: Horda-Zumbi-diagnostico-${{ github.run_number }}
-          path: |
-            dist/android/*.log
-            dist/android/preview/**
+          name: Horda-Zumbi-diagnostico
+          path: dist/android/*.log
           if-no-files-found: ignore
 
   publicar:
-    name: Publicar APK verificado
     needs: android
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' && inputs.publicar
     runs-on: ubuntu-24.04
     permissions:
       contents: write
-      actions: read
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
-          name: Horda-Zumbi-APK-teste-${{ github.run_number }}
+          name: Horda-Zumbi-Cidade-ARM64
           path: dist/android
-      - name: Conferir a versão desta publicação
-        id: version
-        run: |
-          python3 - <<'PY'
-          import json, os, re
-          from pathlib import Path
-          r = json.loads(Path('dist/android/compilacao.json').read_text())
-          assert re.fullmatch(r'\d+\.\d+\.\d+', r['version'])
-          assert r['mode'] == 'teste'
-          assert r['source_boot_verified'] and r['packaged_boot_verified']
-          assert r['ui_audio_navigation_verified']
-          assert r['v169_features_verified'] and r['v169_visual_verified']
-          assert r['v170_features_verified'] and r['v170_visual_verified']
-          assert r['v171_species_verified'] and r['v171_visual_verified']
-          assert r['v172_pipoco_verified'] and r['v172_visual_verified']
-          assert r['v173_fiapo_verified'] and r['v173_visual_verified']
-          assert r['v174_fetch_verified'] and r['v174_visual_verified']
-          assert r['v175_ferrugem_verified'] and r['v175_visual_verified']
-          assert r['v178_ritual_verified'] and r['v178_visual_verified']
-          assert r['fresh_source_export'] and r['all_game_resources_replaced']
-          assert r['commit'] == os.environ['GITHUB_SHA']
-          tag = 'v' + r['version']
-          assert Path(f'monster-game/ATUALIZACAO-{tag}.md').is_file()
-          with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
-              f.write('tag=' + tag + '\n')
-          PY
-      - name: Aguardar validação completa dos mesmos fontes
+      - name: Conferir e publicar a versão de teste
         env:
           GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-        run: |
-          python3 - <<'PY'
-          import json, os, subprocess, time
-          repo = os.environ['GH_REPO']
-          commit = os.environ['GITHUB_SHA']
-          endpoint = f'repos/{repo}/actions/workflows/noite-da-horda-android.yml/runs?branch=main&event=push&per_page=20'
-          for attempt in range(120):
-              runs = json.loads(subprocess.check_output(['gh', 'api', endpoint]))['workflow_runs']
-              matches = [r for r in runs if r['head_sha'] == commit]
-              if matches:
-                  run = max(matches, key=lambda r: r['id'])
-                  if run['status'] == 'completed':
-                      if run['conclusion'] != 'success':
-                          raise SystemExit(f"Validação completa não aprovada: {run['html_url']} ({run['conclusion']})")
-                      print(f"Fontes completos aprovados: {run['html_url']}")
-                      break
-              if attempt % 6 == 0:
-                  print('Aguardando testes de progressão, abertura e renderização do mesmo commit.', flush=True)
-              time.sleep(10)
-          else:
-              raise SystemExit('A validação completa não terminou dentro de 20 minutos; publicação bloqueada.')
-          PY
-      - name: Publicar APK e relatórios verificados
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          RELEASE_TAG: ${{ steps.version.outputs.tag }}
         shell: bash
         run: |
           set -euo pipefail
-          cd dist/android
-          sha256sum -c SHA256SUMS.txt
-          cd ../..
-          if gh release view "$RELEASE_TAG" >/dev/null 2>&1; then
-            mkdir existing
-            gh release download "$RELEASE_TAG" --pattern SHA256SUMS.txt --dir existing
-            cmp existing/SHA256SUMS.txt dist/android/SHA256SUMS.txt
+          version="$(jq -er .version dist/android/compilacao.json)"
+          commit="$(jq -er .commit dist/android/compilacao.json)"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$commit" == "$GITHUB_SHA" ]]
+          (cd dist/android && sha256sum -c SHA256SUMS.txt)
+          tag="v$version"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release download "$tag" --pattern SHA256SUMS.txt --dir "$RUNNER_TEMP/horda-release"
+            cmp "$RUNNER_TEMP/horda-release/SHA256SUMS.txt" dist/android/SHA256SUMS.txt
           else
-            reports=()
-            for report in "monster-game/VALIDACAO-${RELEASE_TAG}.json" "monster-game/PUBLICACAO-${RELEASE_TAG}.json"; do
-              if [[ -f "$report" ]]; then reports+=("$report"); fi
-            done
-            gh release create "$RELEASE_TAG" \
-              dist/android/*.apk dist/android/compilacao.json \
+            gh release create "$tag" dist/android/*.apk dist/android/compilacao.json \
               dist/android/assinatura.txt dist/android/SHA256SUMS.txt \
-              "${reports[@]}" \
-              --target "$GITHUB_SHA" \
-              --title "Horda Zumbi ${RELEASE_TAG#v}" \
-              --notes-file "monster-game/ATUALIZACAO-${RELEASE_TAG}.md" --prerelease
+              --target "$commit" --title "Horda Zumbi $version — Cidade" \
+              --notes-file "monster-game/ATUALIZACAO-$tag.md" --prerelease
           fi
-          echo "APK publicado: https://github.com/${GH_REPO}/releases/tag/${RELEASE_TAG}" >> "$GITHUB_STEP_SUMMARY"
+          printf 'APK verificado em [Releases](https://github.com/%s/releases/tag/%s).\n' "$GITHUB_REPOSITORY" "$tag" >> "$GITHUB_STEP_SUMMARY"

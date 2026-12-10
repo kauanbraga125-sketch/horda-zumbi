@@ -2,11 +2,14 @@ class_name HordeMeta
 extends RefCounted
 const EYE_RUN_CHANCE = 1.0 / 45.0
 const ALTAR_TARGET = 100
+const GRAVE_CLEAN_TARGET := 106
 const RELIC_LEVELS = [10, 25, 50, 75]
 const SEAL_LEVELS = [100, 125, 150]
 const RELIC_NAMES = ["DENTE INFECTADO", "MÁSCARA RACHADA", "CRÂNIO MALDITO", "CORAÇÃO DA HORDA"]
 const EXPERIMENTS = ["SORO DO ACAMPAMENTO 13", "PLASMA DA FITA PERDIDA", "EXTRATO DO PORÃO", "ESSÊNCIA DO HOSPEDEIRO"]
 const COSMETICS = HordeCosmeticCatalog.ITEMS
+const CemeteryCourse = preload("res://scripts/cemetery_course.gd")
+const Economy = preload("res://scripts/campaign_economy.gd")
 const OBJECTS = [
 	{"id":"coin_magnet","name":"ÍMÃ DE EXPEDIÇÃO","price":220,"icon":10,"description":"Não deixe ouro para trás! Atraia as moedas próximas durante esta partida."},
 	{"id":"power_harvester","name":"CHAMADO DA COLHEITA","price":400,"icon":11,"description":"Comece com reforços dos céus! O caçador alado traz civis para sua horda."},
@@ -26,10 +29,12 @@ const OBJECTS = [
 static func defaults() -> Dictionary:
 	return {"codex_section":0, "codex_spread":0, "codex_seen":{}, "eyes": 0, "stock": {}, "prepared_items": [], "altar_souls": 0, "graves": [], "grave_serial": 0, "daily_claim_at": 0,
 		"dose_reset_at": 0, "doses": 3, "level_rewards": [], "lifetime": {}, "death_causes": {},
-		"book_name": "", "book_signature": [], "book_signed_at": "", "cosmetics": [], "active_cosmetics": [], "equipped_hat": ""}
+		"book_name": "", "book_signature": [], "book_signed_at": "", "cosmetics": [], "active_cosmetics": [], "equipped_hat": "",
+		"cemetery_scenarios": []}
 
 static func migrate(result: Dictionary, raw: Dictionary) -> void:
 	for key in defaults(): result[key] = raw.get(key, defaults()[key])
+	result.cemetery_scenarios = CemeteryCourse.purchased_sectors(result.cemetery_scenarios)
 	for key in ["eyes", "altar_souls", "daily_claim_at", "dose_reset_at", "grave_serial"]: result[key] = clampi(int(result[key]), 0, 2147483647)
 	result.codex_section = clampi(int(result.codex_section),0,4)
 	result.codex_spread = clampi(int(result.codex_spread),0,100)
@@ -106,6 +111,8 @@ static func migrate(result: Dictionary, raw: Dictionary) -> void:
 	result.version = 7
 
 static func buy_object(data: Dictionary, id: String) -> bool:
+	if not Economy.object_requirement(data, id).is_empty():
+		return false
 	for item in OBJECTS:
 		if item.id == id and int(data.wallet) >= int(item.price) and int(data.stock.get(id, 0)) < 9999:
 			data.wallet -= int(item.price);data.stock[id] = int(data.stock.get(id, 0)) + 1
@@ -144,6 +151,7 @@ static func equip_cosmetic(data: Dictionary, id: String) -> bool:
 	for item in COSMETICS:
 		if item.id != id: continue
 		if id not in data.cosmetics:
+			if not Economy.cosmetic(data, item).is_empty(): return false
 			var currency = "eyes" if item.currency == "eyes" else "wallet"
 			if int(data[currency]) < int(item.price): return false
 			data[currency] -= int(item.price);data.cosmetics.append(id)
@@ -168,8 +176,7 @@ static func mission_points(data: Dictionary, base: int, now: int) -> int:
 	return base
 
 static func level_eyes(level: int) -> int:
-	if level == 2: return 3
-	if level % 10 == 0: return mini(50, level)
+	if level >= 5 and level % 5 == 0: return mini(12, level / 5 + 2)
 	return 0
 
 static func reward(rng: RandomNumberGenerator) -> Dictionary:
@@ -195,10 +202,10 @@ static func add_grave_pair(data: Dictionary, rng: RandomNumberGenerator) -> void
 	data.grave_serial += 1
 	data.graves.append({"id": data.grave_serial, "rewards": [reward(rng), reward(rng)], "clean": [[], []], "claimed": [false, false], "started": false})
 
-static func claim_grave(data: Dictionary, side: int) -> String:
-	if data.graves.is_empty() or side not in [0, 1]: return ""
-	var pair: Dictionary = data.graves[0]
-	if bool(pair.claimed[side]) or pair.clean[side].size() < 106: return ""
+static func claim_grave(data: Dictionary, side: int, index := 0) -> String:
+	if index < 0 or index >= data.graves.size() or side not in [0, 1]: return ""
+	var pair: Dictionary = data.graves[index]
+	if bool(pair.claimed[side]) or pair.clean[side].size() < GRAVE_CLEAN_TARGET: return ""
 	pair.claimed[side] = true
 	var prize: Dictionary = pair.rewards[side]
 	match prize.type:
@@ -210,9 +217,11 @@ static func claim_grave(data: Dictionary, side: int) -> String:
 			data.cosmetics.append(prize.id)
 	return str(prize.label)
 
-static func sell_graves(data: Dictionary) -> bool:
-	if data.graves.is_empty() or bool(data.graves[0].started) or bool(data.graves[0].claimed[0]) or bool(data.graves[0].claimed[1]): return false
-	data.graves.pop_front();data.wallet += 180
+static func sell_graves(data: Dictionary, index := 0) -> bool:
+	if index < 0 or index >= data.graves.size(): return false
+	var pair: Dictionary = data.graves[index]
+	if bool(pair.started) or bool(pair.claimed[0]) or bool(pair.claimed[1]): return false
+	data.graves.remove_at(index);data.wallet += 180
 	return true
 
 static func chain(data: Dictionary, kind: int) -> Dictionary:

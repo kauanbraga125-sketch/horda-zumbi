@@ -1,6 +1,8 @@
 class_name HordePoliceSprite
 extends RefCounted
 
+const ForegroundOutline = preload("res://scripts/foreground_outline.gd")
+
 const ROOT = "res://assets/art/policial_aprovado/"
 const BODY_HEIGHT = 304.0
 const FOOT = Vector2(256, 352)
@@ -54,7 +56,7 @@ func paint_frame(canvas: Node2D, clip: String, index: int, foot: Vector2, height
 	var trim = Vector2(float(entry.offset[0]), float(entry.offset[1]))
 	var scale = height / BODY_HEIGHT * float(entry.get("scale_correction", 1.0))
 	canvas.draw_set_transform(foot, angle, Vector2(-1.0 if flip else 1.0, 1.0))
-	canvas.draw_texture_rect_region(sheets[int(entry.page)], Rect2((trim - FOOT) * scale, region.size * scale), region, tint)
+	ForegroundOutline.region(canvas, sheets[int(entry.page)], Rect2((trim - FOOT) * scale, region.size * scale), region, tint)
 	canvas.draw_set_transform(Vector2.ZERO)
 
 func paint(canvas: Node2D, entity: Dictionary, foot: Vector2, height: float = HEIGHT, tint: Color = Color.WHITE, angle: float = 0.0) -> void:

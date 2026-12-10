@@ -1,6 +1,8 @@
 class_name HordeCivilWomanSprite
 extends RefCounted
 
+const ForegroundOutline = preload("res://scripts/foreground_outline.gd")
+
 
 const ROOT = "res://assets/art/civil-feminina-v0813/"
 const TILE = Vector2(256, 256)
@@ -64,5 +66,5 @@ func paint(canvas: Node2D, entity: Dictionary, foot: Vector2, height: float = 10
 	var scale: float = height / BODY_HEIGHT
 	var flip: bool = bool(entity.get("woman_reverse", float(entity.get("vx", 0.0)) < 0.0))
 	canvas.draw_set_transform(foot, angle, Vector2(-1.0 if flip else 1.0, 1.0))
-	canvas.draw_texture_rect_region(atlases[clip_name], Rect2(Vector2( - TILE.x * 0.5, - FOOT_Y) * scale, TILE * scale), src, tint)
+	ForegroundOutline.region(canvas, atlases[clip_name], Rect2(Vector2( - TILE.x * 0.5, - FOOT_Y) * scale, TILE * scale), src, tint)
 	canvas.draw_set_transform_matrix(Transform2D.IDENTITY)

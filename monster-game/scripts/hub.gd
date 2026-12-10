@@ -2,6 +2,7 @@ class_name HordeHub
 extends RefCounted
 const EYE = preload("res://assets/art/v169/diamond.webp")
 const BOOK = preload("res://assets/art/meta_v100/book.png")
+const GravesView = preload("res://scripts/grave_rewards.gd")
 var grave_texture: Texture2D = preload("res://assets/art/meta_v100/grave.png")
 var fluid: ColorRect
 var vessel: HordeExperimentVessel
@@ -15,6 +16,7 @@ var fluid_rect = Rect2()
 var shown_xp = -1.0
 var shown_level = 1
 var brush_down = false
+var brush_dirty := false
 var brush_id = -999
 var brush_point = Vector2.ZERO
 var brush_last = Vector2.ZERO
@@ -27,15 +29,14 @@ var profile_page = 0
 var profile_ui = HordeProfileUI.new()
 var profile_from = "home"
 var graves_from = "home"
+var graves_focus := -1
 var progress_notice_left = 0.0
-var mud_nodes: Array[ColorRect] = []
-var mud_keys: Array[String] = ["", ""]
+var graves_view := GravesView.new()
 var polish = HordePolish.new()
 var vessel_overlay: TextureRect
 var book_phase = 0.0
 var book_opened = false
 var last_screen = ""
-var reveal_left: Array[float] = [0.0,0.0]
 var level_glow = 0.0
 
 func init(g) -> void:
@@ -43,10 +44,7 @@ func init(g) -> void:
 	vessel=HordeExperimentVessel.new();g.add_child(vessel)
 	fluid=vessel.liquid;vessel_overlay=vessel.frame
 	overlay=HordeExperimentOverlay.new();overlay.game=g;g.add_child(overlay)
-	for i in range(2):
-		var mud = ColorRect.new();mud.mouse_filter = Control.MOUSE_FILTER_IGNORE;mud.z_index = 1
-		var mat = ShaderMaterial.new();mat.shader = preload("res://scripts/grave_mud.gdshader");mud.material = mat
-		g.add_child(mud);mud_nodes.append(mud)
+	graves_view.attach(g)
 	name_edit = LineEdit.new();name_edit.placeholder_text = "Seu nome no Livro dos Mortos";name_edit.max_length = 24
 	name_edit.add_theme_font_override("font", g.art.body_font);name_edit.add_theme_font_size_override("font_size", 24)
 	name_edit.z_index = 8;name_edit.visible = false;g.add_child(name_edit)
@@ -55,16 +53,16 @@ func update(g, dt: float) -> void:
 	init(g)
 	if g.screen == "results": result_ui.update(g, dt)
 	progress_notice_left = maxf(0, progress_notice_left - dt)
-	for i in range(2): reveal_left[i] = maxf(0,reveal_left[i]-dt)
 	level_glow = maxf(0,level_glow-dt)
 	if g.screen == "book" and last_screen != "book":
 		book_phase = 0.0;book_opened = HordeMeta.relic_count(int(g.data.player_level)) >= 4
-	if g.screen != "graves": brush_down = false
+	if g.screen != "graves" and brush_down:
+		finish_brush(g)
+	graves_view.update(g)
 	book_phase = move_toward(book_phase,1.0 if book_opened else 0.0,dt*1.45)
 	last_screen = g.screen
 	var visible_screen = g.screen in ["missions","results"] or (g.screen == "home" and (progress_notice_left>0 or presentation.busy()))
 	vessel.visible=visible_screen and fluid_rect.size.x>0;overlay.visible=vessel.visible
-	for i in range(mud_nodes.size()): mud_nodes[i].visible = g.screen == "graves" and not g.data.graves.is_empty() and not bool(g.data.graves[0].claimed[i])
 	name_edit.visible = (g.screen == "book" and book_phase >= 0.95 and HordeMeta.relic_count(int(g.data.player_level)) >= 4 and str(g.data.book_signed_at).is_empty()) or g.codex.signature_active(g)
 	if name_edit.visible:
 		var panel = body(g)
@@ -82,7 +80,7 @@ func update(g, dt: float) -> void:
 		if p.changed=="award": g.sound.celebrate()
 	shown_xp=p.shown_xp;shown_level=p.shown_level
 	if vessel.visible:
-		vessel.animate(shown_level,p.amount(),g.ui_time,p.energy(),0.4+0.6*p.portion() if p.stage()=="reset" else 1.0)
+		vessel.animate(p, g.ui_time)
 		overlay.source=vessel.rect;overlay.queue_redraw()
 	for i in range(3):
 		var m: Dictionary=HordeMissionCatalog.active(g.data)[i]
@@ -130,10 +128,12 @@ func wallet(g, rect: Rect2) -> void:
 	g.home_menu.slab(g, rect, Color("21152e"), Color("ba925c"), 10, 3)
 	var middle = rect.position.x + rect.size.x * 0.55
 	g.scenery.sprite(g.paint_target, g.art.items[1], Vector2(rect.position.x + 25, rect.get_center().y), 34)
-	if is_instance_valid(overlay): overlay.wallet_target=Vector2(rect.position.x+25,rect.get_center().y)
+	if is_instance_valid(overlay):
+		overlay.wallet_target = Vector2(rect.position.x + 25, rect.get_center().y)
+		overlay.diamond_target = Vector2(middle + 18, rect.get_center().y)
 	label(g, str(active_presentation(g).wallet(int(g.data.wallet))), Vector2(rect.position.x + 48, rect.get_center().y + 10), 27, g.GOLD, false, rect.size.x * 0.4)
 	eye(g, Vector2(middle + 18, rect.get_center().y), 36)
-	label(g, str(g.data.eyes), Vector2(middle + 44, rect.get_center().y + 10), 27, Color("dda7ff"), false, rect.end.x - middle - 50)
+	label(g, str(active_presentation(g).wallet(int(g.data.eyes), "eyes")), Vector2(middle + 44, rect.get_center().y + 10), 27, Color("dda7ff"), false, rect.end.x - middle - 50)
 
 func experiment(g, rect: Rect2) -> void:
 	fluid_rect=rect
@@ -141,7 +141,7 @@ func experiment(g, rect: Rect2) -> void:
 	if not p.initialized: p.reset(int(g.data.player_level),float(g.data.level_souls))
 	if is_instance_valid(vessel):
 		vessel.place(rect);vessel.visible=true
-		vessel.animate(p.shown_level,p.amount(),g.ui_time,p.energy(),0.4+0.6*p.portion() if p.stage()=="reset" else 1.0)
+		vessel.animate(p, g.ui_time)
 		overlay.source=vessel.rect;overlay.visible=true;overlay.queue_redraw()
 
 func object_icon(g, index: int, p: Vector2, height: float) -> void:
@@ -186,83 +186,58 @@ func results(g) -> void:
 func missions(g) -> void:
 	experiment_ui.paint(g)
 
-func grave_rects(g) -> Array[Rect2]:
-	var r = body(g);var h = r.size.y - 12;var w = minf(290, r.size.x * 0.3)
-	return [Rect2(r.get_center().x - w - 40, r.position.y + 10, w, h), Rect2(r.get_center().x + 40, r.position.y + 10, w, h)]
-
-func clean_rect(rect: Rect2) -> Rect2:
-	return Rect2(rect.position + rect.size * Vector2(0.16, 0.35), rect.size * Vector2(0.68, 0.42))
-
 func graves(g) -> void:
-	var r = frame(g, "OS PRÊMIOS DO CEMITÉRIO", "Passe o dedo para limpar cada lápide e revelar o que o coveiro deixou.")
-	if g.data.graves.is_empty():
-		g.scenery.sprite(g.paint_target, grave_texture, r.get_center() - Vector2(0, 20), r.size.y * 0.65)
-		label(g, "JUNTE 100 ALMAS PARA ABRIR DUAS LÁPIDES", Vector2(r.get_center().x, r.end.y - 3), 28, g.GOLD, true, r.size.x)
-		footer(g);return
-	for i in range(4):
-		g.animated_soul(r.get_center() + Vector2(sin(g.ui_time * 0.35 + i * 1.7) * r.size.x * 0.44, cos(g.ui_time * 0.48 + i * 2.1) * r.size.y * 0.4), 18, g.ui_time + i, Color(1,1,1,0.28))
-	for layer in range(3):
-		var mist = PackedVector2Array()
-		for j in range(33): mist.append(Vector2(r.position.x+j*r.size.x/32.0,r.end.y-22-layer*28+sin(j*0.37+g.ui_time*0.35+layer)*9))
-		g.paint_target.draw_polyline(mist,Color(0.57,0.87,0.79,0.045),18,true)
-	var pair: Dictionary = g.data.graves[0]
-	var rects = grave_rects(g)
-	for side in range(2):
-		var rect: Rect2 = rects[side]
-		g.paint_target.draw_texture_rect(grave_texture, rect, false)
-		var clean = clean_rect(rect)
-		var prize: Dictionary = pair.rewards[side]
-		if prize.type == "eyes": eye(g, clean.get_center() - Vector2(0, 22), 57)
-		elif prize.type == "coins": g.scenery.sprite(g.paint_target, g.art.items[1], clean.get_center() - Vector2(0, 22), 56)
-		elif prize.type == "object":
-			for item in HordeMeta.OBJECTS:
-				if item.id == prize.id: object_icon(g, item.icon, clean.get_center() - Vector2(0, 22), 52)
-		elif prize.type == "cosmetic": hat(g.paint_target, clean.get_center() - Vector2(0, 22), 84,str(prize.id))
-		else: label(g, "X", clean.get_center(), 58, g.CORAL, true)
-		g.pages.lines(g, str(prize.label), Rect2(clean.position + Vector2(3, clean.size.y * 0.59), Vector2(clean.size.x - 6, clean.size.y * 0.4)), 19, Color("fff0c9"))
-		if not bool(pair.claimed[side]):
-			var mud: ColorRect = mud_nodes[side]
-			mud.position = clean.position;mud.size = clean.size
-			var key = str(pair.id) + ":" + str(pair.clean[side].size())
-			if mud_keys[side] != key:
-				var mask = Image.create(12, 16, false, Image.FORMAT_RGBA8);mask.fill(Color.BLACK)
-				for j in pair.clean[side]: mask.set_pixel(int(j) % 12, int(int(j) / 12), Color.WHITE)
-				mud.material.set_shader_parameter("cleaned", ImageTexture.create_from_image(mask));mud_keys[side] = key
-		else:
-			label(g, "RESGATADO", Vector2(rect.get_center().x, rect.end.y - 12), 22, g.MINT, true)
-			if reveal_left[side] > 0:
-				var t = 1.5-reveal_left[side]
-				var color = Color(1.0,0.77,0.35,reveal_left[side]*0.46)
-				g.paint_target.draw_arc(clean.get_center()-Vector2(0,20),25+t*65,0,TAU,36,color,3,true)
-				for ray in range(12):
-					var direction = Vector2.from_angle(ray*TAU/12+t*0.4)
-					g.paint_target.draw_line(clean.get_center()-Vector2(0,20)+direction*(30+t*30),clean.get_center()-Vector2(0,20)+direction*(45+t*55),color,2,true)
-	if brush_down:
-		polish.draw(g.paint_target,"props",3,brush_point+Vector2(18,-17),Vector2(70,70),Color.WHITE,sin(g.ui_time*24)*0.08)
-	var both = bool(pair.claimed[0]) and bool(pair.claimed[1])
-	button(g, Rect2(r.get_center().x - 190, g.full_rect().end.y - 78, 380, 58), "PRÓXIMO PAR" if both else ("DEIXAR AO COVEIRO · 180" if not pair.started else "LIMPE AS DUAS LÁPIDES"), "graves_next" if both else "graves_sell" if not pair.started else "none")
-	button(g, Rect2(r.position.x, g.full_rect().end.y - 78, 225, 58), "VOLTAR", "back")
-	label(g, str(g.data.graves.size()) + " PARES GUARDADOS", Vector2(r.end.x - 220, g.full_rect().end.y - 40), 20, g.MINT, false, 240)
+	graves_view.paint(g)
+
+func open_graves(g, focus := -1) -> void:
+	graves_from = g.screen
+	graves_focus = focus
+	g.change_screen("graves")
 
 func brush(g, point: Vector2) -> void:
-	if g.data.graves.is_empty(): return
+	var pair := graves_view.pair_at(g)
+	if pair.is_empty():
+		return
 	brush_point = point
-	var pair: Dictionary = g.data.graves[0]
-	for side in range(2):
-		if pair.claimed[side]: continue
-		var rect = clean_rect(grave_rects(g)[side])
-		var cell = rect.size / Vector2(12, 16)
-		var changed = false
-		for j in range(192):
-			if j in pair.clean[side]: continue
-			var p = rect.position + (Vector2(j % 12, int(j / 12)) + Vector2.ONE * 0.5) * cell
-			if Geometry2D.get_closest_point_to_segment(p, brush_last, point).distance_to(p) < 24:
-				pair.clean[side].append(j);changed = true;pair.started = true
-		if changed: g.ui_effects.spark(point, Color("ad965d"), 2)
-		if changed and pair.clean[side].size() >= 106:
-			var result = HordeMeta.claim_grave(g.data, side)
-			g.save_game();reveal_left[side] = 1.5;g.sound.play("challenge");g.show_toast(result, 2.7)
+	var view: Rect2 = g.full_rect()
+	var scale := view.size / GravesView.REFERENCE
+	var reach := 32.0 * minf(scale.x, scale.y)
+	for side in 2:
+		if bool(pair.claimed[side]):
+			continue
+		var rect := graves_view.scratch_rect(view, side)
+		var grid := Vector2(GravesView.CELLS_WIDE, GravesView.CELLS_HIGH)
+		var cell := rect.size / grid
+		var changed := false
+		for index in GravesView.CELLS_WIDE * GravesView.CELLS_HIGH:
+			if index in pair.clean[side]:
+				continue
+			var square := Vector2(index % GravesView.CELLS_WIDE, floori(float(index) / GravesView.CELLS_WIDE))
+			var at := rect.position + (square + Vector2.ONE * 0.5) * cell
+			if Geometry2D.get_closest_point_to_segment(at, brush_last, point).distance_to(at) < reach:
+				pair.clean[side].append(index)
+				changed = true
+		if changed:
+			pair.started = true
+			brush_dirty = true
+			graves_view.scrape(view, point, g.ui_time)
+		if pair.clean[side].size() >= GravesView.CLEAN_TARGET:
+			var before: Dictionary = g.data.duplicate(true)
+			var prize := HordeMeta.claim_grave(g.data, side, graves_view.pair_index(g))
+			if g.save_game():
+				brush_dirty = false
+				graves_view.reward(side, g.ui_time, prize)
+				g.sound.play("challenge")
+			else:
+				g.data = before
+				g.show_toast("NÃO FOI POSSÍVEL SALVAR O PRÊMIO. TENTE DE NOVO.")
+				break
 	brush_last = point
+
+func finish_brush(g) -> void:
+	brush_down = false
+	if brush_dirty:
+		brush_dirty = not g.save_game()
 
 func hat(canvas: Node2D, p: Vector2, size: float, id: String = "coveiro") -> void:
 	var entry = HordeCosmetics.item(id)
@@ -344,12 +319,18 @@ func settle_stats(g) -> void:
 	for cause in g.runner.loss_causes: g.data.death_causes[cause] = int(g.data.death_causes.get(cause, 0)) + int(g.runner.loss_causes[cause])
 
 func action(g, a: String) -> bool:
+	if g.screen == "results" and result_ui.action(g, a):
+		return true
 	if a in ["profile_open","share_score","causes_open"] or (a=="back" and g.screen=="profile"):
 		g.sound.play("ui_back" if a=="back" else "ui_confirm")
 	if a.begins_with("cosmetic_"):
-		if HordeMeta.equip_cosmetic(g.data,a.trim_prefix("cosmetic_")): g.save_game();g.sound.play("buy")
+		var id := a.trim_prefix("cosmetic_")
+		var item := HordeCosmetics.item(id)
+		if item.is_empty() or g.market_denies(HordeMeta.Economy.cosmetic(g.data, item)):
+			return true
+		var before: Dictionary = g.data.duplicate(true)
+		if HordeMeta.equip_cosmetic(g.data, id): g.commit_market(before)
 		else:
-			var item = HordeCosmetics.item(a.trim_prefix("cosmetic_"))
 			g.show_toast("FALTAM DIAMANTES." if item.get("currency", "coins") == "eyes" else "FALTAM MOEDAS.");g.sound.play("ui_denied")
 		return true
 	if a.begins_with("evolution_"):
@@ -364,17 +345,39 @@ func action(g, a: String) -> bool:
 		if g.screen == "prepare": g.prepare_ui.activate(g, a.trim_prefix("select_object_"))
 		return true
 	if a.begins_with("object_buy_"):
-		if HordeMeta.buy_object(g.data, a.trim_prefix("object_buy_")): g.save_game();g.sound.play("buy");g.show_toast("GUARDADO NO INVENTÁRIO. ESCOLHA ANTES DE JOGAR.")
-		else: g.sound.play("ui_denied");g.show_toast("MOEDAS INSUFICIENTES.")
+		var id := a.trim_prefix("object_buy_")
+		if g.market_denies(HordeMeta.Economy.object_requirement(g.data, id)):
+			return true
+		if int(g.data.stock.get(id, 0)) >= 9999:
+			g.market_denies("Estoque cheio.")
+			return true
+		var before: Dictionary = g.data.duplicate(true)
+		if HordeMeta.buy_object(g.data, id):
+			g.commit_market(before, "Guardado no inventário.")
+		else:
+			g.market_denies("Moedas insuficientes.")
 		return true
 	match a:
 		"objects_open": g.open_market(0)
 		"book_open": book_phase = 0.0;g.change_screen("book")
 		"profile_open": profile_from = g.screen;g.change_screen("profile")
-		"graves_open": graves_from = g.screen;g.change_screen("graves")
+		"graves_open": open_graves(g)
 		"daily_eyes":
-			if HordeMeta.claim_daily(g.data, int(Time.get_unix_time_from_system())): g.save_game();g.sound.play("challenge");g.show_toast("+5 DIAMANTES! VOLTE EM 24 HORAS.")
-			else: g.show_toast("O PRESENTE AINDA ESTÁ DESCANSANDO.")
+			var previous_balance := int(g.data.eyes)
+			var previous_claim := int(g.data.daily_claim_at)
+			if not HordeMeta.claim_daily(g.data, int(Time.get_unix_time_from_system())):
+				g.show_toast("O PRESENTE AINDA ESTÁ DESCANSANDO.")
+			elif g.save_game():
+				g.sound.play("challenge")
+				if g.screen == "market" and g.market.category == 3:
+					g.market.rewards_view.celebrate(g.ui_time, int(g.data.eyes) - previous_balance)
+				else:
+					g.show_toast("+5 DIAMANTES! VOLTE EM 24 HORAS.")
+			else:
+				g.data.eyes = previous_balance
+				g.data.daily_claim_at = previous_claim
+				g.sound.play("ui_denied")
+				g.show_toast("NÃO FOI POSSÍVEL SALVAR O RESGATE. TENTE DE NOVO.")
 		"revive_paid", "revive_free":
 			if g.screen != "revive" or g.revive_used: return true
 			var paid = a == "revive_paid"
@@ -383,9 +386,27 @@ func action(g, a: String) -> bool:
 			g.revive_used = true;g.runner.revive_horde(5 if paid else 1);g.end_delay = -1;g.save_game();g.change_screen("run");g.sound.play("revive");g.show_toast("DE VOLTA À NOITE! PROTEÇÃO POR 3 SEGUNDOS.")
 		"revive_decline": g.finish_run()
 		"graves_sell":
-			if HordeMeta.sell_graves(g.data): g.save_game();g.sound.play("coin");g.show_toast("+180 MOEDAS DO COVEIRO")
+			var pair := graves_view.pair_at(g)
+			var index := graves_view.pair_index(g)
+			var previous_wallet := int(g.data.wallet)
+			if HordeMeta.sell_graves(g.data, index):
+				if g.save_game():
+					g.sound.play("coin")
+					g.show_toast("+180 MOEDAS DO COVEIRO")
+				else:
+					g.data.wallet = previous_wallet
+					g.data.graves.insert(index, pair)
+					g.show_toast("NÃO FOI POSSÍVEL SALVAR A VENDA. TENTE DE NOVO.")
 		"graves_next":
-			if not g.data.graves.is_empty() and g.data.graves[0].claimed[0] and g.data.graves[0].claimed[1]: g.data.graves.pop_front();g.save_game()
+			var pair := graves_view.pair_at(g)
+			if not pair.is_empty() and bool(pair.claimed[0]) and bool(pair.claimed[1]):
+				var index := graves_view.pair_index(g)
+				g.data.graves.remove_at(index)
+				if not g.save_game():
+					g.data.graves.insert(index, pair)
+					g.show_toast("NÃO FOI POSSÍVEL SALVAR. TENTE DE NOVO.")
+				elif graves_focus >= 0:
+					g.change_screen(graves_from)
 		"hat_toggle":
 			if HordeMeta.equip_cosmetic(g.data,"coveiro"): g.save_game();g.sound.play("buy")
 			else: g.show_toast("FALTAM MOEDAS.")
@@ -427,11 +448,22 @@ func input(g, event: InputEvent) -> bool:
 	elif event is InputEventMouseMotion: point = g.to_local(event.position);moved = true
 	else: return false
 	if g.screen == "graves":
-		if pressed:
-			for rect in grave_rects(g):
-				if clean_rect(rect).has_point(point) and not g.data.graves.is_empty(): brush_down = true;brush_id = id;brush_last = point;brush(g, point);return true
-		if moved and brush_down and id == brush_id: brush(g, point);return true
-		if released and brush_down and id == brush_id: brush_down = false;g.save_game();return true
+		if pressed and not brush_down:
+			var pair := graves_view.pair_at(g)
+			if not pair.is_empty():
+				for side in 2:
+					if not bool(pair.claimed[side]) and graves_view.scratch_rect(g.full_rect(), side).has_point(point):
+						brush_down = true
+						brush_id = id
+						brush_last = point
+						brush(g, point)
+						return true
+		if moved and brush_down and id == brush_id:
+			brush(g, point)
+			return true
+		if released and brush_down and id == brush_id:
+			finish_brush(g)
+			return true
 	if g.screen == "book" and HordeMeta.relic_count(int(g.data.player_level)) >= 4 and str(g.data.book_signed_at).is_empty():
 		var sr = signature_rect(g)
 		if pressed and sr.has_point(point): signature_down = true;signature_points.append({"x": (point.x-sr.position.x)/sr.size.x, "y": (point.y-sr.position.y)/sr.size.y, "new": true});return true

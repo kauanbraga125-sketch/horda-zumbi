@@ -10,6 +10,7 @@ var rigs: Array = []
 var layers: Array[AtlasTexture] = []
 var sky: AtlasTexture
 var world_layers: Array = []
+var vale := preload("res://scripts/vale_clareira.gd").new()
 var world_thumbnails: Array[AtlasTexture] = []
 var vehicles: Array[AtlasTexture] = []
 var props: Array[AtlasTexture] = []

@@ -1,6 +1,8 @@
 class_name HordeWorkerSprite
 extends RefCounted
 
+const ForegroundOutline = preload("res://scripts/foreground_outline.gd")
+
 const ROOT = "res://assets/art/trabalhador_corrigido/"
 const BODY_HEIGHT = 424.0
 const FOOT = Vector2(256, 472)
@@ -57,5 +59,5 @@ func paint(canvas: Node2D, entity: Dictionary, foot: Vector2, height: float = 11
 	var shift = Vector2(20, 0) if selected[0] == "transicoes" and selected[1] == 5 else Vector2.ZERO
 	var scale = height / BODY_HEIGHT
 	canvas.draw_set_transform(foot, angle, Vector2(-1, 1))
-	canvas.draw_texture_rect_region(sheets[int(entry.page)], Rect2((trim - FOOT + shift) * scale, region.size * scale), region, tint)
+	ForegroundOutline.region(canvas, sheets[int(entry.page)], Rect2((trim - FOOT + shift) * scale, region.size * scale), region, tint)
 	canvas.draw_set_transform(Vector2.ZERO)

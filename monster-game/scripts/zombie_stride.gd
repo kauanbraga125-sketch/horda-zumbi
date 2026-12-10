@@ -1,5 +1,7 @@
 class_name HordeZombieStride
 extends RefCounted
+
+const ForegroundOutline = preload("res://scripts/foreground_outline.gd")
 const DISTANCE_PER_CYCLE = 280.0
 const FRAME_COUNT = 16
 var texture: Texture2D
@@ -19,10 +21,8 @@ func read_frame(entry: Dictionary) -> Dictionary:
 	var size = Vector2(rect[2], rect[3])
 	var origin = Vector2(rect[0], rect[1])
 	var anchor = Vector2(entry.anchor[0], entry.anchor[1])
-	var outline = PackedVector2Array(); var uvs = PackedVector2Array()
-	for point in [Vector2.ZERO, Vector2(size.x, 0), size, Vector2(0, size.y)]:
-		outline.append(point - anchor);uvs.append((origin + point) / sheet.get_size())
-	var result = {"texture": sheet, "outline": outline, "uvs": uvs, "height": float(entry.height), "start": float(entry.start)}
+	var result = {"texture": sheet, "source": Rect2(origin, size), "destination": Rect2(-anchor, size),
+		"height": float(entry.height), "start": float(entry.start)}
 	if entry.has("eye_patch"): result["eye_mesh"] = patch_mesh(entry.eye_patch, textures.expression.get_size())
 	if entry.has("mouth_patch"): result["mouth_mesh"] = patch_mesh(entry.mouth_patch, textures.mouth.get_size())
 	return result
@@ -66,7 +66,7 @@ func paint(canvas: Node2D, foot: Vector2, height: float, phase: float, tint: Col
 
 	var angle = 0.006 * sin((phase * 2.0 - 0.1) * TAU) * (-1 if reverse else 1)
 	canvas.draw_set_transform(foot - Vector2(0, lift * height / 112.0), angle, Vector2(-1 if reverse else 1, 1) * height / frame.height)
-	canvas.draw_polygon(frame.outline, PackedColorArray([tint]), frame.uvs, frame.texture)
+	ForegroundOutline.region(canvas, frame.texture, frame.destination, frame.source, tint)
 	if (blinking or glancing) and frame.has("eye_mesh"):
 		canvas.draw_mesh(frame.eye_mesh, textures.expression, Transform2D.IDENTITY, tint)
 	if glancing and frame.has("mouth_mesh"):

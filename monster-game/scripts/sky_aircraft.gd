@@ -195,7 +195,7 @@ func paint(g, motion, sky, craft: Dictionary, centre: Vector2) -> void:
 			var age = maxf(0.0, since_break - i * .10)
 			var smoke = centre + Vector2(22.0 + 96.0 * age + i * 14.0, -26.0 - 66.0 * age - i * 18.0)
 			motion.sprite(canvas, "mist_far", smoke, 81.0 + 29.0 * age, Color(.35, .28, .43, fade * .45), -roll * .2)
-	motion.sprite(canvas, key, centre, scale, Color(1, 1, 1, fade), roll)
+	motion.sprite(canvas, key, centre, scale, Color(1, 1, 1, fade), roll, true)
 	if broken: return
 	match craft.kind:
 		PLANE:

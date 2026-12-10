@@ -1,6 +1,8 @@
 class_name HordeZombieSprite
 extends RefCounted
 
+const ForegroundOutline = preload("res://scripts/foreground_outline.gd")
+
 
 
 var sheets: Dictionary = {}
@@ -27,7 +29,9 @@ func _init() -> void :
 			var local = Vector2(point[0], point[1])
 			outline.append(local - anchor)
 			uvs.append((local + Vector2(rect[0], rect[1])) / texture.get_size())
-		frames.append({"texture": texture, "outline": outline, "uvs": uvs, "height": float(entry.height)})
+		var source := Rect2(rect[0], rect[1], rect[2], rect[3])
+		frames.append({"texture": texture, "outline": outline, "uvs": uvs, "height": float(entry.height),
+			"source": source, "destination": Rect2(-anchor, source.size)})
 	portrait = HordeArt.atlas(sheets[layout.portrait_sheet], layout.portrait)
 
 static func frame_index(state: String, phase: float, time: float, landing: float = 0, air_age: float = -1, vertical_speed: float = 0) -> int:
@@ -59,5 +63,11 @@ func paint(canvas: Node2D, foot: Vector2, height: float, phase: float, state: St
 		stretch = Vector2(1.0 - breath * 0.004, 1.0 + breath * 0.009)
 		angle = sin(time * TAU / 4.8) * 0.004
 	canvas.draw_set_transform(origin, angle * (-1 if reverse else 1), Vector2(-1 if reverse else 1, 1) * stretch * scale)
-	canvas.draw_polygon(frame.outline, PackedColorArray([tint]), frame.uvs, frame.texture)
+	paint_cel(canvas, frame, tint)
 	canvas.draw_set_transform_matrix(Transform2D.IDENTITY)
+
+static func paint_cel(canvas: Node2D, frame: Dictionary, tint: Color) -> void:
+	if ForegroundOutline.enabled(canvas):
+		ForegroundOutline.region(canvas, frame.texture, frame.destination, frame.source, tint)
+	else:
+		canvas.draw_polygon(frame.outline, PackedColorArray([tint]), frame.uvs, frame.texture)

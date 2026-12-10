@@ -11,9 +11,10 @@ static func board(level: int, progress: int, added: int) -> Dictionary:
 	while current < 500 and xp >= level_target(current): xp -= level_target(current);current += 1
 	return {"level": current, "progress": mini(xp, level_target(current) - 1), "target": level_target(current)}
 
-static func settle(data: Dictionary, souls: int, rng: RandomNumberGenerator) -> Dictionary:
+static func settle(data: Dictionary, souls: int, rng: RandomNumberGenerator, track_record: bool = true) -> Dictionary:
 	var report = {"old_level": int(data.player_level), "old_progress": int(data.level_souls), "old_altar": int(data.get("altar_souls", 0)), "souls": maxi(0, souls), "coins": 0, "rewards": [], "levels": 0, "graves": 0}
-	data.best_souls = maxi(int(data.best_souls), maxi(0, souls));data.total_souls = mini(9999999, int(data.total_souls) + maxi(0, souls))
+	if track_record: data.best_souls = maxi(int(data.best_souls), maxi(0, souls))
+	data.total_souls = mini(9999999, int(data.total_souls) + maxi(0, souls))
 	data.altar_souls = int(data.get("altar_souls", 0)) + maxi(0, souls)
 	while int(data.altar_souls) >= 100:
 		data.altar_souls -= 100;HordeMeta.add_grave_pair(data, rng);report.graves += 1
@@ -26,14 +27,20 @@ static func queue_mission(data: Dictionary, mission: Dictionary) -> void:
 	data.ritual_pending.append({"key": mission.key, "title": mission.title, "points": HordeMeta.mission_points(data, int(mission.ritual), int(Time.get_unix_time_from_system()))})
 	data.ritual_ready = true
 
+static func level_coins(level: int) -> int:
+	return 0 if HordeMeta.level_eyes(level) > 0 else 220 + mini(50, level) * 40
+
 static func ritual(data: Dictionary, _rng: RandomNumberGenerator) -> Dictionary:
-	var result = {"old_progress": int(data.level_souls), "old_level": int(data.player_level), "points": 0, "coins": 0, "bonuses": 0, "eyes": 0, "steps": []}
+	var result = {"old_progress": int(data.level_souls), "old_level": int(data.player_level), "points": 0,
+		"coins": 0, "bonuses": 0, "eyes": 0, "steps": [], "sources": []}
 	if not bool(data.ritual_ready): return result
-	for item in data.ritual_pending: result.points += int(item.points)
+	for item in data.ritual_pending:
+		result.points += int(item.points)
+		result.sources.append(item.duplicate())
 	data.level_souls += int(result.points)
 	while int(data.player_level) < 500 and int(data.level_souls) >= level_target(int(data.player_level)):
 		data.level_souls -= level_target(int(data.player_level));data.player_level += 1
-		var level = int(data.player_level);var coins = 100 + mini(50, level) * 10
+		var level = int(data.player_level);var coins = level_coins(level)
 		var before = clampi(int(data.wallet),0,9999999);var eyes_paid = 0
 		data.wallet = mini(9999999, int(data.wallet) + coins);coins=int(data.wallet)-before;result.coins += coins;result.bonuses += 1
 		if level not in data.level_rewards:

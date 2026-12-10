@@ -1,5 +1,7 @@
 extends RefCounted
 
+const ForegroundOutline = preload("res://scripts/foreground_outline.gd")
+
 const ART = "res://assets/art/v155/"
 const FLIGHT_ART = "res://assets/art/v156/"
 const AIRCRAFT_ART = "res://assets/art/v157/"
@@ -53,9 +55,13 @@ func bounds(name: String, centre: Vector2, scale: float) -> Rect2:
 	var size: Vector2 = f.size * scale
 	return Rect2(centre - size * f.pivot, size)
 
-func sprite(canvas: Node2D, name: String, point: Vector2, scale: float, tint: Color = Color.WHITE, angle: float = 0.0) -> void:
+func sprite(canvas: Node2D, name: String, point: Vector2, scale: float, tint: Color = Color.WHITE, angle: float = 0.0, outline: bool = false) -> void:
 	canvas.draw_set_transform(point, angle)
-	canvas.draw_texture_rect(frames[name].texture, bounds(name, Vector2.ZERO, scale), false, tint)
+	var rect := bounds(name, Vector2.ZERO, scale)
+	if outline:
+		ForegroundOutline.sprite(canvas, frames[name].texture, rect, tint)
+	else:
+		canvas.draw_texture_rect(frames[name].texture, rect, false, tint)
 	canvas.draw_set_transform(Vector2.ZERO)
 
 func halo(canvas: Node2D, point: Vector2, radius: float, tint: Color, strength: float) -> void:

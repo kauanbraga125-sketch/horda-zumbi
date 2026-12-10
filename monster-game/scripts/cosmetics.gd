@@ -1,6 +1,7 @@
 class_name HordeCosmetics
 extends RefCounted
 
+const ForegroundOutline = preload("res://scripts/foreground_outline.gd")
 const ROOT = "res://assets/art/cosmetics_v113/"
 const WEAR_CHANCE = 0.58
 var frames: Dictionary = {}
@@ -562,14 +563,15 @@ func paint(canvas: Node2D, kind: int, foot: Vector2, height: float, phase: float
 		if seated:
 			var crop = clampf(seated_cut,0,float(f.rect[3]))
 			canvas.draw_texture_rect_region(texture(f.file),Rect2(0,0,f.rect[2],crop),Rect2(f.rect[0],f.rect[1],f.rect[2],crop),tint)
-		elif f.has("original_outline"):
+		elif f.has("original_outline") and not ForegroundOutline.enabled(canvas):
 			var outline = PackedVector2Array();var uvs = PackedVector2Array()
 			for point in f.original_outline:
 				var local = vector(point);outline.append(local)
 				uvs.append((Vector2(f.rect[0],f.rect[1]) + local) / texture(f.file).get_size())
 			canvas.draw_polygon(outline, PackedColorArray([tint]), uvs, texture(f.file))
 		else:
-			canvas.draw_texture_rect_region(texture(f.file), Rect2(Vector2.ZERO, Vector2(f.rect[2], f.rect[3])), Rect2(f.rect[0], f.rect[1], f.rect[2], f.rect[3]), tint)
+			ForegroundOutline.region(canvas, texture(f.file), Rect2(0, 0, f.rect[2], f.rect[3]),
+				Rect2(f.rect[0], f.rect[1], f.rect[2], f.rect[3]), tint)
 	if native_cape:
 		# Original cloth pose and UVs: palette modulation cannot delete limbs.
 		draw_source(canvas,key,"bat_cape_v129_bare" if bare_face or (not head.is_empty() and not preserve_source) else "bat_cape_v129",root,tint*Color(.32,.65,.60,1.0))

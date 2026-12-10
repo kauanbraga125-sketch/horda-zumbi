@@ -25,6 +25,7 @@ var tardis = Tardis.new()
 var hauntings = preload("res://scripts/sky_hauntings.gd").new()
 var pending = false
 var active = false
+var bill_rise_left := 0.0
 var pad_world = 0.0
 var age = 0.0
 var altitude = 0.0
@@ -50,6 +51,7 @@ var reform_left = 0.0
 var spacing: Dictionary = {}
 
 func reset() -> void:
+	bill_rise_left = 0.0
 	pending = false
 	active = false
 	pad_world = 0.0
@@ -104,6 +106,7 @@ func pass_launcher(r) -> void:
 		r.sewer.encounter.skip(r)
 
 func begin(r, member: Dictionary) -> void:
+	bill_rise_left = 0.0
 	pending = false
 	r.sewer.encounter.selected_sky()
 	active = true
@@ -131,6 +134,7 @@ func begin(r, member: Dictionary) -> void:
 	tardis.clear()
 	landing.clear()
 	reform_left = 0.0
+	r.webbound.deliveries.carry_over(r)
 	for e in r.entities:
 		if e.kind in ["civilian", "police", "soldier"] and e.state == "capture":
 			r.complete_capture(e)
@@ -149,6 +153,37 @@ func begin(r, member: Dictionary) -> void:
 	r.flights += 1
 	r.mission_stats.space_flights = int(r.mission_stats.get("space_flights", 0)) + 1
 	r.events.append({"type": "sky_launch", "x": pad_world - r.world_px, "y": r.FLOOR - PAD_HEIGHT})
+
+func begin_bill_inversion(r, member: Dictionary) -> void:
+	visual.warm()
+	pad_world = float(r.world_px) + float(member.x)
+	begin(r, member)
+	charges = 4
+	velocity = 227.0
+	bill_rise_left = 1.08
+	var pulled := 0
+	var candidates: Array[Dictionary] = []
+	for object: Dictionary in r.entities:
+		if object.taken or float(object.x) < float(member.x) - 58.0 or float(object.x) > float(r.view_right) + 242.0:
+			continue
+		if object.kind == "civilian" or MonsterCatalog.VEHICLES.has(object.kind):
+			candidates.append(object)
+	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return float(a.x) < float(b.x))
+	for object in candidates:
+		if pulled >= 4: break
+		if object.kind == "civilian":
+			object.taken = true
+			captures.add(r, Vector2(object.x, object.y - 53.0), int(member.id), "bill", int(object.variant), 0.30 + pulled * 0.17)
+			var extra: Dictionary = captures.active.back()
+			extra.from_vehicle = false
+			extra.rescued = false
+			extra.bill_reward = true
+			pulled += 1
+		else:
+			while pulled < 4 and not object.passengers.is_empty():
+				var variant := int(object.passengers.pop_front())
+				captures.add(r, Vector2(object.x, object.y - 92.0), int(member.id), "bill", variant, 0.30 + pulled * 0.17)
+				pulled += 1
 
 func impulse(r) -> void:
 	if charges <= 0: return
@@ -377,7 +412,7 @@ func update_contacts(r, travel: float, dt: float, previous_feet: Dictionary) -> 
 				touch_object(r, e, point, i)
 				break
 
-func advance(r, dt: float) -> void:
+func advance(r, dt: float, jump_held := false) -> void:
 	age += dt
 	cooldown = maxf(0.0, cooldown - dt)
 	impact_left = maxf(0.0, impact_left - dt)
@@ -398,7 +433,17 @@ func advance(r, dt: float) -> void:
 		if object_point(r, objects[i], age).x < r.view_left - 230.0: objects.remove_at(i)
 	while not bursts.is_empty() and age - float(bursts[0].at) > .85: bursts.pop_front()
 	for e in r.entities: e.x -= travel
-	velocity = maxf(-TERMINAL_FALL, velocity - GRAVITY * dt)
+	if bill_rise_left > 0.0:
+		bill_rise_left = maxf(0.0, bill_rise_left - dt)
+		velocity += (855.0 if jump_held else 650.0) * dt
+		var rise := maxf(0.0, float(velocity) * dt)
+		for object: Dictionary in r.entities:
+			if object.taken: continue
+			if object.kind in ["coin", "civilian", "crate", "bomb", "police", "soldier"] or MonsterCatalog.VEHICLES.has(object.kind):
+				object.y -= rise * (0.57 + float(int(object.id) % 5) * 0.19)
+				object.tilt += dt * (0.84 if int(object.id) % 2 == 0 else -0.78)
+	else:
+		velocity = maxf(-TERMINAL_FALL, velocity - GRAVITY * dt)
 	altitude = maxf(0.0, altitude + velocity * dt)
 	hauntings.advance(dt, altitude)
 	peak = maxf(peak, altitude)
@@ -444,6 +489,7 @@ func advance(r, dt: float) -> void:
 
 func finish(r) -> void:
 	if r.bird.rescue_pending():return
+	bill_rise_left = 0.0
 	tardis.settle(r, self)
 	captures.settle(r, self)
 	active = false

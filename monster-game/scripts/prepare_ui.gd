@@ -47,10 +47,11 @@ func camera_zoom(g) -> float:
 
 func sync_horde(g) -> void:
 	var count = initial_count(g)
-	if preview.members.size() == count: return
+	var starter := int(g.data.get("skin", 0))
+	if preview.members.size() == count and int(preview.members[0].kind) == starter: return
 	preview.members.clear();preview.cached_active = -1;preview.next_member_id = 0
 	for i in range(count):
-		preview.add_member(1 if i > 0 and i % 3 == 0 and 1 in g.data.owned else 0, false)
+		preview.add_member(starter if i == 0 else (1 if i % 3 == 0 and 1 in g.data.owned else 0), false)
 
 func update(g, dt: float) -> void:
 	clock += dt
@@ -180,6 +181,8 @@ func activate(g, id: String) -> void:
 		feedback.trigger(id, source, old_count);sync_horde(g)
 		g.sound.play("transform_fly" if id == "power_fly" else ("transform_mask" if id == "power_mask" else "perk"), -18)
 	else:
+		if status == "empty" and g.market_denies(HordeMeta.Economy.object_requirement(g.data, id)):
+			return
 		g.sound.play("ui_denied")
 		g.show_toast("JÁ ATIVADO PARA A PRÓXIMA PARTIDA." if status == "active" else ("A TRANSFORMAÇÃO DESTA PARTIDA JÁ FOI ATIVADA." if status == "conflict" else "SEM ESTOQUE. TOQUE EM VER OBJETOS PARA COMPRAR."))
 

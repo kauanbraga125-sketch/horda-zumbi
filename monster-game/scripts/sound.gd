@@ -82,6 +82,8 @@ func _ready() -> void :
 	for name in ["coin", "jump", "land", "recruit", "hit", "smash", "perk", "guard", "buy", "challenge", "finish", "voice_zombie", "voice_zombie_alt", "voice_skeleton", "voice_masked", "voice_fly", "death_zombie", "death_skeleton", "death_masked", "death_fly", "city_scream", "gunshot", "explosion", "tunnel", "soul_capture", "level_up", "ritual_fill", "metal_push", "glass_break", "civil_male", "civil_worker", "civil_female", "police_stop", "army_command", "transform_fly", "transform_mask", "revive", "car_crash", "car_horn", "car_approach_1", "car_approach_2"]:
 		clips[name] = load("res://assets/audio/" + name + ".ogg")
 	clips.power_warning = load("res://assets/audio/power-warning-v089.ogg")
+	for name in ["bone_clack", "bone_rattle"]:
+		clips[name] = AudioStreamOggVorbis.load_from_buffer(FileAccess.get_file_as_bytes("res://assets/audio/bone_spring/" + name + ".bin"))
 	clips.voice_masked = load("res://assets/audio/voice_masked_v4.ogg")
 	for i in range(1, 5):
 		for prefix in ["civil_new_", "zombie_chuckle_"]: clips[prefix + str(i)] = load("res://assets/audio/" + prefix + str(i) + ".ogg")
@@ -130,6 +132,9 @@ func _ready() -> void :
 		stream.data = FileAccess.get_file_as_bytes("res://assets/audio/v136/"+name+".pcm")
 		if name=="sewer_water": stream.loop_mode = AudioStreamWAV.LOOP_FORWARD;stream.loop_end = stream.data.size()/2
 		clips[name] = stream
+	for name in ["sopro","grito"]:
+		var stream = AudioStreamWAV.new();stream.format = AudioStreamWAV.FORMAT_16_BITS;stream.mix_rate = 32000;stream.stereo = false
+		stream.data = FileAccess.get_file_as_bytes("res://assets/audio/apito/"+name+".pcm");clips["apito_"+name] = stream
 	for name in ["sewer_rush","sewer_gate"]:
 		var stream = AudioStreamWAV.new();stream.format = AudioStreamWAV.FORMAT_16_BITS;stream.mix_rate = 32000;stream.stereo = false
 		stream.data = FileAccess.get_file_as_bytes("res://assets/audio/v137/"+name+".pcm")
@@ -138,6 +143,7 @@ func _ready() -> void :
 
 	for key in ["egg_crack","egg_hatch"]:
 		clips[key] = AudioStreamOggVorbis.load_from_buffer(FileAccess.get_file_as_bytes("res://assets/audio/v169/"+key+".bin"))
+	clips.chapel_bell = AudioStreamOggVorbis.load_from_buffer(FileAccess.get_file_as_bytes("res://assets/audio/cemiterio/capela-sino.bin"))
 
 func loop_player() -> AudioStreamPlayer:
 	var player = AudioStreamPlayer.new();player.bus = "HordeEffects";add_child(player);return player
@@ -231,7 +237,7 @@ func play(name: String, volume: float = -12) -> void :
 	chosen.bus = "HordeVoices" if voice else "HordeEffects"
 	chosen.stream = clips[name]
 	chosen.volume_db = clampf((-6 if voice else -10) + (volume + 17 if voice else volume + 12), -29, 0)
-	chosen.pitch_scale = 1.0 if name in ["perk", "finish", "challenge", "tunnel", "transform_fly", "transform_mask", "car_crash"] else randf_range(0.985, 1.025)
+	chosen.pitch_scale = 1.0 if name in ["perk", "finish", "challenge", "tunnel", "transform_fly", "transform_mask", "car_crash", "chapel_bell"] else randf_range(0.985, 1.025)
 	chosen.play()
 
 func course_music(run) -> String:

@@ -1,6 +1,8 @@
 class_name HordeMaskedApprovedSprite
 extends RefCounted
 
+const ForegroundOutline = preload("res://scripts/foreground_outline.gd")
+
 const ROOT = "res://assets/art/masked_v104/"
 const CELL = Vector2(512, 512)
 const COLUMNS = 4
@@ -88,5 +90,5 @@ func paint(canvas: Node2D, foot: Vector2, height: float, phase: float, state: St
 	var frame = frame_for(state, phase, time, landing, air_age, vertical_speed)
 	var region = Rect2(Vector2(frame % COLUMNS, int(frame / COLUMNS)) * CELL, CELL)
 	canvas.draw_set_transform(foot, 0.0, Vector2(-1.0 if reverse else 1.0, 1.0))
-	canvas.draw_texture_rect_region(texture_for_frame(clip, frame), draw_rect(height), region, tint)
+	ForegroundOutline.region(canvas, texture_for_frame(clip, frame), draw_rect(height), region, tint)
 	canvas.draw_set_transform(Vector2.ZERO)
