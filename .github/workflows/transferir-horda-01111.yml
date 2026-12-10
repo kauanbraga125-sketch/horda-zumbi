@@ -1,0 +1,37 @@
+name: Transferir o Horda Zumbi 0.11.11
+on:
+  push:
+    branches: [publicacao/v0.11.11-transferencia]
+    paths: ['transferencia-horda/manifesto.json']
+permissions:
+  contents: write
+  actions: write
+jobs:
+  transferir:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: transferencia-horda
+      - name: Verificar e importar os objetos do projeto
+        shell: bash
+        run: |
+          set -euo pipefail
+          commit="$(jq -er .commit transferencia-horda/manifesto.json)"
+          base="$(jq -er .base transferencia-horda/manifesto.json)"
+          digest="$(jq -er .sha256 transferencia-horda/manifesto.json)"
+          [[ "$commit" =~ ^[a-f0-9]{40}$ && "$base" =~ ^[a-f0-9]{40}$ && "$digest" =~ ^[a-f0-9]{64}$ ]]
+          pack="$RUNNER_TEMP/horda-recuperada.pack"
+          cat transferencia-horda/parte-*.pack > "$pack"
+          printf '%s  %s\n' "$digest" "$pack" | sha256sum -c -
+          git fetch --no-tags --depth 1 origin "$base" refs/heads/release/v0.11.6-historia-e-mercado refs/heads/salvamentos/v0.11.9-reliquia
+          git index-pack --stdin < "$pack"
+          test "$(git rev-parse "$commit^")" = "$base"
+          git show "$commit:monster-game/project.godot" | grep -Fx 'config/version="0.11.11"'
+          git push origin "$commit:refs/heads/release/v0.11.11-cidade-vigia"
+          echo "Fontes publicados no commit $commit." >> "$GITHUB_STEP_SUMMARY"
+      - name: Iniciar compilação e publicar o APK depois dos testes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run horda-compilar-apk.yml --repo "$GITHUB_REPOSITORY" --ref release/v0.11.11-cidade-vigia --field publicar=true
