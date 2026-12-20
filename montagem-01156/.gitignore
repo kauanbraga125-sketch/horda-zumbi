@@ -1,0 +1,21 @@
+# A assinatura e o progresso do jogador ficam fora do repositório.
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+*.jks
+*.apk
+*.aab
+*.idsig
+*.env
+.env.*
+**/.godot/export_credentials.cfg
+**/.godot/editor/
+**/export_credentials.cfg
+**/__pycache__/
+*.pyc
+*.save
+*.bak
+.DS_Store
+Thumbs.db
