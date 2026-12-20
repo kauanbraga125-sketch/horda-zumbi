@@ -1,0 +1,19 @@
+{
+  "name": "Estática",
+  "fps": 36,
+  "length_seconds": 2.0,
+  "loop": true,
+  "frames": 72,
+  "columns": 8,
+  "rows": 9,
+  "frame_size": [
+    340,
+    242
+  ],
+  "pivot_px": [
+    197,
+    123
+  ],
+  "world_scale": 0.46,
+  "texture": "Estatica_Voo.webp.bin"
+}

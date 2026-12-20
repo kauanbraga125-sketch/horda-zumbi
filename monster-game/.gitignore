@@ -1,0 +1,13 @@
+.godot/
+build/
+validation/
+__pycache__/
+*.pyc
+*.apk
+*.idsig
+*.keystore
+*.jks
+.godot/export_credentials.cfg
+*.pem
+*.p12
+*.key
