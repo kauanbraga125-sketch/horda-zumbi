@@ -1,26 +1,100 @@
-name: Horda Zumbi — catalogar arquivos públicos do Godot
+name: Horda Zumbi — cópia editável 0.11.56
 on:
   push:
     branches: [preparo-godot-0.11.56]
     paths: ['.github/workflows/horda-projeto-01156.yml']
 permissions:
   contents: read
+concurrency:
+  group: copia-horda-godot-01156
+  cancel-in-progress: false
+env:
+  RAMO: projeto-godot-0.11.56
+  ARVORE: 7317a854abdabeed609044440db4bfb92824e511
+
 jobs:
-  catalogo:
+  projeto:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    if: github.repository == 'kauanbraga125-sketch/horda-zumbi'
+    timeout-minutes: 20
+    permissions:
+      contents: write
     steps:
-      - name: Conferir os arquivos de referência já publicados
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          sparse-checkout: |
+            montagem-01156
+            monster-game
+      - name: Conferir os bytes de entrada da versão pública
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          gh api "repos/$GITHUB_REPOSITORY/git/trees/8020557ea5d5b2f7a41f5543087c13d88fd30766?recursive=1" > base.json
-          jq -e '.truncated == false' base.json
-          jq -c '[.tree[] | select(.type=="blob" and (.path | startswith("monster-game/"))) | [.sha,.path,.size]]' base.json > catalogo.json
-          jq 'length' catalogo.json
-      - uses: actions/upload-artifact@v4
-        with:
-          name: catalogo-godot
-          path: catalogo.json
-          retention-days: 1
+          cat montagem-01156/blocos/*.bin > "$RUNNER_TEMP/complemento.zip"
+          cd "$RUNNER_TEMP"
+          echo '94403faa1e69051abfb408c0071019d345ec79fb00578b8922eb3361faca531a  complemento.zip' | sha256sum -c -
+          gh release download v0.11.56 -R "$GITHUB_REPOSITORY" -p 'Horda-Zumbi-0.11.56-ARM64.apk' -O jogo.apk
+          echo 'c73d7be17b64e76c78c5d8de6eee52872676e70db7812962a4f3ab5984fd95fd  jogo.apk' | sha256sum -c -
+      - name: Montar os arquivos originais, o guia e o assistente de edição
+        run: |
+          set -euo pipefail
+          python3 -I montagem-01156/reconstruir.py "$PWD" "$RUNNER_TEMP/jogo.apk" "$RUNNER_TEMP/complemento.zip" "$RUNNER_TEMP/projeto" "$PWD/montagem-01156"
+          cd "$RUNNER_TEMP/projeto"
+          sha256sum -c --quiet SHA256SUMS
+          test "$(find . -type f | wc -l)" -eq 3870
+          grep -Fx 'config/version="0.11.56"' monster-game/project.godot
+      - name: Publicar somente a árvore conferida em uma branch independente
+        run: |
+          set -euo pipefail
+          ultimo="$(git ls-remote origin "refs/heads/$RAMO" | cut -f1)"
+          if [[ -n "$ultimo" ]]; then
+            git fetch --no-tags origin "refs/heads/$RAMO"
+            test "$(git rev-parse 'FETCH_HEAD^{tree}')" = "$ARVORE"
+            echo "Cópia já publicada em $ultimo"
+            exit 0
+          fi
+          gitdir="$GITHUB_WORKSPACE/.git"
+          export GIT_INDEX_FILE="$RUNNER_TEMP/edicao.index"
+          cd "$RUNNER_TEMP/projeto"
+          gitproj() { git -c core.sparseCheckout=false -c core.autocrlf=false --git-dir="$gitdir" --work-tree="$PWD" "$@"; }
+          gitproj read-tree --empty
+          gitproj add -f -- .
+          tree="$(gitproj write-tree)"
+          echo "Árvore montada $tree"
+          if [[ "$tree" != "$ARVORE" ]]; then
+            gitproj ls-files -s | grep -E 'retomar/|README.md|100755|\.gitattributes|\.gitignore'
+            exit 1
+          fi
+          commit="$(gitproj -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit-tree "$tree" -m 'Horda Zumbi 0.11.56 — Cidade em Caos, projeto Godot completo')"
+          gitproj push origin "$commit:refs/heads/$RAMO"
+          test "$(gitproj ls-remote origin "refs/heads/$RAMO" | cut -f1)" = "$commit"
+          echo "Projeto publicado em $commit"
+  baixar-e-testar:
+    needs: projeto
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions: {}
+    steps:
+      - name: Baixar o ZIP público que o jogador usará e conferir os arquivos
+        run: |
+          set -euo pipefail
+          url="https://github.com/$GITHUB_REPOSITORY/archive/refs/heads/$RAMO.zip"
+          curl --fail --retry 4 --retry-all-errors -LsS --proto '=https' "$url" -o projeto.zip
+          stat -c 'ZIP público %s bytes' projeto.zip
+          unzip -q projeto.zip -d projeto
+          cd projeto/*/
+          sha256sum --check --quiet SHA256SUMS
+          git init -q
+          git -c core.autocrlf=false add -f -- .
+          test "$(git write-tree)" = "$ARVORE"
+          echo "Download público íntegro $url"
+          echo "PROJETO=$PWD" >> "$GITHUB_ENV"
+      - name: Abrir uma cópia editável no Godot 4.5.1 e testar o capítulo 2
+        run: |
+          set -euo pipefail
+          cd "$PROJETO"
+          bash monster-game/tools/android/baixar_ferramentas.sh "$RUNNER_TEMP/godot" --so-godot
+          python3 retomar/verificar.py . --godot "$RUNNER_TEMP/godot/Godot_v4.5.1-stable_linux.x86_64" --preparar "$RUNNER_TEMP/edicao" --completo
+          test -f "$RUNNER_TEMP/edicao/project.godot"
+          echo 'Godot 4.5.1 e campanha conferidos.'
