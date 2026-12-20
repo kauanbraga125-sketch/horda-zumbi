@@ -1,0 +1,26 @@
+name: Horda Zumbi — catalogar arquivos públicos do Godot
+on:
+  push:
+    branches: [preparo-godot-0.11.56]
+    paths: ['.github/workflows/horda-projeto-01156.yml']
+permissions:
+  contents: read
+jobs:
+  catalogo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - name: Conferir os arquivos de referência já publicados
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api "repos/$GITHUB_REPOSITORY/git/trees/8020557ea5d5b2f7a41f5543087c13d88fd30766?recursive=1" > base.json
+          jq -e '.truncated == false' base.json
+          jq -c '[.tree[] | select(.type=="blob" and (.path | startswith("monster-game/"))) | [.sha,.path,.size]]' base.json > catalogo.json
+          jq 'length' catalogo.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: catalogo-godot
+          path: catalogo.json
+          retention-days: 1
