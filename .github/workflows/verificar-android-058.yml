@@ -28,19 +28,22 @@ jobs:
           df -h "$RUNNER_TEMP"
           if [[ -e /dev/kvm ]]; then sudo setfacl -m "u:$USER:rw" /dev/kvm; fi
           sudo apt-get -qq update
-          sudo apt-get install --no-install-recommends -y -qq libpulse0 libnss3 libx11-xcb1 libxcomposite1 libxdamage1 libxtst6 libxcursor1 libxi6 libxkbcommon-x11-0 libglu1-mesa libxrandr2 libxfixes3 libxcb-cursor0 libvulkan1 > /dev/null
-          image='system-images;android-35;google_apis;x86_64'
+          sudo apt-get install --no-install-recommends -y -qq libpulse0 xvfb xauth libgl1-mesa-dri mesa-utils libnss3 libx11-xcb1 libxcomposite1 libxdamage1 libxtst6 libxcursor1 libxi6 libxkbcommon-x11-0 libglu1-mesa libxrandr2 libxfixes3 libxcb-cursor0 libvulkan1 > /dev/null
+          image='system-images;android-30;google_apis;x86_64'
           sdkmanager --install "$image" "emulator" "platform-tools" >/dev/null
           echo no | avdmanager create avd -f -n industria -k "$image" -d pixel_4
           printf '\ndisk.dataPartition.size=4096M\nhw.ramSize=4096\nhw.keyboard=yes\n' >> "$ANDROID_AVD_HOME/industria.avd/config.ini"
-          export QT_QPA_PLATFORM=offscreen
+          Xvfb :96 -screen 0 1280x720x24 -nolisten tcp > "$RUNNER_TEMP/xvfb.log" 2>&1 &
+          export DISPLAY=:96 LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe
+          sleep 1
+          glxinfo -B | head -22 || true
           ldd "$ANDROID_HOME/emulator/qemu/linux-x86_64/qemu-system-x86_64" | grep "not found" || true
           emulator -version
           emulator -accel-check || true
           emulator -list-avds
           adb start-server
           log="$RUNNER_TEMP/boot.log"
-          for driver in swangle software; do
+          for driver in host swangle; do
             "$ANDROID_HOME/emulator/emulator" -avd industria -port 5554 -no-boot-anim -no-audio -no-window -no-snapshot -gpu "$driver" -camera-back none -camera-front none > "$log" 2>&1 &
             emu=$!
             sleep 6
@@ -74,10 +77,10 @@ jobs:
           }
           adb shell dumpsys activity activities | grep -i 'ResumedActivity' | head -2 || true
           echo ANDROID_ABRIU_HORDA_058
-          adb exec-out screencap -p > horda-058-android15.png
+          adb exec-out screencap -p > horda-058-android11.png
       - name: Guardar a tela do emulador de teste
         uses: actions/upload-artifact@v4
         with:
           name: abertura-android-058
-          path: horda-058-android15.png
+          path: horda-058-android11.png
           retention-days: 3
