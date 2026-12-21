@@ -1,5 +1,8 @@
 # Horda Zumbi • 0.11.58
 
+[Baixar o APK para Android ARM64](https://github.com/kauanbraga125-sketch/horda-zumbi/releases/download/v0.11.58/Horda-Zumbi-0.11.58-ARM64.apk) · [Resultados dos testes](TESTES-ANDROID.md)
+
+
 **Capítulo 3 · Zona Industrial · 21/12/2026**  
 Esta é a cópia editável do jogo completo, com os capítulos anteriores. A branch de retomada é [projeto-godot-0.11.58-capitulo-3](https://github.com/kauanbraga125-sketch/horda-zumbi/tree/projeto-godot-0.11.58-capitulo-3). A branch padrão contém uma versão anterior.
 
