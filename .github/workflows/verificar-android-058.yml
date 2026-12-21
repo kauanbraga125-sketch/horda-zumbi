@@ -1,4 +1,4 @@
-name: Horda Zumbi • iniciar a Indústria no Android
+name: Horda Zumbi • abertura e toques no Android 15
 on:
   push:
     branches: [entrega/android-0.11.58]
@@ -28,22 +28,19 @@ jobs:
           df -h "$RUNNER_TEMP"
           if [[ -e /dev/kvm ]]; then sudo setfacl -m "u:$USER:rw" /dev/kvm; fi
           sudo apt-get -qq update
-          sudo apt-get install --no-install-recommends -y -qq libpulse0 xvfb xauth libgl1-mesa-dri mesa-utils libnss3 libx11-xcb1 libxcomposite1 libxdamage1 libxtst6 libxcursor1 libxi6 libxkbcommon-x11-0 libglu1-mesa libxrandr2 libxfixes3 libxcb-cursor0 libvulkan1 > /dev/null
-          image='system-images;android-30;google_apis;x86_64'
+          sudo apt-get install --no-install-recommends -y -qq libpulse0 libnss3 libx11-xcb1 libxcomposite1 libxdamage1 libxtst6 libxcursor1 libxi6 libxkbcommon-x11-0 libglu1-mesa libxrandr2 libxfixes3 libxcb-cursor0 libvulkan1 > /dev/null
+          image='system-images;android-35;google_apis;x86_64'
           sdkmanager --install "$image" "emulator" "platform-tools" >/dev/null
           echo no | avdmanager create avd -f -n industria -k "$image" -d pixel_4
           printf '\ndisk.dataPartition.size=4096M\nhw.ramSize=4096\nhw.keyboard=yes\n' >> "$ANDROID_AVD_HOME/industria.avd/config.ini"
-          Xvfb :96 -screen 0 1280x720x24 -nolisten tcp > "$RUNNER_TEMP/xvfb.log" 2>&1 &
-          export DISPLAY=:96 LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe
-          sleep 1
-          glxinfo -B | head -22 || true
+          export QT_QPA_PLATFORM=offscreen
           ldd "$ANDROID_HOME/emulator/qemu/linux-x86_64/qemu-system-x86_64" | grep "not found" || true
           emulator -version
           emulator -accel-check || true
           emulator -list-avds
           adb start-server
           log="$RUNNER_TEMP/boot.log"
-          for driver in host swangle; do
+          for driver in swangle software; do
             "$ANDROID_HOME/emulator/emulator" -avd industria -port 5554 -no-boot-anim -no-audio -no-window -no-snapshot -gpu "$driver" -camera-back none -camera-front none > "$log" 2>&1 &
             emu=$!
             sleep 6
@@ -77,10 +74,40 @@ jobs:
           }
           adb shell dumpsys activity activities | grep -i 'ResumedActivity' | head -2 || true
           echo ANDROID_ABRIU_HORDA_058
-          adb exec-out screencap -p > horda-058-android11.png
+          pkg=com.kauan.noitedahorda.industria
+          pid="$(adb shell pidof "$pkg" | tr -d '\r')"
+          capturar() {
+            adb shell pidof "$pkg" | tr -d '\r' | grep -Fxq "$pid"
+            adb exec-out screencap -p > "$1.png"
+          }
+          adb shell uiautomator dump /sdcard/inicial.xml >/dev/null 2>&1 || true
+          if adb shell cat /sdcard/inicial.xml | grep -qE 'Got it|immersive_cling|immersive_mode|immersive_confirmation'; then
+            adb shell input tap 974 329
+          elif adb shell dumpsys window windows | grep -qi 'ImmersiveModeConfirmation'; then
+            adb shell input tap 974 329
+          fi
+          sleep 3
+          capturar 01-menu
+          adb shell input tap 803 538
+          sleep 6
+          capturar 02-freeplay
+          adb shell input tap 620 370
+          sleep 4
+          capturar 03-toque
+          for i in 1 2 3 4; do
+            adb shell input swipe 780 430 780 430 410
+            sleep 1
+            capturar "04-salto-$i"
+          done
+          adb shell dumpsys meminfo "$pkg" | grep -E 'TOTAL PSS|TOTAL RSS' || true
+          adb shell dumpsys activity activities | grep 'ResumedActivity' | head -2 || true
+          adb logcat -d --pid="$pid" -v brief > "$RUNNER_TEMP/partida.log"
+          if grep -E 'SCRIPT ERROR|FATAL EXCEPTION|HORDA_BOOT_FAIL|Parse Error' "$RUNNER_TEMP/partida.log"; then exit 1; fi
+          echo HORDA_TOQUES_PROCESSO_ATIVO
       - name: Guardar a tela do emulador de teste
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: abertura-android-058
-          path: horda-058-android11.png
+          path: '*.png'
           retention-days: 3
