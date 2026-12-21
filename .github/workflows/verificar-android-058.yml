@@ -29,10 +29,10 @@ jobs:
           if [[ -e /dev/kvm ]]; then sudo setfacl -m "u:$USER:rw" /dev/kvm; fi
           sudo apt-get -qq update
           sudo apt-get install --no-install-recommends -y -qq libpulse0 libnss3 libx11-xcb1 libxcomposite1 libxdamage1 libxtst6 libxcursor1 libxi6 libxkbcommon-x11-0 libglu1-mesa libxrandr2 libxfixes3 libxcb-cursor0 libvulkan1 > /dev/null
-          image='system-images;android-30;google_apis;x86_64'
+          image='system-images;android-35;google_apis;x86_64'
           sdkmanager --install "$image" "emulator" "platform-tools" >/dev/null
           echo no | avdmanager create avd -f -n industria -k "$image" -d pixel_4
-          printf '\ndisk.dataPartition.size=4096M\nhw.ramSize=3072\nhw.keyboard=yes\n' >> "$ANDROID_AVD_HOME/industria.avd/config.ini"
+          printf '\ndisk.dataPartition.size=4096M\nhw.ramSize=4096\nhw.keyboard=yes\n' >> "$ANDROID_AVD_HOME/industria.avd/config.ini"
           export QT_QPA_PLATFORM=offscreen
           ldd "$ANDROID_HOME/emulator/qemu/linux-x86_64/qemu-system-x86_64" | grep "not found" || true
           emulator -version
@@ -40,7 +40,7 @@ jobs:
           emulator -list-avds
           adb start-server
           log="$RUNNER_TEMP/boot.log"
-          for driver in swiftshader software; do
+          for driver in swangle software; do
             "$ANDROID_HOME/emulator/emulator" -avd industria -port 5554 -no-boot-anim -no-audio -no-window -no-snapshot -gpu "$driver" -camera-back none -camera-front none > "$log" 2>&1 &
             emu=$!
             sleep 6
@@ -61,19 +61,23 @@ jobs:
           adb shell settings put global window_animation_scale 0
           adb shell settings put global transition_animation_scale 0
           adb shell settings put global animator_duration_scale 0
+          adb shell wm size 720x1280
+          adb shell wm density 280
           adb shell df -h /data
           adb logcat -c
           bash testar.sh jogo.apk || {
+            adb logcat -b crash -d | grep -E 'DEBUG|libc|FATAL|libgodot' | tail -54 || true
+            adb logcat -d -s godot:* | tail -55 || true
             adb shell dumpsys activity activities | grep -i -E 'ResumedActivity|noitedahorda' | tail -8 || true
-            adb logcat -d | grep -E 'godot|HORDA_BOOT|SCRIPT ERROR|FATAL EXCEPTION|noitedahorda|Fatal signal|GLES' | tail -80 || true
+            adb logcat -d | grep -E 'godot|HORDA_BOOT|SCRIPT ERROR|FATAL EXCEPTION|noitedahorda|Fatal signal|GLES' | tail -12 || true
             exit 1
           }
           adb shell dumpsys activity activities | grep -i 'ResumedActivity' | head -2 || true
           echo ANDROID_ABRIU_HORDA_058
-          adb exec-out screencap -p > horda-058-android11.png
+          adb exec-out screencap -p > horda-058-android15.png
       - name: Guardar a tela do emulador de teste
         uses: actions/upload-artifact@v4
         with:
           name: abertura-android-058
-          path: horda-058-android11.png
+          path: horda-058-android15.png
           retention-days: 3
