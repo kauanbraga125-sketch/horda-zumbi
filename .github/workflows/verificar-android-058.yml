@@ -91,14 +91,18 @@ jobs:
           adb shell input tap 803 538
           sleep 6
           capturar 02-freeplay
-          adb shell input tap 620 370
-          sleep 4
-          capturar 03-toque
-          for i in 1 2 3 4; do
-            adb shell input swipe 780 430 780 430 410
-            sleep 1
+          adb shell input tap 1069 669
+          sleep 3
+          capturar 03-corrida
+          for i in 1 2 3 4 5; do
+            adb shell input swipe 780 430 780 430 490
+            sleep 0.18
             capturar "04-salto-$i"
+            sleep .8
           done
+          adb shell input tap 1203 39
+          sleep 2
+          capturar 05-pausa
           adb shell dumpsys meminfo "$pkg" | grep -E 'TOTAL PSS|TOTAL RSS' || true
           adb shell dumpsys activity activities | grep 'ResumedActivity' | head -2 || true
           adb logcat -d --pid="$pid" -v brief > "$RUNNER_TEMP/partida.log"
