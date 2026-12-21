@@ -1,0 +1,70 @@
+name: Horda Zumbi • iniciar a Indústria no Android
+on:
+  push:
+    branches: [entrega/android-0.11.58]
+    paths: ['.github/workflows/verificar-android-058.yml']
+permissions:
+  contents: read
+jobs:
+  android:
+    if: github.repository == 'kauanbraga125-sketch/horda-zumbi'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 13
+    steps:
+      - name: Recuperar os arquivos verificados da versão 0.11.58
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 4 --retry-all-errors --proto '=https' 'https://github.com/kauanbraga125-sketch/horda-zumbi/releases/download/v0.11.58/Horda-Zumbi-0.11.58-ARM64.apk' -o jogo.apk
+          curl -fLsS --retry 4 --proto '=https' 'https://raw.githubusercontent.com/kauanbraga125-sketch/horda-zumbi/8f23b103d52be59f270f1d18bbf2b27abdb07925/android/testar_aparelho.sh' -o testar.sh
+          printf '%s  jogo.apk\n%s  testar.sh\n' '3787d4292dc62aabf625cbd3f341f7a0412f210d08ca8c7e9d5b8ebbbd8f4200' 'a79ffae5fdada3c62cc9e29122bd836262b1c6784f6d696508ce8b42210ad23e' | sha256sum -c -
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
+      - name: Iniciar Android e conferir a abertura do jogo
+        run: |
+          set -euo pipefail
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          df -h "$RUNNER_TEMP"
+          if [[ -e /dev/kvm ]]; then sudo setfacl -m "u:$USER:rw" /dev/kvm; fi
+          image='system-images;android-30;google_apis;x86_64'
+          sdkmanager --install "$image" "emulator" "platform-tools" >/dev/null
+          echo no | avdmanager create avd -f -n industria -k "$image" -d pixel_4
+          printf '\ndisk.dataPartition.size=4096M\nhw.ramSize=3072\nhw.keyboard=yes\n' >> "$ANDROID_AVD_HOME/industria.avd/config.ini"
+          export QT_QPA_PLATFORM=offscreen
+          export ANDROID_EMULATOR_USE_SYSTEM_LIBS=1
+          emulator -version
+          emulator -accel-check || true
+          emulator -list-avds
+          adb start-server
+          log="$RUNNER_TEMP/boot.log"
+          for driver in swiftshader software; do
+            "$ANDROID_HOME/emulator/emulator" -avd industria -port 5554 -no-boot-anim -no-audio -no-window -no-snapshot -gpu "$driver" -no-metrics -camera-back none -camera-front none > "$log" 2>&1 &
+            emu=$!
+            sleep 6
+            if kill -0 "$emu" 2>/dev/null; then break; fi
+            tail -45 "$log"
+          done
+          trap 'tail -40 "$log"; kill "$emu" 2>/dev/null || true' EXIT
+          kill -0 "$emu"
+          for n in $(seq 1 110); do
+            kill -0 "$emu"
+            if timeout 4 adb shell getprop sys.boot_completed 2>/dev/null | grep -q 1; then break; fi
+            sleep 2
+          done
+          adb devices
+          adb shell getprop sys.boot_completed | grep -q 1
+          adb shell getprop ro.product.cpu.abilist
+          adb shell input keyevent 82 || true
+          adb shell settings put global window_animation_scale 0
+          adb shell settings put global transition_animation_scale 0
+          adb shell settings put global animator_duration_scale 0
+          adb shell df -h /data
+          adb logcat -c
+          bash testar.sh jogo.apk || {
+            adb shell dumpsys activity activities | grep -i -E 'ResumedActivity|noitedahorda' | tail -8 || true
+            adb logcat -d | grep -E 'godot|HORDA_BOOT|SCRIPT ERROR|FATAL EXCEPTION|noitedahorda|Fatal signal|GLES' | tail -80 || true
+            exit 1
+          }
+          adb shell dumpsys activity activities | grep -i 'ResumedActivity' | head -2 || true
+          echo ANDROID_ABRIU_HORDA_058
