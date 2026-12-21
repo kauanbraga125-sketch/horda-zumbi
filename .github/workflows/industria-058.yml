@@ -1,0 +1,94 @@
+name: Horda Zumbi 0.11.58 • Android ARM64
+on:
+  push:
+    branches: [entrega/android-0.11.58]
+    paths: ['.github/workflows/industria-058.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: horda-entrega-0-11-58
+  cancel-in-progress: false
+env:
+  APK: Horda-Zumbi-0.11.58-ARM64.apk
+  EXPECTED: 3787d4292dc62aabf625cbd3f341f7a0412f210d08ca8c7e9d5b8ebbbd8f4200
+  REV: 8f23b103d52be59f270f1d18bbf2b27abdb07925
+  TAG: v0.11.58
+jobs:
+  publicar:
+    if: github.repository == 'kauanbraga125-sketch/horda-zumbi' && github.ref == 'refs/heads/entrega/android-0.11.58'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 8f23b103d52be59f270f1d18bbf2b27abdb07925
+          persist-credentials: false
+      - name: Conferir o projeto e recuperar o APK original
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -B verificar.py
+          /usr/bin/python3 -B android/restaurar_apk.py
+          cd dist
+          printf '%s  %s\n' "$EXPECTED" "$APK" > SHA256SUMS.txt
+          sha256sum --check SHA256SUMS.txt
+          unzip -tq "$APK"
+      - name: Conferir o APK com as ferramentas Android
+        run: |
+          set -euo pipefail
+          export LC_ALL=C
+          tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          "$tools/apksigner" verify --verbose --print-certs "dist/$APK" | tee "$RUNNER_TEMP/apk-058.txt"
+          grep -Fiq 'certificate SHA-256 digest: 41f8860f09c7689690e869132a8a2c540e088d3086da29a63fa8c8b7a7619c98' "$RUNNER_TEMP/apk-058.txt"
+          "$tools/aapt" dump badging "dist/$APK" > "$RUNNER_TEMP/info.txt"
+          grep -E '^(package:|sdkVersion:|native-code:|application-label:)' "$RUNNER_TEMP/info.txt"
+          grep -Fq "package: name='com.kauan.noitedahorda.industria' versionCode='251' versionName='0.11.58'" "$RUNNER_TEMP/info.txt"
+          grep -Fq "native-code: 'arm64-v8a'" "$RUNNER_TEMP/info.txt"
+      - name: Publicar prévia nova sem substituir versões existentes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if ! gh release view "$TAG" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$TAG" -R "$GITHUB_REPOSITORY" "dist/$APK" dist/SHA256SUMS.txt \
+              --target "$REV" --prerelease --title "Horda Zumbi 0.11.58 — Zona Industrial" \
+              --notes "Capítulo 3 com três fases e sete cenários. Android ARM64. Instala ao lado do jogo anterior. Transfira seu progresso pelo menu Configurações. [Projeto completo e instruções](https://github.com/kauanbraga125-sketch/horda-zumbi/tree/projeto-godot-0.11.58-capitulo-3)."
+          fi
+          gh release view "$TAG" -R "$GITHUB_REPOSITORY" --json url,assets,isDraft,isPrerelease
+      - name: Testar download público
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 5 --retry-all-errors --proto '=https' "https://github.com/kauanbraga125-sketch/horda-zumbi/releases/download/v0.11.58/Horda-Zumbi-0.11.58-ARM64.apk" -o "$RUNNER_TEMP/$APK"
+          cmp "dist/$APK" "$RUNNER_TEMP/$APK"
+          echo "APK_PUBLICO_058_OK"
+  emulador:
+    needs: publicar
+    if: github.repository == 'kauanbraga125-sketch/horda-zumbi'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 8f23b103d52be59f270f1d18bbf2b27abdb07925
+          persist-credentials: false
+          sparse-checkout: android
+      - name: Instalar o APK de distribuição e confirmar chegada ao menu
+        run: |
+          set -euo pipefail
+          curl -fLsS --retry 4 --retry-all-errors --proto '=https' "https://github.com/kauanbraga125-sketch/horda-zumbi/releases/download/v0.11.58/Horda-Zumbi-0.11.58-ARM64.apk" -o "$RUNNER_TEMP/$APK"
+          printf '%s  %s\n' "$EXPECTED" "$RUNNER_TEMP/$APK" | sha256sum --check -
+          export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
+          if [[ -e /dev/kvm ]]; then sudo setfacl -m "u:$USER:rw" /dev/kvm; fi
+          image='system-images;android-31;google_apis;x86_64'
+          sdkmanager 'platform-tools' 'emulator' "$image" >/dev/null
+          echo no | avdmanager create avd -n horda058 -k "$image" -d pixel_4
+          emulator -avd horda058 -no-boot-anim -gpu swiftshader_indirect -no-snapshot -no-window -no-audio -memory 4096 -partition-size 5120 > "$RUNNER_TEMP/emulador.log" 2>&1 &
+          emu=$!
+          trap 'kill "$emu" 2>/dev/null || true' EXIT
+          timeout 220 adb wait-for-device
+          timeout 250 bash -c 'until adb shell getprop sys.boot_completed | grep -q 1; do sleep 3; done'
+          adb shell input keyevent 82 || true
+          bash android/testar_aparelho.sh "$RUNNER_TEMP/$APK"
+          echo ANDROID_ABRIU_HORDA_058
