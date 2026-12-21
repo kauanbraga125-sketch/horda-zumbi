@@ -12,7 +12,9 @@ static var skyline: Array = []
 static func warm() -> void:
 	if texture != null: return
 	# Raw WebP and JSON are explicitly included in Android exports.
-	var image = Image.load_from_file(ART)
+	var image := Image.new()
+	var err := image.load_webp_from_buffer(FileAccess.get_file_as_bytes(ART))
+	assert(err == OK)
 	assert(image != null and not image.is_empty())
 	texture = ImageTexture.create_from_image(image)
 

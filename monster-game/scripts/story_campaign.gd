@@ -5,6 +5,9 @@ const Cemetery = preload("res://scripts/cemetery_mission.gd")
 const City = preload("res://scripts/city_story_course.gd")
 const CITY_CHAPTER := 1
 const GATE_CHAPTER := 3
+const INDUSTRIA := 2
+const Fabrica = preload("res://scripts/industria/roteiro.gd")
+var fase_fabrica := 0
 const ROUTE_VERSION := 2
 const DIFFICULTIES := ["LEVE", "NORMAL", "DIFÍCIL"]
 const CHAPTERS := [
@@ -14,9 +17,9 @@ const CHAPTERS := [
 	{"name": "Cidade em Caos", "area": 1, "meters": 185, "goal": "coins", "target": 8,
 		"stages": [1, 2, 4], "brief": "Siga o chamado de Lia e encontre um caminho até a Torre do Relógio.",
 		"ending": "Lia está a salvo. O Vulto alcançou a fábrica."},
-	{"name": "Indústria", "area": 2, "meters": 225, "goal": "jumps", "target": 2,
-		"stages": [2, 4, 6], "brief": "A fábrica voltou a funcionar sem ninguém lá dentro. Cruze o pátio e complete dois saltos sem perder o ritmo.",
-		"ending": "Os cabos da fábrica terminam no Portão do Chefe."},
+	{"name": "Indústria", "area": 2, "meters": 0, "goal": "industrial", "target": 3,
+		"stages": [2, 4, 6], "brief": "A fábrica voltou a funcionar. Liberte as aves, recupere os relés e enfrente o Fundidor.",
+		"ending": "O Fundidor caiu. No Vale das Anomalias, o Vulto ainda força o portão."},
 	# O vale é a paisagem da aproximação ao portão. A área continua disponível no modo livre.
 	{"name": "Portão do Chefe", "area": MonsterCatalog.VALE_ANOMALIAS, "meters": 340, "goal": "recruits", "target": 3,
 		"approach_meters": 61, "approach_speed_scale": 0.76,
@@ -39,7 +42,8 @@ var preview_draw:=0
 static func defaults() -> Dictionary:
 	return {"route_version": ROUTE_VERSION, "legacy_airport": false, "energy": Economy.START_ENERGY, "claim_day": -1, "cleared": 0,
 		"difficulty": 1, "cemetery_pass": -1, "chapter_pass": -1, "market_intro": false,
-		"avenue_medals": 0, "city_cleared": 0, "city_horde": [], "city_chase_seen": false, "city_chase_revision": 0}
+		"avenue_medals": 0, "city_cleared": 0, "city_horde": [], "industrial_done": 0, "industrial_tunnel": 0, "industrial_meters": 0,
+		"industrial_bird": false, "industrial_horde": [], "city_chase_seen": false, "city_chase_revision": 0}
 
 static func restore(raw: Variant) -> Dictionary:
 	var state := defaults()
@@ -74,6 +78,19 @@ static func restore(raw: Variant) -> Dictionary:
 			for entry in saved.slice(0, 200):
 				if (entry is int or entry is float) and float(entry) in [0.0, 1.0, 2.0, 3.0]:
 					state.city_horde.append(int(entry))
+	if state.cleared > INDUSTRIA:
+		state.industrial_done = 3
+	elif state.cleared == INDUSTRIA:
+		state.industrial_done = clampi(number(raw, "industrial_done", 0), 0, 2)
+		if state.industrial_done > 0:
+			state.industrial_tunnel = clampi(number(raw, "industrial_tunnel", 0), Fabrica.INICIO[state.industrial_done], 99999)
+			state.industrial_meters = clampi(number(raw, "industrial_meters", 0), 0, 500000000)
+			var grupo: Variant = raw.get("industrial_horde", [])
+			if grupo is Array:
+				for membro in grupo.slice(0, 96):
+					if (membro is float or membro is int) and int(membro) in [0,1,2,3]:
+						state.industrial_horde.append(int(membro))
+	state.industrial_bird = raw.get("industrial_bird", false) == true
 	return state
 
 static func number(state: Dictionary, key: String, fallback: int) -> int:
@@ -114,6 +131,7 @@ func open(g, chapter: int = -1, stage: int = -1) -> void:
 	clear_attempt()
 	var current := mini(int(g.data.story.cleared), CHAPTERS.size() - 1)
 	selected = current if chapter < 0 else clampi(chapter, 0, current)
+	fase_fabrica = mini(Fabrica.etapa(g.data), 2)
 	city_selection = mini(int(g.data.story.city_cleared), City.FINAL)
 	if stage >= 0:
 		city_selection = mini(stage, city_selection)
@@ -176,6 +194,12 @@ func action(g, key: String) -> bool:
 	if key.begins_with("story_level_"):
 		difficulty = clampi(int(key.trim_prefix("story_level_")), 0, DIFFICULTIES.size() - 1)
 		g.sound.play("ui_confirm")
+		return true
+	if key.begins_with("story_fabrica_"):
+		var etapa := int(key.trim_prefix("story_fabrica_"))
+		if selected == INDUSTRIA and etapa >= 0 and etapa <= mini(Fabrica.etapa(g.data), 2):
+			fase_fabrica = etapa
+			g.sound.play("ui_confirm")
 		return true
 	if key.begins_with("story_city_"):
 		var choice := int(key.trim_prefix("story_city_"))
@@ -284,7 +308,14 @@ func start_chapter(g, chapter: int, arriving_horde: Array[int] = [], city_step :
 	g.sound.play("ui_confirm")
 	var course: Dictionary
 	city_attempt = city_step if chapter == CITY_CHAPTER else -1
-	if city_attempt >= 0:
+	if attempt == INDUSTRIA:
+		fase_fabrica = clampi(fase_fabrica, 0, mini(2,Fabrica.etapa(g.data)))
+		course = Fabrica.curso(g.data, fase_fabrica, difficulty)
+		if arriving_horde.is_empty() and fase_fabrica == Fabrica.etapa(g.data):
+			arriving_horde.assign(g.data.story.industrial_horde)
+		var minimo: int = [13, 10, 8][difficulty]
+		while arriving_horde.size() < minimo: arriving_horde.append(arriving_horde.size()%2)
+	elif city_attempt >= 0:
 		city_selection = city_attempt
 		course = City.load_course(city_attempt, difficulty)
 		if city_attempt==City.AVENUE and not preview_event.is_empty():course.avenue_event=preview_event
@@ -308,6 +339,7 @@ static func goal_text(chapter: Dictionary) -> String:
 	if chapter.has("objective"):
 		return str(chapter.objective)
 	match chapter.goal:
+		"industrial": return "Corte a energia da fábrica"
 		"coins": return "Recolha %d moedas" % int(chapter.target)
 		"jumps": return "Complete %d saltos" % int(chapter.target)
 		"horde": return "Termine com %d na horda" % int(chapter.target)
@@ -315,6 +347,7 @@ static func goal_text(chapter: Dictionary) -> String:
 
 static func tally(run, chapter: Dictionary) -> int:
 	match chapter.goal:
+		"industrial": return int(run.fabrica.pontos[run.fabrica.fase])
 		"coins": return int(run.coins)
 		"vehicles": return int(run.cars)
 		"city_signals": return run.city_signals.size()
@@ -324,6 +357,9 @@ static func tally(run, chapter: Dictionary) -> int:
 
 func observe(g) -> void:
 	if not active() or g.runner.dead or g.runner.bird.rescue_pending(): return
+	if attempt == INDUSTRIA:
+		g.runner.fabrica.analisar(g)
+		return
 	var chapter := current_course(g.runner)
 	if chapter.get("badalada",false):
 		if not g.torre.ativo():g.torre.rota.analisar(g,g.torre)
@@ -339,6 +375,10 @@ func settle(g) -> void:
 	var chapter := current_course(g.runner)
 	outcome = {"won": reached_goal, "distance": mini(g.runner.distance(), int(chapter.meters)),
 		"goal": tally(g.runner, chapter), "save_pending": false, "reward": Vector2i.ZERO}
+	if attempt == INDUSTRIA:
+		outcome.distance = g.runner.distance()
+		outcome.etapa = g.runner.fabrica.fase_ativa
+		outcome.tuneis = g.runner.completed_tunnels
 	if city_attempt >= 0 and reached_goal:
 		var survivors: Array[int] = []
 		for member in g.runner.members:
@@ -394,6 +434,10 @@ func save_progress(g) -> bool:
 				return false
 			outcome.save_pending = false
 			return true
+	if attempt == INDUSTRIA:
+		g.data.story.industrial_done = 3
+		g.data.story.industrial_horde = []
+		Fabrica.migrar(g.data)
 	g.data.story.cleared = attempt + 1
 	g.data.story.chapter_pass = -1
 	var reward := Economy.pay_reward(g.data, Economy.CHAPTER_REWARDS[attempt])

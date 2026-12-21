@@ -209,6 +209,9 @@ func paint_chapter(g, rect: Rect2, index: int) -> void:
 	var divider := Rect2(head + Vector2(2, 15), Vector2(minf(387.0, rect.size.x * 0.7), 3.0))
 	paint_divider(g, divider)
 	var y := rect.position.y + 91.0
+	if index == Book.INDUSTRIA:
+		paint_fabrica(g,Rect2(Vector2(rect.position.x,y),Vector2(rect.size.x,343)))
+		return
 	if index == Book.CITY_CHAPTER and not Book.city_needs_purchase(g.data):
 		paint_city_chapter(g, Rect2(Vector2(rect.position.x, y), Vector2(rect.size.x, 343.0)))
 		return
@@ -248,6 +251,24 @@ func paint_chapter(g, rect: Rect2, index: int) -> void:
 		Decor.plaque(g, bar, "gaveta")
 		g.gameplay_ui.glyph(g, "check", bar.position + Vector2(33, 28), 19, MINT)
 		g.home_menu.label(g, "CAPÍTULO CONCLUÍDO", bar.position + Vector2(57, 36), 23, MINT, false, bar.size.x - 80)
+
+func paint_fabrica(g, rect: Rect2) -> void:
+	const F = Book.Fabrica
+	var sel: int = g.story.fase_fabrica
+	var feito: int = F.etapa(g.data)
+	g.home_menu.label(g,"O SEGUNDO TURNO     ·     %d/3 FASES" % feito,rect.position,21,GOLD,false,rect.size.x)
+	for i in 3:
+		var box := Rect2(rect.position+Vector2(0,15+i*50),Vector2(rect.size.x,45))
+		Decor.plaque(g,box,"selecionada" if sel == i else "gaveta")
+		g.home_menu.label(g,"%02d   %s" % [i+1,F.TITULOS[i]],box.position+Vector2(20,30),21,IVORY if i<=feito else MUTED,false,box.size.x-85)
+		if i < feito: g.gameplay_ui.glyph(g,"check",box.end-Vector2(31,22),19,MINT)
+		if i > feito: HordeMarket.lock_icon(g.paint_target,box.end-Vector2(31,22),.57,MUTED)
+		else: g.home_menu.register(g,box,"story_fabrica_%d" % i)
+	g.pages.lines(g,F.MISSOES[sel],Rect2(rect.position+Vector2(4,173),Vector2(rect.size.x-8,49)),19,IVORY,false,2)
+	var largura := (rect.size.x - 24.0) / 3.0
+	for i in 3:
+		Decor.button(g,Rect2(rect.position+Vector2(i*(largura+12),228),Vector2(largura,40)),Book.DIFFICULTIES[i],"story_level_%d"%i,19,"gold" if g.story.difficulty==i else "green")
+	if feito < 3: paint_prize_bar(g,Rect2(rect.position+Vector2(3,279),Vector2(rect.size.x-6,55)),Economy.CHAPTER_REWARDS[2])
 
 func paint_city_chapter(g, rect: Rect2) -> void:
 	var selected: int = g.story.city_selection
@@ -495,10 +516,16 @@ func paint_result(g) -> void:
 	var result: Dictionary = g.story.outcome
 	var won := bool(result.won)
 	var city_step: int = g.story.city_attempt
+	if result.has("etapa") and not won:
+		var info := "%d m     ·     %d túneis    ·    %d/3" % [result.distance, result.tuneis, result.goal]
+		checkpoint(g,"A HORDA CAIU",Book.Fabrica.TITULOS[result.etapa],Book.Fabrica.MISSOES[result.etapa], info,
+			Vector2i.ZERO,false,false,"TENTAR DE NOVO","story_continue","",bool(result.get("save_pending",false)))
+		return
 	if result.has("medals"):
 		preload("res://scripts/avenue_challenges.gd").result(g, result)
 		return
 	var details := "%d / %d m  ·  %s  %d/%d" % [result.distance, chapter.meters, Book.goal_text(chapter), result.goal, chapter.target]
+	if result.has("etapa"): details = "%d m   ·   %d túneis   ·   3 fases" % [result.distance, result.tuneis]
 	if result.get("resgate",false):details="%d voltas  ·  3 trancas  ·  %d na horda  ·  Lia resgatada" % [result.voltas,result.survivors.size()]
 	if city_step >= 0 and (city_step < Book.City.FINAL or not won):
 		var summary := str(chapter.ending) if won else "Cumpra o objetivo e chegue à saída com a horda."
@@ -536,6 +563,7 @@ func paint_result(g) -> void:
 	var body: String = chapter.ending if won else "Chegue à saída com as duas metas cumpridas."
 	var cost := 0 if all_clear else Book.entry_cost(g.data, "chapter_pass", g.story.attempt + int(won), int(g.data.story.cleared))
 	var call := "VOLTAR AOS CAPÍTULOS" if all_clear else continuation_label(cost, won)
+	if result.has("etapa") and g.has_meta("previa_cap3"): call = "ESCOLHER FASE"
 	if won and not bool(result.get("save_pending", false)):
 		var caption := str(Book.CHAPTERS[g.story.attempt].name)
 		chapter_victory(g, int(g.story.attempt) + 1, caption, body, result.get("reward", Vector2i.ZERO),

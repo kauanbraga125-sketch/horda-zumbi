@@ -6,12 +6,11 @@ const REFILL_ENERGY := 3
 const REFILL_COST := 5
 const MISSION_COST := 1
 const CEMETERY_COMPLETE := 5
-const AVIARY_LEVEL := 5
 const MAX_BALANCE := 9999999
 const CHAPTER_NAMES := ["Cemitério", "Cidade", "Indústria", "Portão do Chefe"]
 const CEMETERY_REWARDS := [Vector2i(400, 1), Vector2i(600, 2), Vector2i(800, 2),
 	Vector2i(1100, 3), Vector2i(1500, 4)]
-const CHAPTER_REWARDS := [Vector2i.ZERO, Vector2i(1800, 5), Vector2i(2300, 6),
+const CHAPTER_REWARDS := [Vector2i.ZERO, Vector2i(1800, 5), Vector2i(2700, 8),
 	Vector2i(3700, 9)]
 
 # The City purchase is part of entering chapter 2. Later regions join the route after their chapters.
@@ -122,9 +121,10 @@ static func object_requirement(data: Dictionary, id: String) -> String:
 	return gate(data, OBJECT_GATES.get(id, Vector2i.ZERO))
 
 static func aviary(data: Dictionary) -> String:
-	if int(data.story.cleared) >= 1 or int(data.player_level) >= AVIARY_LEVEL:
+	var capitulo := int(data.story.cleared)
+	if capitulo >= 3 or (capitulo == 2 and int(data.story.get("industrial_done",0)) >= 2):
 		return ""
-	return "Chegue ao nível %d da Horda\nou conclua o Cemitério na História" % AVIARY_LEVEL
+	return "Conclua Acima da Fumaça\nCapítulo 3 • Fase 2"
 
 static func upgrade(data: Dictionary, item: Dictionary, step: int) -> String:
 	var kind := int(item.get("kind", -1))

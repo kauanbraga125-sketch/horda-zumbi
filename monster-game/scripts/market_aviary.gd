@@ -64,7 +64,10 @@ func paint(g, surfaces, d: Dictionary, item: Dictionary, titles: Array) -> void:
 	else:
 		surfaces.paint_locked(g, main, requirement, unit)
 	var note: Rect2 = surfaces.place(view, scale, Rect2(1055, 649, 537, 56))
-	surfaces.text_block(g, "Caixa Maldita · %d diamantes por abertura" % Catalog.PRICE,
+	var nota := "Caixa Maldita · %d diamantes por abertura" % Catalog.PRICE
+	if not owned:
+		nota = "Acesso permanente por %d diamantes" % Catalog.ACCESS_PRICE if not requirement.is_empty() else "Compra única  •  Suas aves ficam com você"
+	surfaces.text_block(g, nota,
 		note, roundi(23.0 * unit), 2, surfaces.LILAC, true)
 
 func paint_stage(g, rect: Rect2, unit: float, owned: bool, ready: bool) -> void:
@@ -94,3 +97,17 @@ func paint_stage(g, rect: Rect2, unit: float, owned: bool, ready: bool) -> void:
 	else:
 		var sway := sin(t * 1.4) * (3.0 if ready else 1.0)
 		HordeMarket.lock_icon(canvas, center + Vector2(sway, 10) * unit, 4.9 * unit, g.GOLD)
+# A compra abre o Ninho. A arte da Caixa Maldita é reservada aos sorteios.
+func confirmacao(g, p: Vector2, aberto: bool) -> void:
+	var c = g.paint_target
+	var t: float = g.ui_time
+	var foco := p - Vector2(24.,0.)
+	c.draw_texture_rect(light,Rect2(foco-Vector2(129,110),Vector2(258,220)),false)
+	c.draw_texture_rect(g.birds_ui.workshop.nest_art(),Rect2(foco-Vector2(74,87),Vector2(148,174)),false)
+	if aberto:
+		g.birds_ui.art.egg(c,0,Rect2(foco+Vector2(-22,-39),Vector2(44,53)),t)
+	else:
+		HordeMarket.lock_icon(c, foco+Vector2(0,14), 2.45, g.GOLD)
+	var pos := p + Vector2(91.+12.*cos(t*2.8),-8.+9.*sin(t*4.3))
+	g.industria.ave(c,pos,111.,t,true)
+

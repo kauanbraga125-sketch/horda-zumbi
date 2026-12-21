@@ -10,7 +10,7 @@ const Pop = preload("res://scripts/sky_pop_encounters.gd")
 static func project(anchor: Vector2, camera: Vector2, depth: float) -> Vector2:
 	return anchor - camera * depth
 
-static func paint(g, r, motion, visibility: float) -> void:
+static func paint(g, r, motion, visibility: float, industrial := false) -> void:
 	var s = r.sky
 	var canvas: Node2D = g.paint_target
 	var left: float = g.scenery.view_left
@@ -19,8 +19,9 @@ static func paint(g, r, motion, visibility: float) -> void:
 	var camera = Vector2(r.world_px - s.start_world + left, top)
 	var t: float = s.age
 	clouds(canvas, motion, view, camera * .085 + Vector2(t * 5.0, 0), false, visibility)
-	Landscape.paint(canvas,motion,view,camera,t,visibility)
-	Hauntings.walker(canvas, motion, view, camera, t, visibility)
+	if not industrial:
+		Landscape.paint(canvas,motion,view,camera,t,visibility)
+		Hauntings.walker(canvas, motion, view, camera, t, visibility)
 	Regions.paint_air(canvas,motion,view,camera,t,visibility)
 	Pop.paint_air(canvas,motion,view,camera,t,visibility)
 

@@ -35,7 +35,7 @@ def main():
     if not __debug__: raise RuntimeError("Use Python sem o parâmetro -O.")
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--saida",type=Path,default=ROOT/"build")
-    parser.add_argument("--assinatura",type=Path,help="Pasta privada contendo o par PEM da versão 0.11.56")
+    parser.add_argument("--assinatura",type=Path,help="Pasta privada contendo o par PEM desta instalação Android")
     parser.add_argument("--nova-chave",action="store_true",help="Gera um novo par se a pasta ainda estiver vazia")
     parser.add_argument("--atualizar",action="store_true",help="Recalcula os hashes após editar o projeto")
     parser.add_argument("--so-auditoria",action="store_true",help="Atualiza a auditoria local para o editor e sai")

@@ -104,8 +104,12 @@ func pass_launcher(r) -> void:
 	if pending and pad_world + PAD_WIDTH * .5 < r.world_px + r.view_left - 24.0:
 		pending = false
 		r.sewer.encounter.skip(r)
+		if r.fabrica.em_missao_aerea():
+			r.fabrica.mensagem(r, "Outra mola vem aí!", 1.65)
+			r.fabrica.proxima = r.world_px + r.speed * 2.8
 
 func begin(r, member: Dictionary) -> void:
+	var lancado: bool = pending and r.fabrica.em_missao_aerea()
 	bill_rise_left = 0.0
 	pending = false
 	r.sewer.encounter.selected_sky()
@@ -148,6 +152,7 @@ func begin(r, member: Dictionary) -> void:
 	r.wave_durations.clear()
 	r.wave_started.clear()
 	course.start(r, self)
+	if lancado: r.fabrica.rele.iniciar(r)
 	hauntings.reset(int(r.run_seed) ^ roundi(start_world))
 	emit_impulse(r)
 	r.flights += 1
@@ -484,6 +489,7 @@ func advance(r, dt: float, jump_held := false) -> void:
 		return
 	captures.advance(r, self, dt)
 	tardis.advance(r, self)
+	if r.fabrica.ativo: r.fabrica.rele.testar(r, previous_feet, travel, dt)
 	update_contacts(r, travel, dt, previous_feet)
 	aircraft.advance_shots(r, self, dt, travel, previous_feet)
 
@@ -501,6 +507,7 @@ func finish(r) -> void:
 	var lead_x = float(r.members[lead_index].x) if lead_index >= 0 else float(r.ANCHOR)
 	landing = {"at": r.elapsed, "x": r.world_px + lead_x, "force": clampf(absf(velocity) / TERMINAL_FALL, .46, 1.0)}
 	r.sewer.encounter.complete(r)
+	if r.fabrica.ativo: r.fabrica.rele.pousar(r)
 	r.next_pattern_world = maxf(r.next_pattern_world, r.world_px + r.generation_horizon() + 130.0)
 	for m in r.members:
 		if m.falling: continue

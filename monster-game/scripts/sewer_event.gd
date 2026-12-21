@@ -17,12 +17,14 @@ var gap_width = 200.0
 var next_at = 0.0
 var offered = 0
 var completed_count = 0
+var voo_livre := true
 var offered_kind = ""
 var route = ""
 var history: Array = []
 
 func reset(seed_value: int) -> void:
 	random.seed = seed_value ^ 0x139d0c
+	voo_livre = true
 	pending = false
 	opening_visible = false
 	sewer_armed = false
@@ -41,7 +43,13 @@ static func roll_kind(roll: float) -> String:
 	if roll < SEWER_CHANCE + SKY_CHANCE + BOTH_CHANCE: return "both"
 	return ""
 
+func rota_disponivel(tipo: String) -> String:
+	if voo_livre: return tipo
+	if tipo=="both": return "sewer"
+	return "" if tipo=="space" else tipo
+
 func offer(r, forced: bool = false, event_kind: String = "sewer") -> bool:
+	if not forced: event_kind = rota_disponivel(event_kind)
 	if pending or opening_visible or r.sewer.active or r.space.active or r.sky.active or r.sky.pending or r.dead: return false
 	if event_kind not in ["sewer", "space", "both"]: return false
 	if not forced and (not r.power_eligible() or r.bonus_director.active(r) or r.inside_tunnel() or r.members.any(func(m): return m.falling)): return false

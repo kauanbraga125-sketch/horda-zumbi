@@ -143,7 +143,7 @@ func items(data: Dictionary) -> Array[Dictionary]:
 	var signature := hash([category, accessory_filter, objects_view.filter_index, progression.group,
 		data.stock, data.prepared_items, data.cosmetics,
 		data.active_cosmetics, data.levels, data.owned, data.power_owned, data.power_levels,
-		data.areas, data.cemetery_scenarios, data.get("city_scenarios", []), data.story.get("city_cleared", 0), wait_minutes, data.graves.size(), int(data.altar_souls),
+		data.areas, data.cemetery_scenarios, data.get("industrial_scenarios", []), data.story.get("industrial_done",0), data.get("city_scenarios", []), data.story.get("city_cleared", 0), wait_minutes, data.graves.size(), int(data.altar_souls),
 		data.story.cleared, data.story.chapter_pass, data.player_level, data.get("bird_access", false)])
 	if signature == cache_key:
 		return cached_entries
@@ -234,6 +234,15 @@ func accessories(data: Dictionary) -> Array[Dictionary]:
 				"full": on_route, "button": "Ver no mapa" if city else "Liberar",
 				"action": "city_offer" if city else "area_%d" % i, "illustration": "area", "index": i,
 			})
+			if i == 2:
+				const F = Campaign.Fabrica
+				for id in F.NOMES.size():
+					var liberado: bool = id in data.get("industrial_scenarios",[])
+					entries.append({"key":"industrial_%d"%id, "name":F.NOMES[id], "description":F.DESCRICOES[id],
+						"status":"Na rota" if liberado else "", "ready":liberado, "price":F.PRECO[id],
+						"requires":F.requisito(data,id), "full":liberado, "button":"Liberar",
+						"action":"industrial_area_%d"%id, "illustration":"city_district", "index":id,
+						"art":"industria/trecho%d"%id})
 			if city and not city_open:
 				entries.append_array(streets)
 		return entries

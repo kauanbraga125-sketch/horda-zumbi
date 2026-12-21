@@ -175,7 +175,9 @@ func paint_region(g, canvas: Node2D, rect: Rect2, item: Dictionary, pan := 0.0) 
 		return
 	var texture: Texture2D
 	if city:
-		if str(item.art).begins_with("livre/"):
+		if str(item.art).begins_with("industria/"):
+			texture = g.industria.textura("trecho%d" % index)
+		elif str(item.art).begins_with("livre/"):
 			var key := str(item.art)
 			if not paintings.has(key):
 				var capa := Image.new()

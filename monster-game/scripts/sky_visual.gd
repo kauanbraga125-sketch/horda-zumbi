@@ -30,12 +30,18 @@ func warm() -> void:
 	motion.warm()
 
 func covers_background(g, r) -> bool:
-	return Orbit.covers_background(r.sky.altitude, g.scenery.view_bottom - g.scenery.view_top)
+	return (r.sky.altitude >= 460. and r.fabrica.visivel(r) >= 0) or Orbit.covers_background(r.sky.altitude, g.scenery.view_bottom - g.scenery.view_top)
 
 func paint_background(g, r) -> void:
 	var s = r.sky
-	if covers_background(g, r):
+	if Orbit.covers_background(s.altitude, g.scenery.view_bottom - g.scenery.view_top):
 		Orbit.paint(g, r, motion)
+		return
+	if r.fabrica.visivel(r) >= 0:
+		var orbital: float = Orbit.blend(s.altitude)
+		var k: float = g.industria.energia.bruma(g.industria,g,r,motion,orbital)
+		if k>0.: Atmosphere.paint(g,r,motion,k*(1.-orbital),true)
+		Orbit.paint(g,r,motion)
 		return
 	var blend = smoothstep(100.0, 475.0, s.altitude)
 	if blend <= 0.0:
@@ -100,12 +106,20 @@ func launcher(g, r) -> void:
 	var split = tile.size.y * PAD_BASE_START
 	canvas.draw_texture_rect_region(ATLAS, Rect2(left, top, width, base_top - top), Rect2(tile.position, Vector2(tile.size.x, split)))
 	canvas.draw_texture_rect_region(ATLAS, Rect2(left, base_top, width, base_height), Rect2(tile.position + Vector2(0, split), Vector2(tile.size.x, tile.size.y - split)))
+	var industrial: bool = r.fabrica.em_missao_aerea()
+	if industrial:
+		g.industria.energia.mola(g.industria,g,r,Vector2(x,top+25.))
 	if not s.pending or x < r.ANCHOR - 12.0: return
-	var cue = Vector2(x, floor_y - 159.0)
+	var cue = Vector2(x, floor_y - (188.0 if industrial else 159.0))
 	var rect = Rect2(cue - Vector2(123.0, 29.0), Vector2(246.0, 49.0))
 	var ready = x - r.ANCHOR < clampf(r.speed * .44, 105.0, 230.0)
+	var chamada := "PULE AGORA" if ready else "PULE PARA SUBIR"
+	if industrial:
+		var tempo: float = (x-r.ANCHOR)/maxf(1.,r.speed)
+		ready = tempo <= 1.55 and tempo >= 1.1
+		chamada = "PULE E SEGURE!" if ready else ("PREPARE O SALTO" if tempo > 1.55 else "POUSE NA MOLA")
 	g.panel(rect, Color("301b43"), g.GOLD if ready else Color("b992c8"), 12, 2)
-	g.text("PULE AGORA" if ready else "PULE PARA SUBIR", cue + Vector2(0, 4), 21, g.GOLD if ready else g.CREAM, true, true, 3)
+	g.text(chamada, cue + Vector2(0, 4), 21, g.GOLD if ready else g.CREAM, true, true, 3)
 	var arrow = cue + Vector2(0, 34.0 + sin(g.ui_time * 6.2) * 4.0)
 	canvas.draw_polyline(PackedVector2Array([arrow + Vector2(-7, -4), arrow + Vector2(0, 3), arrow + Vector2(7, -4)]), MINT, 2.4, true)
 
@@ -134,6 +148,7 @@ func paint(g, r) -> void:
 	s.tardis.paint(g, motion, s, r)
 	s.aircraft.paint_shots(g, motion, r, s)
 	motion.paint_bursts(g, r)
+	if r.fabrica.ativo: g.industria.energia.objetivo(g.industria,g,r)
 	var order: Array = r.members.filter(func(m): return not m.falling)
 	order.sort_custom(func(a, b):
 		if (a.attack_left > 0.0) != (b.attack_left > 0.0): return a.attack_left <= 0.0
@@ -197,6 +212,7 @@ func hud(g, r) -> void:
 	g.home_menu.register(g, pause_rect, "pause")
 	var metres = int(s.altitude / 30.0)
 	var region = "ATMOSFERA SOMBRIA" if Orbit.blend(s.altitude) >= .66 else ("VENTOS MALDITOS" if metres >= 120 else "BRUMA DO CEMITÉRIO")
+	if metres < 120 and r.fabrica.visivel(r) >= 0: region = "CÉU DE FULIGEM"
 	var region_tint = Color("c3a4e3").lerp(Color("ffc6ad"), Orbit.blend(s.altitude))
 	var deep_space = Orbit.space_blend(s.altitude)
 	if deep_space >= .56:
@@ -217,4 +233,10 @@ func hud(g, r) -> void:
 		message = "TOQUE PARA RECUPERAR O VOO" if s.charges > 0 else "BUSQUE UMA BRASA OU UM APOIO"
 		colour = g.GOLD
 	var hint = Vector2(view.get_center().x, edge.y + 117.0)
+	if r.fabrica.ativo and r.fabrica.rele.estado != r.fabrica.rele.Estado.INATIVO:
+		g.industria.energia.painel(g.industria,g,r,horde_rect.end.x,peak_rect.position.x,edge.y)
+		if r.fabrica.rele.orientar(s):
+			message = r.fabrica.rele.comando(s)
+			colour = g.GOLD if message.begins_with("TOQUE") else g.CREAM
+			hint.x = view.end.x-264.
 	g.text(message, hint, 21, colour, true, true, 3)

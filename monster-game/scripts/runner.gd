@@ -99,6 +99,8 @@ var groups = 0
 var group_captures: Dictionary = {}
 var next_entity_id = 0
 const Distritos = preload("res://scripts/cidade_livre.gd")
+const Fabrica = preload("res://scripts/industria/turno.gd")
+var fabrica = Fabrica.new()
 var city_slots: Array[int] = []
 var tunnels: Array[Dictionary] = []
 var entered_tunnels = 0
@@ -198,6 +200,9 @@ func start(upgrades: Dictionary, seed_value: int = 0, skin: int = 0, areas: Arra
 	var city_enabled := story_course.has("city_scenarios")
 	var distritos := Distritos.comprados(story_course.get("city_scenarios", []))
 	story_course.erase("city_scenarios")
+	var extras_fabrica := Fabrica.Livro.setores(story_course.get("industrial_scenarios", []))
+	story_course.erase("industrial_scenarios")
+	fabrica = Fabrica.new()
 	if cemetery_mission.active():
 		cemetery_layout = true
 		story_course.clear()
@@ -228,11 +233,16 @@ func start(upgrades: Dictionary, seed_value: int = 0, skin: int = 0, areas: Arra
 	cemetery.reset(cemetery_layout, run_seed)
 	if city_enabled and not cemetery_layout and not is_story_course() and MonsterCatalog.CITY_AREA in route:
 		city_slots = Distritos.expandir(route, distritos)
-		if 0 in route:
-			for sector in purchased:city_slots.insert(route.find(0), -1)
+	# Insira primeiro os setores da fábrica. O cemitério gera a sua tabela
+	# por túnel a partir desta rota e precisa incluir todos esses trechos.
+	fabrica.iniciar(story_course, extras_fabrica, route, city_slots)
 	if cemetery_mission.active():
 		cemetery.begin_in(cemetery_mission.sectors())
 	elif not cemetery_layout and not is_story_course() and not purchased.is_empty():
+		if 0 in route:
+			for sector in purchased:
+				if not city_slots.is_empty(): city_slots.insert(route.find(0), -1)
+				if not fabrica.livre.is_empty(): fabrica.livre.insert(route.find(0), -1)
 		cemetery.extend_route(route, purchased)
 	rng.seed = run_seed;course_rng.seed = run_seed ^ 3699770;reward_rng.seed = run_seed ^ 5556785
 	bonus_director.reset(run_seed)
@@ -255,7 +265,16 @@ func start(upgrades: Dictionary, seed_value: int = 0, skin: int = 0, areas: Arra
 	course_deck.clear();course_deck_advanced = false;last_course_pattern = "";course_category_streak = 0;last_course_obstacle = -100000;course_unplaced = 0
 	last_coin_group = -100000;coin_groups.clear();recent_phrases.clear();terrain.reset()
 	souls = 0;webbound_extra_souls = 0;soldiers = 0;rescues = 0;groups = 0;entered_tunnels = 0;completed_tunnels = 0
-	if is_story_course():
+	if fabrica.ativo:
+		entered_tunnels = fabrica.tunel
+		completed_tunnels = fabrica.tunel
+		last_tunnel = fabrica.tunel
+		speed = HordeDirector.stage_speed(fabrica.tunel)
+		cruise_speed = speed
+		last_effective_speed = speed
+		schedule_tunnel(fabrica.tunel + 1, tunnel_spacing(fabrica.tunel + 1))
+		fabrica.iniciar_trecho(self)
+	elif is_story_course():
 		speed = HordeDirector.stage_speed(int(chapter.stage)) * story_approach_speed_scale()
 		cruise_speed = speed
 		last_effective_speed = speed
@@ -270,7 +289,7 @@ func start(upgrades: Dictionary, seed_value: int = 0, skin: int = 0, areas: Arra
 		add_member(kind, false)
 	if cemetery_mission.active(): cemetery_mission.begin(self)
 	elif story_course.has("city_stage"): CityCourse.populate(self)
-	elif is_story_course(): spawn_story_opening()
+	elif is_story_course() and not fabrica.ativo: spawn_story_opening()
 	else: spawn_segment(0)
 	if not cemetery_mission.active() and not story_course.has("city_stage"): next_segment = 1
 	generation_started = true
@@ -281,11 +300,12 @@ func is_story_course() -> bool:
 	return not story_course.is_empty()
 
 func course_profile() -> Dictionary:
-	var scripted_pace := is_story_course() and not bool(story_course.get("tower_route", false)) and not bool(story_course.get("badalada", false)) and not pursuit.active
+	var scripted_pace: bool = is_story_course() and not fabrica.ativo and not bool(story_course.get("tower_route", false)) and not bool(story_course.get("badalada", false)) and not pursuit.active
 	var stage := int(story_course.stage) if scripted_pace else tunnel_number()
 	if cemetery_mission.act == CemeteryMission.Act.COVEIRO: stage = 0
 	var profile := HordeDirector.profile(world_px, active_count(), pressure, recovery_left, stage)
 	profile.speed *= story_approach_speed_scale()
+	if fabrica.ativo: fabrica.ajustar_ritmo(profile)
 	return profile
 
 func story_approach_speed_scale() -> float:
@@ -565,15 +585,15 @@ func invalidate_coins() -> void :
 			miss_coin_row(e)
 			if e.get("budgeted_coin", false): coin_credit = minf(HordeTuning.COIN_CREDIT_LIMIT, coin_credit + 1)
 
-func moving_lane_safe(x: float, distance: float) -> bool:
+func moving_lane_safe(x: float, distance: float, ahead := 220.) -> bool:
 	var left = minf(ANCHOR - 100, x - distance)
-	if not terrain.safe_span(world_px + left, world_px + x + 220, 100): return false
+	if not terrain.safe_span(world_px + left, world_px + x + ahead, 100): return false
 	for e in entities:
 		if e.taken: continue
 		if e.get("rushing", false): return false
 		if e.kind == "gap" and e.x < x + 180 and e.x + e.width > left: return false
 		var box = HordeCourse.hazard_rect(self, e)
-		if box.size != Vector2.ZERO and box.intersects(Rect2(world_px + left, ground_y(x) - 135, x - left + 220, 135)): return false
+		if box.size != Vector2.ZERO and box.intersects(Rect2(world_px + left, ground_y(x) - 135, x - left + ahead, 135)): return false
 	return true
 
 func tunnel_number() -> int:
@@ -1010,7 +1030,7 @@ func advance(dt: float, jump_held: bool = false) -> void :
 		if not is_story_course() and (not cemetery.active or (cemetery.mixed_route and cemetery.sector <= 0)):
 			sewer.encounter.tick(self)
 		if sewer.active or space.active: return
-		if not cemetery_mission.active(): bonus_director.tick(self)
+		if not cemetery_mission.active() and fabrica.acao == 0: bonus_director.tick(self)
 	refresh_formation()
 	unleashed.control(self, dt, jump_held)
 	var blockers: Array[Dictionary] = []
@@ -1311,7 +1331,7 @@ func miss_coin_row(e: Dictionary) -> void:
 	if coin_rows.has(id): coin_rows.erase(id)
 
 func distance() -> int:
-	return int(world_px / 30.0)
+	return fabrica.metros_antes + int(world_px / 30.0)
 
 func stats() -> Dictionary:
 	var result = {"distance": distance(), "coins": coins, "recruits": recruits, "souls": souls, "soldiers": soldiers, "rescues": rescues, "groups": groups, "cars": cars,
@@ -1333,7 +1353,7 @@ func schedule_tunnel(number: int, entry: float) -> void :
 	var tunnel := {"number": number, "entry": entry, "length": tunnel_length(number),
 		"from": route[(number - 1) % route.size()], "to": route[number % route.size()],
 		"entered": false, "completed": false}
-	if not city_slots.is_empty():
+	if not city_slots.is_empty() or fabrica.ativo or not fabrica.livre.is_empty():
 		tunnel.section_start = 0.0 if tunnels.is_empty() else float(tunnels[-1].entry) + float(tunnels[-1].length)
 	if cemetery.active:
 		var start := 0.0 if tunnels.is_empty() else float(tunnels[-1].entry) + float(tunnels[-1].length)
@@ -1348,13 +1368,13 @@ func current_tunnel() -> Dictionary:
 func ensure_tunnels(through: float) -> void :
 	if cemetery_mission.act in [CemeteryMission.Act.COVEIRO, CemeteryMission.Act.TUNNEL] or (cemetery_mission.act == CemeteryMission.Act.ESCAPE and cemetery_mission.won):
 		return
-	if is_story_course() or not developer_kind.is_empty(): return
+	if (is_story_course() and not fabrica.ativo) or not developer_kind.is_empty(): return
 	if tunnels.is_empty(): schedule_tunnel(1, HordeTuning.TUNNEL_DISTANCE)
 	while float(tunnels[-1].entry) + float(tunnels[-1].length) < through:
 		var previous = tunnels[-1]
 		var number = int(previous.number) + 1
 		schedule_tunnel(number, float(previous.entry) + float(previous.length) + tunnel_spacing(number))
-	if cemetery.active or not city_slots.is_empty():
+	if cemetery.active or not city_slots.is_empty() or fabrica.ativo or not fabrica.livre.is_empty():
 		cemetery.trim_passed(tunnels, world_px)
 
 func update_tunnels(on_journey: bool = false) -> void :

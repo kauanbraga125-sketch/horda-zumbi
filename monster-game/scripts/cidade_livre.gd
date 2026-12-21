@@ -63,10 +63,14 @@ static func expandir(rota:Array[int],extras:Array[int])->Array[int]:
 # A rota infinita mantém recrutamento, veículos, respiros e o espaçamento
 # do gerador comum. Reserva três escolhas de perigo em cada bairro.
 static func obstaculo(r,planejado:float)->String:
-	if r.city_slots.is_empty() or r.is_story_course():return ""
+	var campanha:bool = r.fabrica.ativo
+	var extras:Array = r.fabrica.livre
+	if not campanha and (r.is_story_course() or (r.city_slots.is_empty() and extras.is_empty())):return ""
 	for tunel in r.tunnels:
 		if planejado>=tunel.entry:continue
-		if tunel.get("section_start",0.)>planejado or tunel.from!=MonsterCatalog.CITY_AREA:return ""
+		if tunel.get("section_start",0.) > planejado:return ""
+		var fabrica:bool = campanha or (not extras.is_empty() and extras[posmod(tunel.number-1,extras.size())]>=0)
+		if not fabrica and (r.city_slots.is_empty() or tunel.from!=MonsterCatalog.CITY_AREA):return ""
 		var pos:=int(tunel.get("ameacas",0))
 		if pos>=3:return ""
 		tunel.ameacas=pos+1

@@ -104,6 +104,8 @@ func hud(g) -> void :
 	var location := str(area.name).to_upper()
 	if g.lab_active:
 		location = "TESTE  •  " + g.LAB_LABELS[g.LAB_KINDS.find(g.lab_kind)]
+	elif not g.runner.is_story_course() and g.runner.fabrica.visivel(g.runner) >= 0:
+		location = preload("res://scripts/industria/roteiro.gd").NOMES[g.runner.fabrica.visivel(g.runner)].to_upper()
 	elif g.runner.city_district() >= 0:
 		location = str(g.runner.Distritos.BAIRROS[g.runner.city_district()][1]).to_upper()
 	elif g.runner.cemetery.active and g.runner.cemetery.sector >= 0:
@@ -113,7 +115,11 @@ func hud(g) -> void :
 	elif g.runner.is_story_course():
 		location += "  •  CAPÍTULO " + str(int(g.story.attempt) + 1)
 	if not g.lab_active and not g.runner.is_story_course() and not g.runner.cemetery_mission.active() and g.runner.tunnel_number() > 0 and not g.runner.inside_tunnel():
-		location += "  •  TÚNEL " + str(g.runner.tunnel_number())
+		if g.runner.fabrica.visivel(g.runner)>=0:
+			location += "  •  APÓS O " + g.industria.piso.placa(g.runner.tunnel_number())
+		else: location += "  •  TÚNEL " + str(g.runner.tunnel_number())
+	if g.runner.fabrica.visivel(g.runner)>=0 and g.runner.inside_tunnel() and not g.runner.space.active:
+		location += "  •  " + g.industria.piso.placa(g.runner.tunnel_number())
 	g.home_menu.label(g, location, d.location, 19, area.color, false, 680)
 	if g.lab_active and g.lab_kind == "sky" and not g.runner.sky.pending:
 		var retry = Rect2(pause_rect.end.x - 182.0, pause_rect.end.y + 12.0, 182.0, 41.0)
@@ -158,7 +164,7 @@ func hud(g) -> void :
 		g.home_menu.slab(g,rect,Color("513421"),Color("efad54"),12,3)
 		g.home_menu.label(g,"APITO  •  FORÇA ×2",rect.get_center()+Vector2(0,3),20,g.GOLD)
 		g.paint_target.draw_rect(Rect2(rect.position+Vector2(18,47),Vector2(197*apito_bird.apito.power_left/3.0,3)),Color("ffca67"))
-	if g.runner.inside_tunnel() and not g.runner.space.active:
+	if g.runner.inside_tunnel() and not g.runner.space.active and g.runner.fabrica.visivel(g.runner)<0:
 		var number: int = g.runner.tunnel_number()
 		var description := "TÚNEL %d" % number
 		if g.runner.cemetery.active and not g.runner.cemetery.mixed_route:
@@ -232,7 +238,9 @@ func pause(g) -> void :
 	var challenges:bool=g.runner.pursuit.active and g.runner.pursuit.extra.show_goals
 	if g.runner.pursuit.active:
 		g.button(Rect2(frame.position+Vector2(266,31),Vector2(256,57)),"VER MISSÕES" if challenges else "VER DESAFIOS","avenue_goals",Color("524266"),-2,19)
-	if challenges:
+	if g.runner.fabrica.ativo:
+		g.home_menu.label(g,"O SEGUNDO TURNO   •   CAPÍTULO 3", frame.position + Vector2(34, 96), 21, g.MINT, false, frame.size.x - 430)
+	elif challenges:
 		g.home_menu.label(g,"AVENIDA TRAVADA  •  DESAFIOS OPCIONAIS",frame.position+Vector2(34,109),20,g.MINT,false,frame.size.x-430)
 	else:
 		g.home_menu.label(g, "MISSÕES DA FUGA • CAPÍTULO " + str(int(g.data.mission_tier) + 1), frame.position + Vector2(34, 96), 21, g.MINT, false, frame.size.x - 430)
@@ -244,7 +252,9 @@ func pause(g) -> void :
 	g.home_menu.slab(g, souls, Color("25192f"), Color("8b6c8b"), 10, 2)
 	g.animated_soul(souls.position + Vector2(25, 24), 39, g.ui_time)
 	g.home_menu.label(g, str(g.runner.souls) + " ALMAS", souls.position + Vector2(49, 32), 22, g.MINT, false, souls.size.x - 60)
-	if challenges:
+	if g.runner.fabrica.ativo:
+		g.industria.pausa(g,d.rows)
+	elif challenges:
 		preload("res://scripts/avenue_challenges.gd").progress(g,d.rows)
 	else:
 		var missions = MonsterCatalog.active_missions(int(g.data.mission_tier),g.data)
@@ -328,6 +338,22 @@ func ground(g, offset: float, terrain_run: HordeRun = null) -> void:
 				HordeTerrainArt.elevation(g,elevation_edge,floor_y,float(segment.height),i==1)
 
 func ground_span(g, run: HordeRun, offset: float, start: float, end: float, floor_y: float, bottom: float, bank: PackedVector2Array, vale_span: Vector2) -> void:
+	if bank.is_empty() and not run.sewer.active and not run.space.active and run.fabrica.visivel(run)>=0:
+		var faixa: Vector2 = g.industria.piso.limite(run,start,end)
+		if faixa.y>faixa.x:
+			var metal: Texture2D = g.industria.textura("maquinas")
+			if metal != null:
+				if start<faixa.x: stone_span(g,offset,start,faixa.x,floor_y,bottom,bank)
+				g.industria.piso.plataforma(g.paint_target,metal,offset,faixa.x,faixa.y,floor_y,bottom)
+				if g.paint_target==g.pit_view.road:
+					for abertura in g.pit_view.openings:
+						if absf(abertura.position.y-floor_y)>.1: continue
+						if absf(faixa.y-abertura.position.x)<.1:
+							g.industria.piso.borda(g.paint_target,metal,faixa.y,floor_y,false,faixa.y-faixa.x)
+						if absf(faixa.x-abertura.end.x)<.1:
+							g.industria.piso.borda(g.paint_target,metal,faixa.x,floor_y,true,faixa.y-faixa.x)
+				if faixa.y<end: stone_span(g,offset,faixa.y,end,floor_y,bottom,bank)
+				return
 	if vale_span != Vector2.ZERO and bank.is_empty() and run.is_story_course() and run.area() == MonsterCatalog.VALE_ANOMALIAS:
 		g.art.vale.paint_ground(g.paint_target, run,
 			Rect2(start, floor_y, end - start, bottom - floor_y), vale_span, offset, false)

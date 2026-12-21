@@ -30,10 +30,14 @@ static func defaults() -> Dictionary:
 	return {"codex_section":0, "codex_spread":0, "codex_seen":{}, "eyes": 0, "stock": {}, "prepared_items": [], "altar_souls": 0, "graves": [], "grave_serial": 0, "daily_claim_at": 0,
 		"dose_reset_at": 0, "doses": 3, "level_rewards": [], "lifetime": {}, "death_causes": {},
 		"book_name": "", "book_signature": [], "book_signed_at": "", "cosmetics": [], "active_cosmetics": [], "equipped_hat": "",
-		"cemetery_scenarios": [], "city_scenarios": []}
+		"cemetery_scenarios": [], "city_scenarios": [], "industrial_scenarios": [], "voo_livre": false}
 
 static func migrate(result: Dictionary, raw: Dictionary) -> void:
 	for key in defaults(): result[key] = raw.get(key, defaults()[key])
+	# Antes da 0.11.58 o trampolim já podia sair na rota livre. Um jogador
+	# com corridas antigas mantém o acesso, mesmo sem ter ido à fábrica.
+	result.voo_livre = raw.get("voo_livre", int(result.runs)>0 and raw.get("journey_events_v139",false)==true) == true
+	result.industrial_scenarios = preload("res://scripts/industria/roteiro.gd").setores(result.industrial_scenarios)
 	result.city_scenarios = preload("res://scripts/cidade_livre.gd").comprados(result.city_scenarios)
 	result.cemetery_scenarios = CemeteryCourse.purchased_sectors(result.cemetery_scenarios)
 	for key in ["eyes", "altar_souls", "daily_claim_at", "dose_reset_at", "grave_serial"]: result[key] = clampi(int(result[key]), 0, 2147483647)

@@ -1,5 +1,5 @@
 {
-  "version": "0.11.56",
+  "version": "0.11.58",
   "class_count": 55,
   "files": [
     {
@@ -5315,12 +5315,12 @@
     {
       "path": "res://project.binary",
       "bytes": 1274,
-      "sha256": "8cef567ac8face653a96efcb0f225b13c14327676066d752b52ca3eacb6d6e17"
+      "sha256": "50db4d0d33a2935470c8ebbcd88d7004cbcbe6570ede02c907f2ab62028e0256"
     },
     {
       "path": "res://project.godot",
       "bytes": 1191,
-      "sha256": "8784dfb8c9bb4c612e495ffbd959e13b5170ef61b459f5ee78491fece4c686c9"
+      "sha256": "bc62d88c87f1c61dde39498377b97cbdc9daa29ce9f6b7aef63760dd9d26681d"
     },
     {
       "path": "res://scripts/actor.gd",
@@ -5374,8 +5374,8 @@
     },
     {
       "path": "res://scripts/avenue_gauntlet.gd",
-      "bytes": 9373,
-      "sha256": "e517ad5f3e7fb66821fbfc2d0ef3fc1136f738b385d7b8de19a6cc0b00e4a56e"
+      "bytes": 9349,
+      "sha256": "e556190fdc119223d2f56df69158105a02ef1a3b8fe67c290caeb908f0ea3111"
     },
     {
       "path": "res://scripts/avenue_incidents.gd",
@@ -5544,8 +5544,8 @@
     },
     {
       "path": "res://scripts/bird_catalog.gd",
-      "bytes": 16249,
-      "sha256": "0c4bb085044b93339a530ed58d8f5a3b9d01e2926ebfb12f5cf26c6c5f3988ef"
+      "bytes": 16564,
+      "sha256": "c3fd08d08b74a82aaa5c9074c2103c277bed28d1b05e2c3eaff5e932b936e7db"
     },
     {
       "path": "res://scripts/bird_coin_flight.gd",
@@ -5604,8 +5604,8 @@
     },
     {
       "path": "res://scripts/campaign_economy.gd",
-      "bytes": 6984,
-      "sha256": "60f7347baca555aa6ead8076c97efd701576f9a98bb3cbb638f9275a47f47f63"
+      "bytes": 6980,
+      "sha256": "06ac5ee71cf746b134d2e64369ace5d853585bf89167a2a5bb0206c1759792fb"
     },
     {
       "path": "res://scripts/capture_motion.gd",
@@ -5729,8 +5729,8 @@
     },
     {
       "path": "res://scripts/cidade_livre.gd",
-      "bytes": 3807,
-      "sha256": "31f29bfe220a86dee2f4f027b74294a237689c9bb59645419219ab9c2f20eafd"
+      "bytes": 4091,
+      "sha256": "32bcef0b94b2c650a954cab3b58cb8f53152db47e37f5ffc733726abe124e0a5"
     },
     {
       "path": "res://scripts/cidade_paisagem.gd",
@@ -6139,13 +6139,13 @@
     },
     {
       "path": "res://scripts/game.gd",
-      "bytes": 195681,
-      "sha256": "f94eea042c40b989e0fae13d646b045be6cbe4bc9ed0ad8aed7ee7a420e4fa77"
+      "bytes": 198616,
+      "sha256": "6b85f0dddda2d30866266ae0c1ad02b9308902e903e0b917a6b0033295e0f68b"
     },
     {
       "path": "res://scripts/gameplay_ui.gd",
-      "bytes": 24492,
-      "sha256": "eee8cd4f455fb1da2a1afd5f40061a12e23db8ffd88f69dcb78db26b26970bb8"
+      "bytes": 26187,
+      "sha256": "f9263d4e28e5496db7c4ee0d99a6d6a2c4db7799dffdd1c33d5489e0cb50a70b"
     },
     {
       "path": "res://scripts/goteira_art.gd",
@@ -6264,13 +6264,13 @@
     },
     {
       "path": "res://scripts/market.gd",
-      "bytes": 23028,
-      "sha256": "cc27ce6ffb1f8c8a30caadd1550ebc4e1b79be5cf5c99e33fc83a17231830b38"
+      "bytes": 23628,
+      "sha256": "f42b63335a4c2f2d6369e93437414565a0d4fc5aa84b80247e5ab9d5c2acd0cb"
     },
     {
       "path": "res://scripts/market_accessories.gd",
-      "bytes": 9172,
-      "sha256": "3f9210dcc07c3448d9f157ade2ca621e6324c4bca800396d08027747fdddd331"
+      "bytes": 9273,
+      "sha256": "ae50d10b4324ab72a671c5b764b5dcb6612826c3777ce0069300269e879b3284"
     },
     {
       "path": "res://scripts/market_ambience.gd",
@@ -6284,8 +6284,8 @@
     },
     {
       "path": "res://scripts/market_aviary.gd",
-      "bytes": 4868,
-      "sha256": "0e6fd99b13ac6b776a935d26ce54597dabf42338ab91a10f0be4a01b396cf417"
+      "bytes": 5701,
+      "sha256": "0e06b49f5df1894579e44490214ca87659780e49d317027d901038364e875fc8"
     },
     {
       "path": "res://scripts/market_objects.gd",
@@ -6354,8 +6354,8 @@
     },
     {
       "path": "res://scripts/meta.gd",
-      "bytes": 14945,
-      "sha256": "01c62700f4a0a339ab3abfb8af0f558ca57c767cd1fbc1c7d250d115fdad3071"
+      "bytes": 15369,
+      "sha256": "fcb19acce51ade6dd3774c95b5d0d37b416e692fc96ab45bf8af4f8fca5ccff1"
     },
     {
       "path": "res://scripts/mission_catalog.gd",
@@ -6604,8 +6604,8 @@
     },
     {
       "path": "res://scripts/runner.gd",
-      "bytes": 96311,
-      "sha256": "76e5c59467841cf520c6671bbb83c29cdd303d9da5d881107b9a10f788e98766"
+      "bytes": 97498,
+      "sha256": "e4ce06e10f4a468ce6b286a746280deede77ca0a8350ecc3435bfe276572ae43"
     },
     {
       "path": "res://scripts/scene.gd",
@@ -6654,8 +6654,8 @@
     },
     {
       "path": "res://scripts/sewer_event.gd",
-      "bytes": 5071,
-      "sha256": "b81e8fcf357a3eae472e9321f34c287213264335ba2bbd81576e941e9928f619"
+      "bytes": 5313,
+      "sha256": "af7d20e0bd18a133cf0b130efb6c638ddf69d4094740b3bc143ad9f251b346cf"
     },
     {
       "path": "res://scripts/sewer_life.gd",
@@ -6689,8 +6689,8 @@
     },
     {
       "path": "res://scripts/shop_dialog.gd",
-      "bytes": 5638,
-      "sha256": "868aaf8e176250429236a41828a305eb86f5450d88ce371b8ba8ce75add8ea3c"
+      "bytes": 5874,
+      "sha256": "9b08e1fdefff4c878445ded1fc5954b48615291dc8b095321f17b41ba7131a20"
     },
     {
       "path": "res://scripts/sinal.gd",
@@ -6719,8 +6719,8 @@
     },
     {
       "path": "res://scripts/sky.gd",
-      "bytes": 19442,
-      "sha256": "c2e9c3da2f024091367e958bdea410d9d30eb0b68a7e6151be15438dbea85bf5"
+      "bytes": 19799,
+      "sha256": "6b09da84a5e3d5d3c7aa2065747fe7ac9b7d9c3d9f0e2418630b2c9afce30864"
     },
     {
       "path": "res://scripts/sky_aircraft.gd",
@@ -6729,8 +6729,8 @@
     },
     {
       "path": "res://scripts/sky_atmosphere.gd",
-      "bytes": 4551,
-      "sha256": "573c6ef4f960f6f7f1dd33da28f33d3b1cef67657c5fa16e6575927c82396e08"
+      "bytes": 4594,
+      "sha256": "f735e1425e4f4844bb9ab3614eb7bb5861a1eca01efad013c414d877b7a5743c"
     },
     {
       "path": "res://scripts/sky_captures.gd",
@@ -6774,8 +6774,8 @@
     },
     {
       "path": "res://scripts/sky_landscape.gd",
-      "bytes": 3652,
-      "sha256": "9832b3fd9502bfa4c58803caf1bfa31626a7cf176c0b61fd30093246ac931cd6"
+      "bytes": 3733,
+      "sha256": "ac01c6f3f74c2e7852cc91319f18333c0a2b8e1c31c5c436e29f35d8a15b1acc"
     },
     {
       "path": "res://scripts/sky_motion.gd",
@@ -6799,8 +6799,8 @@
     },
     {
       "path": "res://scripts/sky_visual.gd",
-      "bytes": 10887,
-      "sha256": "5b7c5fb053b55b3137df8c0c1137db696c8843a2158e8c4fd019337566e82994"
+      "bytes": 12116,
+      "sha256": "af09e7a677bc0404543cb465416f7a017ade98deba17eabd323a94983440d09c"
     },
     {
       "path": "res://scripts/soldier.gd",
@@ -6869,8 +6869,8 @@
     },
     {
       "path": "res://scripts/story_campaign.gd",
-      "bytes": 16629,
-      "sha256": "6fe0a10335b135584f4b709f4d48dfcf1fa030b2fc916e0ad98c1d71f1fbcddf"
+      "bytes": 18748,
+      "sha256": "8773b4bd588212cafadc9c8a5e639ee97547d7f745f0c3faad08234ab172cf11"
     },
     {
       "path": "res://scripts/story_decor.gd",
@@ -6909,8 +6909,8 @@
     },
     {
       "path": "res://scripts/story_view.gd",
-      "bytes": 41996,
-      "sha256": "6d4a504b221e565f2d55938693e3ca118594b03e0ceefe8aea35f881319cd842"
+      "bytes": 43892,
+      "sha256": "80f8e68cb6f81112b4992292ee27cd258c42aadc860a6ccf3ae37c463e941987"
     },
     {
       "path": "res://scripts/terrain.gd",
@@ -7174,8 +7174,8 @@
     },
     {
       "path": "res://tests/preview_city_story.gd",
-      "bytes": 57257,
-      "sha256": "f17d7ffbaa0e5e673a3b067bf93d9c37e4ff21eaafa126f4373a3a3a334ba5b0"
+      "bytes": 57271,
+      "sha256": "9195ff0db25eced939f8dddab7b4c30044ce9e7b4921817c4146ce2415b70621"
     },
     {
       "path": "res://tests/preview_grave_grinder.gd",
@@ -7274,8 +7274,293 @@
     },
     {
       "path": "res://tests/verify_market_locks.gd",
-      "bytes": 9877,
-      "sha256": "67ed444bba294d07abf4e1c28d6b8ab456d8d9eb5ad433e681c77deabc08e4e2"
+      "bytes": 10024,
+      "sha256": "ef0c5ad295556aa017c6c0f190dc52d4f00a2fa656b1a0924f3b95ca79b76025"
+    },
+    {
+      "path": "res://assets/art/industria/trecho0.webp",
+      "bytes": 327868,
+      "sha256": "84999247fdd203efcf7bf60c9f5c6e846458a93bcfc20fc38a56684c7d6cdf60"
+    },
+    {
+      "path": "res://assets/art/industria/trecho1.webp",
+      "bytes": 390510,
+      "sha256": "aeb93632fdd6bdb6c5e41650151343ad4ebbd092816f14ab8ca4a996a5574e32"
+    },
+    {
+      "path": "res://assets/art/industria/trecho2.webp",
+      "bytes": 360044,
+      "sha256": "45585066e657756d4c7ce424dcfb13b21350b401b4c6f57c5cdfa156f82b928c"
+    },
+    {
+      "path": "res://assets/art/industria/trecho3.webp",
+      "bytes": 320536,
+      "sha256": "597c97be3b3b05fb7ea34b78a0cee87a5b5b14d6380ce21b37e9422ae0cfa3e8"
+    },
+    {
+      "path": "res://assets/art/industria/trecho4.webp",
+      "bytes": 361710,
+      "sha256": "d06a72c303c1cc97d642daad807d95a736c3517b8139c56e8c32b920c48fd846"
+    },
+    {
+      "path": "res://assets/art/industria/trecho5.webp",
+      "bytes": 316244,
+      "sha256": "ec6b43019719a588816532243718defc4bde53a90791f340d0f7f4635f904b3f"
+    },
+    {
+      "path": "res://assets/art/industria/trecho6.webp",
+      "bytes": 403978,
+      "sha256": "1ff644f8377f179dbeba94bfeeb017e9fa058e0ce39393f85b13a79c2971ab9c"
+    },
+    {
+      "path": "res://assets/art/industria/trecho7.webp",
+      "bytes": 375272,
+      "sha256": "409f51326dede11a895369c5ec3111c1f1f4bc17222d7a1bf70107699e0b0510"
+    },
+    {
+      "path": "res://scripts/industria/arte.gd",
+      "bytes": 17368,
+      "sha256": "5a56e0a042ba00191a667a2d99a2dda37400c0b7ee7d8f21d5ea62a717088f2d"
+    },
+    {
+      "path": "res://scripts/industria/circuito.gd",
+      "bytes": 1936,
+      "sha256": "17601e137cffc98e45aa38d507bc6a880df3a08bfc036f91d3b45cbc8cf40daf"
+    },
+    {
+      "path": "res://scripts/industria/roteiro.gd",
+      "bytes": 3466,
+      "sha256": "377f99c367a568816348ec97b7df3f21407f60ce37c2ae259a515f23b9e995ea"
+    },
+    {
+      "path": "res://scripts/industria/turno.gd",
+      "bytes": 12545,
+      "sha256": "58848a4c70bd293863153c3887a357b4f167beff0988552882c02b1a029eb44b"
+    },
+    {
+      "path": "res://tests/jogar_industria.gd",
+      "bytes": 1797,
+      "sha256": "1ce0011acce130958fba75acae454d75ad36b21ae5ea5c708077de2ff3351494"
+    },
+    {
+      "path": "res://tests/jogar_industria.tscn",
+      "bytes": 171,
+      "sha256": "c1119bc038bb43e99bfffd57099d2ca0b986f390810cefab358e4be8d040e1ae"
+    },
+    {
+      "path": "res://tests/menu_industria.gd",
+      "bytes": 5379,
+      "sha256": "0c830efaf885ec5f67530af4f76e089c0418bec10873bc1f60bc618f17ba4f75"
+    },
+    {
+      "path": "res://tests/menu_industria.tscn",
+      "bytes": 170,
+      "sha256": "0ed3d2ce3ec441d28c22e8e90524e3d2110c59efbee13d0f83ee88a4424e34a9"
+    },
+    {
+      "path": "res://tests/validar_industria.gd",
+      "bytes": 7945,
+      "sha256": "818a763f63b27076435d733bcd205d79d1775ba6fce7dd9bbf6c75cd76ba31df"
+    },
+    {
+      "path": "res://scripts/industria/gaiola.gd",
+      "bytes": 12246,
+      "sha256": "c226c03dc78062aab302503c81235abc03091f57ef1ba80501cf9df80921cfb4"
+    },
+    {
+      "path": "res://assets/art/industria/gaiola.webp",
+      "bytes": 90656,
+      "sha256": "4ab67b09f4cea85f87490b91b53cf065ebe18697c49456810bf51154d58688ae"
+    },
+    {
+      "path": "res://tests/validar_gaiola.gd",
+      "bytes": 4109,
+      "sha256": "4dd20a2e6f6abeaa1700b89c1bf854eba4a8636e934b5e7d96572bdef1eaa2cd"
+    },
+    {
+      "path": "res://scripts/industria/aves.gd",
+      "bytes": 5705,
+      "sha256": "ab4abf83751e0ecb426e42b05ddf421974779e81ed183074fe47877dfb023c52"
+    },
+    {
+      "path": "res://tests/validar_aves_patio.gd",
+      "bytes": 2069,
+      "sha256": "31b864067d5d5c4ac023341ea7018fac8a83582683a79bf20143869ff2989331"
+    },
+    {
+      "path": "res://assets/art/industria/travas.webp",
+      "bytes": 88980,
+      "sha256": "e2d673b87a99db88736a6b81eb0f455f67efd7a35cd5c81c2c57d9365d3bfc39"
+    },
+    {
+      "path": "res://scripts/industria/desafio.gd",
+      "bytes": 3878,
+      "sha256": "bb8e053c8766ef34e80032fe9c3f9e196f06aefffd35be911f6263467176a196"
+    },
+    {
+      "path": "res://scripts/industria/ferragens.gd",
+      "bytes": 5761,
+      "sha256": "b67bc7f10b471432a3101c69ef35f5ad941f26cf2fcc9a810449203fcd3364ab"
+    },
+    {
+      "path": "res://tests/validar_travas.gd",
+      "bytes": 5042,
+      "sha256": "38d18e5cfdbbee517a22c3d3c18c04a09fa67a0ad7843af044fa06821a8b0dc6"
+    },
+    {
+      "path": "res://assets/art/industria/maquinas.webp",
+      "bytes": 159874,
+      "sha256": "d90b9982e3d680684ed38c941826f39cc7c337c1732df96211fff14272146f5a"
+    },
+    {
+      "path": "res://assets/art/industria/portico.webp",
+      "bytes": 136090,
+      "sha256": "75c9a9268107e5f126751cd4319fade182eeaffad061bb434bece8c3db86c324"
+    },
+    {
+      "path": "res://scripts/industria/piso.gd",
+      "bytes": 11810,
+      "sha256": "7b5388a7f3fb7225928edc6e19aeb61ccd1c1227cd54712e1c55c4551d37d02e"
+    },
+    {
+      "path": "res://tests/validar_piso.gd",
+      "bytes": 4603,
+      "sha256": "54e1ef186771dc67b0d26e520ddc48718eceeb4e48debb27714a84fab434f294"
+    },
+    {
+      "path": "res://assets/art/industria/energia.webp",
+      "bytes": 124416,
+      "sha256": "1a0c0ca8c15fda11da7cb4f02f9ca1c92799b40946762a1ec5712b19894f21eb"
+    },
+    {
+      "path": "res://scripts/industria/energia.gd",
+      "bytes": 9649,
+      "sha256": "642263d29e5d803383e2c444f40800618b3c552c154f00134ce226a0f1da414a"
+    },
+    {
+      "path": "res://scripts/industria/rele.gd",
+      "bytes": 3324,
+      "sha256": "8f06f14e578c0288b351a47d8cae437f1fafd38cbf5d6af6ddfefead50f27295"
+    },
+    {
+      "path": "res://tests/validar_voo.gd",
+      "bytes": 5479,
+      "sha256": "eb5d585afb9e85322960b67dac7cf37f38f7f39ffd6fef4df6d851593ce61074"
+    },
+    {
+      "path": "res://assets/art/industria/fuligem.webp",
+      "bytes": 202342,
+      "sha256": "f686690c114599c38e7e5efe8f7ed11bf5cea0062f017e3ae5e6d2f2f2b571f7"
+    },
+    {
+      "path": "res://assets/art/industria/gorila.webp",
+      "bytes": 414970,
+      "sha256": "6a29cd1cd59ee16584b28f883319bbb72e5f46d7afb137ad4f119fcdf497ba2e"
+    },
+    {
+      "path": "res://assets/art/industria/esteira.webp",
+      "bytes": 163076,
+      "sha256": "83107045c45d8293a0bde0f8992aa32ba46876a9a4baafdf2521ca66040e3cc0"
+    },
+    {
+      "path": "res://scripts/industria/duelo.gd",
+      "bytes": 7929,
+      "sha256": "a1ec0a3b6252a8a26f2ed437e09c5a105e13e0ef0de3e41b1b21a6f328138c04"
+    },
+    {
+      "path": "res://scripts/industria/gorila.gd",
+      "bytes": 13238,
+      "sha256": "f25c8016b25898f1366d7c009bcc90c1903c98290b14b170e1b9e9ffa3749f21"
+    },
+    {
+      "path": "res://tests/validar_gorila.gd",
+      "bytes": 8199,
+      "sha256": "ca34b9f85bf9ab6b9f744d361efafc55746acdcbfdfc6b60e0ffa2f5fc3932d1"
+    },
+    {
+      "path": "res://assets/art/industria/cargas.webp",
+      "bytes": 223914,
+      "sha256": "47ded9190a49676e2395dc2bfa88e12dd09c4fbe1968cbf4a84836ce4e581aab"
+    },
+    {
+      "path": "res://assets/art/industria/vigias_do_ceu.webp",
+      "bytes": 829920,
+      "sha256": "77bff0edede30636f949c87249c200db5e223a3982adcd2f7a7795c490ede1f8"
+    },
+    {
+      "path": "res://scripts/industria/encontro.gd",
+      "bytes": 14636,
+      "sha256": "c47ae97c14301a9d28bc6c5bebfaf420101d437ece63c2005eed79c7043e7607"
+    },
+    {
+      "path": "res://scripts/industria/cargas.gd",
+      "bytes": 8238,
+      "sha256": "bc118288f802979afb5e9805475074fe9488c06c7dc7b8af39300ef21d0652e8"
+    },
+    {
+      "path": "res://assets/art/industria/fundidor.webp",
+      "bytes": 589228,
+      "sha256": "f925256c36d1c00590cd11c04ef572db0b0928bd49f23e9d272513a8dea6c4fd"
+    },
+    {
+      "path": "res://assets/art/industria/travessia.webp",
+      "bytes": 782116,
+      "sha256": "7f87ddadf443d6b0620b1f5545b57ea35ffe2a520a73b4095016b8fa9b75824a"
+    },
+    {
+      "path": "res://assets/art/industria/magma.webp",
+      "bytes": 155822,
+      "sha256": "73ebdd26d4538ca2291111b10b14cf3e57702cc7d96e287a384ba6c72cc3c12d"
+    },
+    {
+      "path": "res://scripts/industria/fundidor.gd",
+      "bytes": 11955,
+      "sha256": "d900d74f8a875410c833a9610d845d50f68dcf8a244b104c1f16d937e6bf29a1"
+    },
+    {
+      "path": "res://scripts/industria/desfecho.gd",
+      "bytes": 10669,
+      "sha256": "5c632821082bd0026aa66261a80cf3cfecdce5552a073fd66793111f76d4d83e"
+    },
+    {
+      "path": "res://scripts/industria/reator.gd",
+      "bytes": 3319,
+      "sha256": "0c46cbe946c633b7fc4966d714e820ccc93525270a03fca0a26bf6e5c2371c84"
+    },
+    {
+      "path": "res://tests/validar_fundidor.gd",
+      "bytes": 5155,
+      "sha256": "2c5b338dfeae4569c58420e9ade08310b3159a2ea0c53c938597489e04fb2819"
+    },
+    {
+      "path": "res://scripts/industria/elenco.gd",
+      "bytes": 2432,
+      "sha256": "bf1ba36e3696bbc97a99edab94c80f9e949a03c13cf87bd3adff77a874cff48e"
+    },
+    {
+      "path": "res://scripts/industria/movimento.gd",
+      "bytes": 11535,
+      "sha256": "7925ba46f872421ebc57fab64cb769b388f95d5411fd850ed43985bbc5e47288"
+    },
+    {
+      "path": "res://scripts/industria/companhia.gd",
+      "bytes": 10983,
+      "sha256": "8760a454fccc1836e003dff46b39ae67b5fbafd41306b0617b89e6fb20df880b"
+    },
+    {
+      "path": "res://tests/validar_movimento.gd",
+      "bytes": 3967,
+      "sha256": "ac50e76621b1f297779bf60cff08f8f16d3eeaa597d4a573ab409dbf071a50dc"
+    },
+    {
+      "path": "res://assets/art/industria/companhia.webp",
+      "bytes": 623870,
+      "sha256": "cd2b43f02d44a280af352ba2db00b7ab6caddde9ceb45aa25c4d2b0a9e9879ba"
+    },
+    {
+      "path": "res://tests/validar_fechamento.gd",
+      "bytes": 3031,
+      "sha256": "33c4d59f26596258c8e7d74331f26acfaee7ed8164dd2f408688b88216da8258"
     }
   ]
 }

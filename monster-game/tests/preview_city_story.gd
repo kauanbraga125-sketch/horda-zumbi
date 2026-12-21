@@ -1066,7 +1066,7 @@ func check_avenue_group(street:HordeRun) -> void:
 	check(Challenge.grant(profile,63)==0 and profile.ritual_pending.size()==2,"repetir não duplica prêmios")
 	check(profile.ritual_pending[0].points+profile.ritual_pending[1].points==300,"essência dos seis desafios")
 	check(Birds.tier("maquinista")==4 and not Birds.LEGENDARIES.has("maquinista"),"exclusiva da fase")
-	check(Birds.has_access(profile) and Birds.equip(profile,"maquinista",0),"equipar a coruja")
+	check(Birds.copies(profile,"maquinista") >= 1 and Birds.equip(profile,"maquinista",0),"equipar a coruja")
 	profile=game.validate_save(JSON.parse_string(JSON.stringify(profile)))
 	check(profile.story.avenue_medals==63 and profile.ritual_pending.size()==2,"carregar conquistas")
 	check(Birds.equipped_slots(profile)[0]=="maquinista" and Challenge.grant(profile,63)==0,"recarregar sem repetir")

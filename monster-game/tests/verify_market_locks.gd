@@ -92,14 +92,20 @@ func run() -> void:
 	await shot("aves_bloqueadas", 4.8)
 
 	var eligible: Dictionary = game.data.duplicate(true)
-	eligible.player_level = Economy.AVIARY_LEVEL
-	eligible.eyes = Birds.ACCESS_PRICE - 1
-	check(Economy.aviary(eligible).is_empty() and not Birds.buy_access(eligible), "nível suficiente, saldo insuficiente")
+	eligible.player_level = 99
+	eligible.story.cleared = 2
+	eligible.story.industrial_done = 1
+	eligible.eyes = Birds.ACCESS_PRICE
+	check(not Birds.buy_access(eligible), "nível alto não pula o segundo turno")
+	eligible.story.industrial_done = 2
+	eligible.eyes -= 1
+	check(Economy.aviary(eligible).is_empty() and not Birds.buy_access(eligible), "fase concluída, saldo insuficiente")
 	eligible.eyes += 1
-	check(Birds.buy_access(eligible) and eligible.eyes == 0, "acesso pelo nível com saldo exato")
-	game.data.story.cleared = 1
+	check(Birds.buy_access(eligible) and eligible.eyes == 0, "acesso com saldo exato")
+	game.data.story.cleared = 2
 	game.data.cemetery_mission = Cemetery.Act.COMPLETE
-	check(game.data.player_level < Economy.AVIARY_LEVEL and Economy.aviary(game.data).is_empty(), "o Cemitério também libera a compra")
+	game.data.story.industrial_done = 2
+	check(Economy.aviary(game.data).is_empty(), "Acima da Fumaça libera a compra")
 	await shot("aves_disponiveis", 3.6)
 	game.perform_action("bird_access_buy")
 	check(game.shop_dialog.is_open() and game.data.eyes == 60, "compra exige confirmação")

@@ -87,7 +87,9 @@ func paint(g) -> void:
 	g.home_menu.label(g, heading.to_upper() if is_open() else "COMPRA CONCLUÍDA!", center + Vector2(0, -195),
 		30, g.GOLD, true, 610.0)
 	g.home_menu.label(g, str(chosen.name), center + Vector2(0, -154), 26, g.CREAM, true, 610.0)
-	if chosen.illustration == "cosmetic":
+	if chosen.illustration == "aviary":
+		g.market.aviary_view.confirmacao(g, center + Vector2(0,-41), not is_open())
+	elif chosen.illustration == "cosmetic":
 		g.market.preview(g, chosen, center + Vector2(0, -42), 153.0)
 	else:
 		g.market.illustration(g, chosen, center + Vector2(0, -42), 153.0)
@@ -132,4 +134,5 @@ func paint_button(g, rect: Rect2, label: String, fill: Color, rim: Color) -> voi
 			color = Color("33180e")
 	else:
 		g.home_menu.slab(g, rect, fill, rim, 12.0, 3.0)
-	g.home_menu.label(g, label, rect.get_center() + Vector2(0, 7.0), 22, color, true, rect.size.x - 24.0)
+	var contorno := 0 if g.screen == "market" and g.market.category == 4 and label == "CONFIRMAR" else 2
+	g.home_menu.label(g, label, rect.get_center() + Vector2(0, 7.0), 22, color, true, rect.size.x - 24.0, false, contorno)

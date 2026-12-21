@@ -254,7 +254,6 @@ static func grant(data:Dictionary, mask:int) -> int:
 	data.ritual_pending.append({"key":"avenida_%d"%fresh,"title":"Avenida Travada","points":award.y})
 	data.ritual_ready=true
 	if fresh&32:
-		data.bird_access=true
 		data.bird_copies.maquinista=1
 		data.bird_discovered.maquinista=true
 	return fresh

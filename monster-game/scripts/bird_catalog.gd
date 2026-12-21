@@ -161,7 +161,11 @@ static func migrate(raw: Dictionary) -> Dictionary:
 			var id = str(slots[i])
 			if available(safe,id) and (i==0 or id!=safe.bird_equipped_slots[0]):safe.bird_equipped_slots[i] = id
 	safe.bird_equipped = safe.bird_equipped_slots[0]
-	safe.bird_access = has_access(raw) or int(safe.bird_draws) > 0 or not safe.bird_discovered.is_empty() or not safe.bird_pending.is_empty()
+	# Maquinista e Ferrugem são recompensas, não comprovantes de compra.
+	# Perfis anteriores ao campo de acesso mantêm a coleção aberta.
+	var legado: bool = not raw.has("bird_access") and not safe.bird_discovered.is_empty()
+	var outras: bool = safe.bird_discovered.keys().any(func(id): return id not in ["ferrugem", "maquinista"])
+	safe.bird_access = has_access(raw) or legado or outras or int(safe.bird_draws) > 0 or not safe.bird_pending.is_empty()
 	return safe
 
 static func add_copy(data: Dictionary,id: String,source: String) -> Dictionary:
