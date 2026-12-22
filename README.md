@@ -16,7 +16,7 @@ O verificador confere 3.913 arquivos. Importe monster-game/project.godot no Godo
 
 ## Android
 
-Pacote com.kauan.noitedahorda.industria, versão 0.11.62 (código 255), ARM64, Android 7 ou superior. A compilação automatizada usa o modelo ARM64 presente no projeto. A assinatura original permanece privada no Drive. O APK assinado de distribuição fica no backup do Drive. A [compilação do GitHub Actions](https://github.com/kauanbraga125-sketch/horda-zumbi/actions) gera os bytes sem a chave privada.
+Pacote com.kauan.noitedahorda.industria, versão 0.11.62 (código 255), ARM64, Android 7 ou superior. A compilação automatizada usa o modelo ARM64 presente no projeto. A assinatura original permanece privada no Drive. O APK assinado de distribuição fica no [release v0.11.62](https://github.com/kauanbraga125-sketch/horda-zumbi/releases/tag/v0.11.62) e no backup do Drive. A [compilação do GitHub Actions](https://github.com/kauanbraga125-sketch/horda-zumbi/actions) gera os bytes sem a chave privada.
 
 Não inclua arquivos PEM, credenciais, perfis pessoais ou a pasta privada de assinatura em commits.
 
@@ -29,3 +29,5 @@ Não inclua arquivos PEM, credenciais, perfis pessoais ou a pasta privada de ass
 - Resgate animado de energia, cristais e correção dos postes.
 
 A versão anterior está preservada na branch projeto-godot-0.11.58-capitulo-3. A receita de restauração Android 0.11.58 da pasta android é histórica e só se aplica ao backup daquela versão.
+
+Confira [a compilação e a restauração do APK](COMPILACAO.md).
