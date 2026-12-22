@@ -23,8 +23,8 @@ const CHAPTERS := [
 	# O vale é a paisagem da aproximação ao portão. A área continua disponível no modo livre.
 	{"name": "Portão do Chefe", "area": MonsterCatalog.VALE_ANOMALIAS, "meters": 340, "goal": "recruits", "target": 3,
 		"approach_meters": 61, "approach_speed_scale": 0.76,
-		"stages": [4, 6, 9], "brief": "Reúna três aliados e siga o rastro do Vulto até o portão.",
-		"ending": "O portão se abriu. A horda alcançou o outro lado."},
+		"stages": [4, 6, 9], "brief": "Recrute três aliados, abra o portão e derrote o Vulto.",
+		"ending": "O Vulto caiu. A horda voltou ao vale. Bem longe dali, três luzes piscaram."},
 ]
 
 var selected := 0
@@ -40,7 +40,7 @@ var preview_event := ""
 var preview_draw:=0
 
 static func defaults() -> Dictionary:
-	return {"route_version": ROUTE_VERSION, "legacy_airport": false, "energy": Economy.START_ENERGY, "claim_day": -1, "cleared": 0,
+	return {"route_version": ROUTE_VERSION, "legacy_airport": false, "energy": Economy.START_ENERGY, "claim_day": -1, "watch_day": -1, "cleared": 0,
 		"difficulty": 1, "cemetery_pass": -1, "chapter_pass": -1, "market_intro": false,
 		"avenue_medals": 0, "city_cleared": 0, "city_horde": [], "industrial_done": 0, "industrial_tunnel": 0, "industrial_meters": 0,
 		"industrial_bird": false, "industrial_horde": [], "city_chase_seen": false, "city_chase_revision": 0}
@@ -53,6 +53,7 @@ static func restore(raw: Variant) -> Dictionary:
 	state.cleared = clampi(number(raw, "cleared", 0), 0, CHAPTERS.size())
 	state.avenue_medals = clampi(number(raw,"avenue_medals",0),0,63)
 	state.difficulty = clampi(number(raw, "difficulty", 1), 0, DIFFICULTIES.size() - 1)
+	state.watch_day=maxi(-1,number(raw,"watch_day",-1))
 	state.claim_day = maxi(-1, number(raw, "claim_day", -1))
 	state.cemetery_pass = clampi(number(raw, "cemetery_pass", -1), -1, Economy.CEMETERY_COMPLETE - 1)
 	state.chapter_pass = clampi(number(raw, "chapter_pass", -1), -1, CHAPTERS.size() - 1)
@@ -259,7 +260,8 @@ func claim(g, now: int = -1) -> bool:
 	if not save_energy(g, state, int(g.data.eyes)):
 		return false
 	g.sound.play("challenge", -15)
-	g.show_toast("+%d ENERGIAS RESGATADAS" % Economy.DAILY_ENERGY, 2.0)
+	refill_open=false
+	g.story_view.animar_carga(g,Economy.DAILY_ENERGY)
 	return true
 
 func buy_refill(g) -> bool:
@@ -272,7 +274,8 @@ func buy_refill(g) -> bool:
 	if not save_energy(g, next, balance - Economy.REFILL_COST):
 		return false
 	g.sound.play("buy")
-	g.show_toast("+%d ENERGIAS ADICIONADAS" % Economy.REFILL_ENERGY, 2.0)
+	refill_open=false
+	g.story_view.animar_carga(g,Economy.REFILL_ENERGY)
 	return true
 
 func admit(g, pass_key: String, mission: int, completed: int) -> bool:

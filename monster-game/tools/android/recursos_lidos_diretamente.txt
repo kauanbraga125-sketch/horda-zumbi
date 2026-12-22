@@ -751,3 +751,16 @@ assets/audio/cemiterio/quarta-batida.ogg
 assets/audio/cemiterio/resgate.ogg
 assets/audio/cemiterio/tres-batidas.ogg
 assets/audio/cemiterio/tumba-selada.ogg
+assets/art/portao/aliados.png
+assets/art/portao/colosso.png
+assets/art/portao/limiar.png
+assets/art/portao/revelacao.png
+assets/art/story_map/cinema.png
+assets/art/story_map/lendas.png
+assets/art/story_map/mascaras.png
+assets/art/story_map/reliquias.png
+assets/audio/avenida/portao-abismo.bin
+assets/audio/avenida/portao-amanhecer.bin
+assets/audio/avenida/portao-limiar.bin
+assets/audio/avenida/portao-revanche.bin
+assets/audio/avenida/portao-ruptura.bin

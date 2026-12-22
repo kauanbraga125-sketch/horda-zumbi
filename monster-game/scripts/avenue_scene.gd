@@ -1,7 +1,7 @@
 extends Node2D
 ## A simulação fica congelada nas cenas. Os cortes preservam o tempo original
 ## da trilha de Lia e entregam o controle na mesma posição, mesmo ao pular.
-enum Clip { APITO, BLOQUEIO, ESTACAO, BADALADA }
+enum Clip { APITO, BLOQUEIO, ESTACAO, BADALADA, PORTAO }
 const INICIO := [0.0,31.76,40.5]
 const FIM := [24.7,37.07,50.4]
 const SIZE := Vector2(1280,720)

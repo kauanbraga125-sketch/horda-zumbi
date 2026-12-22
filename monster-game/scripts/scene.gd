@@ -162,7 +162,13 @@ func view_rect() -> Rect2:
 	return Rect2(view_left, view_top, view_right - view_left, view_bottom - view_top)
 
 static func cemetery_lantern(distance: float, index: int) -> Vector2:
-	return Vector2(fposmod(index * 770.0 - distance * 0.52, 1540.0) - 140.0, HordeRun.FLOOR - 111.0)
+	return Vector2(fposmod(index * 770.0 - distance, 2310.0) - 360.0, HordeRun.FLOOR - 100.5)
+
+static func lampiao_apoiado(run:HordeRun,x:float)->bool:
+	if run.terrain.near_edge(run.world_px+x-22.,35.):return false
+	for obj in run.entities:
+		if obj.kind=="gap" and x-22.>obj.x-36. and x-22.<obj.x+obj.width+36.:return false
+	return true
 
 func bill_exits(run: HordeRun) -> Array[Dictionary]:
 	if run.area() == MonsterCatalog.VALE_ANOMALIAS:
@@ -211,11 +217,17 @@ func paint_outside(canvas: Node2D, run: HordeRun, time: float, area: int, left: 
 		if paint_bill_exit.is_valid():
 			paint_bill_exit.call(canvas, area, layer, Rect2(left, view_top, right - left, view_bottom - view_top))
 	if area == 0:
-		for i in range(2):
+		for i in range(3):
 			var point := cemetery_lantern(float(run.world_px), i)
-			if point.x+42>edge: continue
-			canvas.draw_circle(point, 42, Color(1, 0.65, 0.23, 0.05 + 0.018 * sin(time * 7 + i)))
-			sprite(canvas, art.items[10], point + Vector2(0, 35), 135, Color(0.9, 0.92, 1, 1), sin(time * 2 + i) * 0.035)
+			if point.x+53>minf(right,edge) or point.x-53<left:continue
+			if not lampiao_apoiado(run,point.x):continue
+			point.y+=run.ground_y(point.x)-HordeRun.FLOOR
+			var base:=point+Vector2(-22,100.5)
+			canvas.draw_set_transform(base,0.,Vector2(1.,.14))
+			canvas.draw_circle(Vector2.ZERO,35.,Color("090825",.55))
+			canvas.draw_set_transform(Vector2.ZERO)
+			sprite(canvas,art.items[10],point+Vector2(0,35),135,Color(.9,.92,1,1))
+			canvas.draw_circle(point+Vector2(23,27),28.+1.7*sin(time*4+i),Color(1,.65,.23,.11+.035*sin(time*7+i)))
 	elif area == 1:
 		for i in range(5):
 			var x = fposmod(i * 313 - run.world_px * 0.48, 1565) - 90

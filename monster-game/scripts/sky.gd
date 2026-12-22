@@ -108,11 +108,7 @@ func pass_launcher(r) -> void:
 			r.fabrica.mensagem(r, "Outra mola vem aí!", 1.65)
 			r.fabrica.proxima = r.world_px + r.speed * 2.8
 
-func begin(r, member: Dictionary) -> void:
-	var lancado: bool = pending and r.fabrica.em_missao_aerea()
-	bill_rise_left = 0.0
-	pending = false
-	r.sewer.encounter.selected_sky()
+func launch_flight(r,member:Dictionary) -> void:
 	active = true
 	age = 0.0
 	altitude = r.FLOOR - float(member.y)
@@ -128,6 +124,13 @@ func begin(r, member: Dictionary) -> void:
 	boost_left = .35
 	street_ready = false
 	start_world = r.world_px
+
+func begin(r, member: Dictionary) -> void:
+	var lancado: bool = pending and r.fabrica.em_missao_aerea()
+	bill_rise_left = 0.0
+	pending = false
+	r.sewer.encounter.selected_sky()
+	launch_flight(r, member)
 	start_tunnel = r.tunnel_number()
 	notice_left = 0.0
 	spacing.clear()
@@ -417,7 +420,8 @@ func update_contacts(r, travel: float, dt: float, previous_feet: Dictionary) -> 
 				touch_object(r, e, point, i)
 				break
 
-func advance(r, dt: float, jump_held := false) -> void:
+# A campanha usa a mesma queda e os mesmos impulsos do voo livre.
+func flight_timers(r, dt: float) -> void:
 	age += dt
 	cooldown = maxf(0.0, cooldown - dt)
 	impact_left = maxf(0.0, impact_left - dt)
@@ -429,6 +433,15 @@ func advance(r, dt: float, jump_held := false) -> void:
 	if buffered_boost and impact_left <= 0.0:
 		buffered_boost = false
 		impulse(r)
+
+func apply_gravity(dt: float) -> void:
+	velocity = maxf(-TERMINAL_FALL, velocity - GRAVITY * dt)
+
+func advance_altitude(dt: float) -> void:
+	altitude = maxf(0.0, altitude + velocity * dt)
+
+func advance(r, dt: float, jump_held := false) -> void:
+	flight_timers(r, dt)
 	var travel = r.speed * dt
 	r.world_px += travel
 	r.sewer.encounter.scroll_opening(r)
@@ -448,8 +461,8 @@ func advance(r, dt: float, jump_held := false) -> void:
 				object.y -= rise * (0.57 + float(int(object.id) % 5) * 0.19)
 				object.tilt += dt * (0.84 if int(object.id) % 2 == 0 else -0.78)
 	else:
-		velocity = maxf(-TERMINAL_FALL, velocity - GRAVITY * dt)
-	altitude = maxf(0.0, altitude + velocity * dt)
+		apply_gravity(dt)
+	advance_altitude(dt)
 	hauntings.advance(dt, altitude)
 	peak = maxf(peak, altitude)
 	if not street_ready and altitude > 515.0:

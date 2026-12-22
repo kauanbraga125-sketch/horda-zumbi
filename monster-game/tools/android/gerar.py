@@ -36,6 +36,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--saida",type=Path,default=ROOT/"build")
     parser.add_argument("--assinatura",type=Path,help="Pasta privada contendo o par PEM desta instalação Android")
+    parser.add_argument("--sem-assinatura",action="store_true",help="Gera APK temporário para assinatura privada fora do CI")
     parser.add_argument("--nova-chave",action="store_true",help="Gera um novo par se a pasta ainda estiver vazia")
     parser.add_argument("--atualizar",action="store_true",help="Recalcula os hashes após editar o projeto")
     parser.add_argument("--so-auditoria",action="store_true",help="Atualiza a auditoria local para o editor e sai")
@@ -46,10 +47,11 @@ def main():
         atualizar(version)
         print("Auditoria atualizada",version)
         return
-    if not args.assinatura:parser.error("Informe --assinatura /caminho/privado")
-    if not args.nova_chave and not all((args.assinatura/x).exists() for x in ["mercado-key.pem","mercado-cert.pem"]):
+    if not args.sem_assinatura and not args.assinatura:parser.error("Informe --assinatura /caminho/privado")
+    if args.sem_assinatura and (args.assinatura or args.nova_chave):parser.error("Use --sem-assinatura sem opções de chave")
+    if not args.sem_assinatura and not args.nova_chave and not all((args.assinatura/x).exists() for x in ["mercado-key.pem","mercado-cert.pem"]):
         parser.error("Faltam os arquivos PEM. Outra chave não atualizará a instalação existente.")
-    if args.assinatura.resolve().is_relative_to(ROOT):parser.error("Mantenha a chave fora do projeto")
+    if args.assinatura and args.assinatura.resolve().is_relative_to(ROOT):parser.error("Mantenha a chave fora do projeto")
     presets=ROOT/"export_presets.cfg"
     code=int(base.setting(presets,"version/code"))
     package=base.setting(presets,"package/unique_name")
@@ -58,7 +60,7 @@ def main():
     assert base.setting(ROOT/"project.godot","catalog_funds_enabled")=="false"
     assert base.sha(MODELO)==HASH
     args.saida.mkdir(parents=True,exist_ok=True)
-    target=args.saida/f"Horda-Zumbi-{version}-ARM64.apk"
+    target=args.saida/(f"Horda-Zumbi-{version}-ARM64"+("-SEM-ASSINATURA" if args.sem_assinatura else "")+".apk")
     base.BASE_PACKAGE="com.kauan.noitedahorda.cidade.torre.teste"
     base.BASE_LABEL="Horda Zumbi Torre Teste"
     with TemporaryDirectory() as tmp:
@@ -86,8 +88,11 @@ def main():
                 entry._compresslevel=9
                 write_entry(archive,entry,data)
         signed=tmp/"assinado.apk"
-        sign(un,signed,args.assinatura)
-        print(verify(signed),flush=True)
+        if args.sem_assinatura:
+            signed=un
+        else:
+            sign(un,signed,args.assinatura)
+            print(verify(signed),flush=True)
         with ZipFile(signed) as apk:
             assert {n for n in apk.namelist() if n.startswith("lib/")}==base.NATIVE_LIBRARIES
             print(verify_android_layout(apk))

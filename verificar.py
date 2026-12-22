@@ -4,7 +4,7 @@ from pathlib import Path
 pasta = Path(__file__).resolve().parent
 falhas = []
 arquivos = (pasta/"SHA256SUMS.txt").read_text(encoding="utf-8").splitlines()
-if len(arquivos) != 3885:
+if len(arquivos) != 3913:
     raise SystemExit("Lista de arquivos incompleta ou de outra versão.")
 for linha in arquivos:
     esperado, nome = linha.split("  ",1)
@@ -21,5 +21,5 @@ for linha in arquivos:
 if falhas:
     print("\n".join(falhas[:30]))
     raise SystemExit(f"{len(falhas)} arquivos ausentes ou diferentes do original. Use uma cópia limpa para comparar.")
-print(f"Horda Zumbi 0.11.58 | {len(arquivos)} arquivos do Godot conferidos.")
+print(f"Horda Zumbi 0.11.62 | {len(arquivos)} arquivos do Godot conferidos.")
 

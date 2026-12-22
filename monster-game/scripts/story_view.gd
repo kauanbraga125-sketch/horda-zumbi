@@ -141,25 +141,66 @@ func paint_menu_scene(g, view: Rect2, left: float, index: int, time: float) -> v
 	var particles := Rect2(view.position + Vector2(26, 68), view.size - Vector2(52, 130))
 	Decor.motes(canvas, particles, time, Color("fdc78c78"), 20)
 
-func paint_energy(g, rect: Rect2) -> void:
-	var now := Book.time_now()
-	var ready := Book.daily_available(g.data.story, now)
-	var time := float(g.ui_time)
-	var center := rect.get_center()
-	Decor.plaque(g, rect, "selecionada" if ready else "gaveta")
-	var at := Vector2(rect.position.x + 30, center.y)
-	var shine := 0.29 + 0.08 * sin(time * 3.3)
-	PropArt.light(g.paint_target, at, Vector2(73, 66), Color(GOLD, shine))
-	PropArt.draw(g.paint_target, "energia", at, minf(38, rect.size.y - 12))
-	var count_width := maxf(35.0, rect.size.x - 201)
-	var energy_text := "ENERGIA  " + HordeMarket.amount(int(g.data.story.energy))
-	g.home_menu.label(g, energy_text, at + Vector2(24, 7), 19 if rect.size.x < 300.0 else 23, GOLD, false, count_width)
-	var width := minf(162.0, rect.size.x * 0.455)
-	var button := Rect2(rect.end.x - width - 8, center.y - 19, width, 38)
-	g.home_menu.register(g, Rect2(rect.position, Vector2(button.position.x - rect.position.x, rect.size.y)), "story_energy")
-	Decor.button(g, button, "RESGATAR +%d" % Economy.DAILY_ENERGY if ready else "RECARGA",
-		"story_claim" if ready else "story_energy", 17, "green" if ready else "purple")
+const Premios=preload("res://scripts/reliquias_mapa.gd")
+var resgate:=-10.
+var frascos:=0
+var alvo_carga:=Vector2.ZERO
+var fonte_carga:=Vector2.ZERO
+func animar_carga(g,n:int)->void:
+	resgate=float(g.ui_time)
+	frascos=n
+	fonte_carga=g.full_rect().get_center()-Vector2(0,56)
+	if g.screen not in ["story_map","story"]:alvo_carga=g.full_rect().end-Vector2(78,82)
 
+func percurso(a:Vector2,b:Vector2,k:float,i:int)->Vector2:
+	var ponto:=a.lerp(b,.42)+Vector2(-114.+95.*i,-206.+i*49.)
+	return a.lerp(ponto,k).lerp(ponto.lerp(b,k),k)
+
+func voar_carga(g)->void:
+	var dt:=float(g.ui_time)-resgate
+	if dt<0. or dt>1.73:return
+	var c:Node2D=g.paint_target
+	if g.screen not in ["story","story_map"]:Premios.arte(c,"reliquias",0,alvo_carga,55.)
+	for i in frascos:
+		var u:=dt-.17*i
+		if u<0.:continue
+		if u<.96:
+			for j in range(13,-1,-1):
+				var k:=smoothstep(.06,.96,u-.014*j)
+				var p:=percurso(fonte_carga,alvo_carga,k,i)
+				if j:
+					c.draw_circle(p,(14-j)*.8,Color(OURO_CARGA,(14-j)*.044))
+					if j%3==0:Premios.estrela(c,p+Vector2(0,sin(3.*j+tanh(u)*19.)*15.),5.,IVORY)
+				else:
+					PropArt.light(c,p,Vector2(128,128),Color(GOLD,.94))
+					Premios.arte(c,"reliquias",0,p,54.+16.*sin(k*PI),-.4*cos(k*PI))
+		elif u<1.38:
+			var f:=(u-.96)/.42
+			c.draw_arc(alvo_carga,13.+36.*f,0.,TAU,32,Color(IVORY,1.-f),3.,true)
+			for j in 10:Premios.estrela(c,alvo_carga+Vector2.from_angle(j*TAU/10.)*f*57.,10.*(1.-f),GOLD)
+
+const OURO_CARGA:=Color("ffad26")
+func paint_energy(g, rect: Rect2) -> void:
+	var ready:=Book.daily_available(g.data.story,Book.time_now())
+	var dt:=float(g.ui_time)-resgate
+	var c:Node2D=g.paint_target
+	var center:=rect.get_center()
+	g.home_menu.slab(g,rect,PANEL,GOLD,12.,3.)
+	alvo_carga=Vector2(rect.position.x+17.,center.y)
+	var n:=int(g.data.story.energy)
+	var eco:=0.
+	for i in frascos:
+		var u:=dt-.17*i
+		if u<.96:n-=1
+		eco=maxf(eco,1.-absf(u-.96)*5.)
+	PropArt.light(c,alvo_carga,Vector2(85,85),Color(GOLD,.38+.41*eco))
+	Premios.arte(c,"reliquias",0,alvo_carga,rect.size.y*(1.+.24*eco),.06*sin(float(g.ui_time)*4.))
+	var botao:=Rect2(rect.end.x-minf(153.,rect.size.x*.45),rect.position.y+3,minf(153.,rect.size.x*.45)-3.,rect.size.y-6.)
+	g.home_menu.label(g,"ENERGIA  "+HordeMarket.amount(maxi(0,n)),alvo_carga+Vector2(27,7),20,GOLD,false,botao.position.x-rect.position.x-48,true,2)
+	var brilho:=MINT if ready else GOLD
+	g.home_menu.slab(g,botao,Color("145849") if ready else PLUM_TONE,brilho,11.,2.)
+	g.home_menu.label(g,"RESGATAR +3" if ready else "RECARREGAR",botao.get_center()+Vector2(0,7),19,IVORY,true,botao.size.x-10,true,2)
+	g.home_menu.register(g,rect,"story_energy")
 
 func reward_strip(g, rect: Rect2, reward: Vector2i, compact := false) -> void:
 	var c: Node2D = g.paint_target
@@ -383,68 +424,48 @@ func shade(canvas: Node2D, r: Rect2, upper: Color, lower: Color) -> void:
 	canvas.draw_polygon(vertices, PackedColorArray([upper, upper, lower, lower]))
 
 func paint_refill(g) -> void:
-	var view: Rect2 = g.full_rect()
-	var center := view.get_center()
-	var time := float(g.ui_time)
-	var now := Book.time_now()
-	var ready := Book.daily_available(g.data.story, now)
-	var balance := int(g.data.eyes)
-	var energy := int(g.data.story.energy)
-	var canvas: Node2D = g.paint_target
+	var view:Rect2=g.full_rect()
+	var centro:=view.get_center()
+	var t:=float(g.ui_time)
+	var now:=Book.time_now()
+	var ready:=Book.daily_available(g.data.story,now)
+	var saldo:=int(g.data.eyes)
+	var energia:=int(g.data.story.energy)
+	var c:Node2D=g.paint_target
 	g.buttons.clear()
-	canvas.draw_rect(view, Color(0.035, 0.018, 0.054, 0.69))
-	var width := minf(view.size.x - 60.0, 906.0)
-	var box := Rect2(center - Vector2(width * 0.5, 275), Vector2(width, 550))
-	Decor.frame(g, box, Color("42334f"), Color("dab16d"), true)
-	var head := Rect2(box.position + Vector2(79, 33), Vector2(box.size.x - 158, 55))
-	Decor.plaque(g, head, "selecionada")
-	var charm := head.position + Vector2(24, 27)
-	PropArt.light(canvas, charm, Vector2(96, 96), Color(GOLD, 0.37 + 0.08 * sin(time * 4.0)))
-	PropArt.draw(canvas, "energia", charm, 70, Color.WHITE, sin(time * 2.6) * 0.035)
-	g.home_menu.label(g, "ENERGIA DA HISTÓRIA", head.get_center() + Vector2(9, 9), 34, IVORY, true, head.size.x - 75, true, 3)
-	var totals := Rect2(head.position.x, head.end.y + 19, head.size.x, 53)
-	Decor.plaque(g, totals, "gaveta")
-	var left_counter := totals.position + Vector2(31, 28)
-	var right_counter := Vector2(totals.get_center().x + 34, left_counter.y)
-	PropArt.draw(canvas, "energia", left_counter, 29)
-	g.hub.eye(g, right_counter, 27)
-	g.home_menu.label(g, "%s ENERGIA%s" % [HordeMarket.amount(energy), "" if energy == 1 else "S"],
-		left_counter + Vector2(23, 7), 24, GOLD, false, totals.size.x * 0.42)
-	g.home_menu.label(g, "%s DIAMANTE%s" % [HordeMarket.amount(balance), "" if balance == 1 else "S"],
-		right_counter + Vector2(24, 7), 23, IVORY, false, totals.size.x * 0.40)
-	var gap := 22.0
-	var card_w := (box.size.x - 74.0 - gap) * 0.5
-	var daily := Rect2(box.position.x + 37, totals.end.y + 20, card_w, 253)
-	var paid := Rect2(daily.end.x + gap, daily.position.y, card_w, daily.size.y)
-	paint_refill_card(g, daily, "RESGATE DIÁRIO", Color("385955"), Color("84b5a0"))
-	paint_refill_card(g, paid, "RECARGA", Color("664e35"), Color("c4a268"))
-	g.home_menu.label(g, "+%d ENERGIAS GRÁTIS" % Economy.DAILY_ENERGY, daily.get_center() + Vector2(0, -25), 25, GOLD, true, daily.size.x - 34)
-	g.home_menu.label(g, "+%d ENERGIAS" % Economy.REFILL_ENERGY, paid.get_center() + Vector2(13, -25), 25, GOLD, true, paid.size.x - 34)
-	PropArt.draw(canvas, "energia", paid.get_center() + Vector2(-109, -35), 32)
-	var daily_button := Rect2(daily.position.x + 30, daily.position.y + 129, card_w - 60, 54)
-	var refill_button := Rect2(paid.position.x + 30, paid.position.y + 129, card_w - 60, 54)
-	Decor.button(g, daily_button, "RESGATAR +%d" % Economy.DAILY_ENERGY if ready else "RESGATADO HOJE",
-		"story_claim" if ready else "", 22, "green" if ready else "disabled")
-	var allowed := balance >= Economy.REFILL_COST and energy <= Economy.MAX_BALANCE - Economy.REFILL_ENERGY
-	Decor.button(g, refill_button, "COMPRAR POR %d DIAMANTES" % Economy.REFILL_COST if allowed else "%d DIAMANTES" % Economy.REFILL_COST,
-		"story_refill_confirm" if allowed else "", 21, "gold" if allowed else "disabled")
-	if not ready:
-		g.home_menu.label(g, "Próximo resgate em " + Economy.daily_countdown(now, Economy.local_offset()),
-			daily.get_center() + Vector2(0, 87), 18, MINT, true, daily.size.x - 34)
-	if not allowed:
-		var reason := "Diamantes insuficientes" if balance < Economy.REFILL_COST else "Energia no limite"
-		g.home_menu.label(g, reason, paid.get_center() + Vector2(0, 85), 18, MUTED, true, paid.size.x - 34)
-	Decor.button(g, Rect2(center.x - 111, box.end.y - 65, 222, 47), "VOLTAR", "story_refill_cancel", 22)
-	if g.toast_left > 0.0:
-		var response := Rect2(box.end.x - 277, box.end.y - 62, 239, 42)
-		Decor.plaque(g, response, "selecionada")
-		g.home_menu.label(g, str(g.toast), response.get_center() + Vector2(0, 6), 17, GOLD, true, response.size.x - 22)
-
-func paint_refill_card(g, rect: Rect2, title: String, tone: Color, rim: Color) -> void:
-	Decor.frame(g, rect, Decor.PLUM, rim)
-	var bar := Rect2(rect.position + Vector2(18, 14), Vector2(rect.size.x - 36, 38))
-	Decor.frame(g, bar, tone, rim)
-	g.home_menu.label(g, title, bar.get_center() + Vector2(0, 7), 23, IVORY, true, bar.size.x - 24, true)
+	c.draw_rect(view,Color("090422bf"))
+	var box:=Rect2(centro-Vector2(383,281),Vector2(766,574))
+	Decor.frame(g,box,Color("1c1735"),GOLD,true)
+	var titulo:=Rect2(centro-Vector2(262,309),Vector2(524,77))
+	g.home_menu.slab(g,titulo,PLUM_TONE,GOLD,23.,6.)
+	for dir in [-1.,1.]:Premios.estrela(c,titulo.get_center()+Vector2(224.*dir,0),13.,GOLD)
+	g.home_menu.label(g,"FONTE DE ENERGIA",titulo.get_center()+Vector2(0,13),39,IVORY,true,406,true,3)
+	g.home_menu.label(g,"RESGATE DIÁRIO" if ready else "RECARGA",centro-Vector2(0,191),26,GOLD,true,510,true,2)
+	var frasco:=centro+Vector2(0,-70.+4.8*sin(t*2.88))
+	for i in 16:
+		var a:=Vector2.from_angle(t*.31+i*TAU/16.)
+		var r:=133.+17.*sin(t*3.+i)
+		c.draw_colored_polygon(PackedVector2Array([frasco,frasco+a.rotated(-.058)*r,frasco+a.rotated(.058)*r]),Color(GOLD,.059))
+	PropArt.light(c,frasco,Vector2(465,358),Color(GOLD,.4+.13*cos(t*3.)))
+	Premios.arte(c,"reliquias",0,frasco,179.,sin(t*2.1)*.047)
+	for i in 23:
+		var k:=fposmod(t*.48+i*.537,1.)
+		var p:=frasco+Vector2(116.*sin(i*2.39+t*.32),92.-163.*k)
+		Premios.estrela(c,p,6.4*sin(PI*k),Color(IVORY,sin(k*PI)))
+	g.home_menu.label(g,"+3 ENERGIAS",centro+Vector2(0,61),40,GOLD,true,486,true,4)
+	g.home_menu.label(g,"Você tem %d de energia" % energia,centro+Vector2(0,98),22,IVORY,true,545)
+	var cancelar:=Rect2(centro+Vector2(-287,126),Vector2(177,68))
+	var pegar:=Rect2(centro+Vector2(-94,126),Vector2(381,68))
+	Decor.button(g,cancelar,"VOLTAR","story_refill_cancel",26)
+	var pode:=ready or (saldo>=Economy.REFILL_COST and energia<=Economy.MAX_BALANCE-Economy.REFILL_ENERGY)
+	var acao:="story_claim" if ready else "story_refill_confirm"
+	Decor.button(g,pegar,"RESGATAR GRÁTIS" if ready else "USAR %d DIAMANTES" % Economy.REFILL_COST,acao if pode else "",27,"green" if pode else "disabled")
+	var legenda:="+3 por %d diamantes   •   Saldo %d" % [Economy.REFILL_COST,saldo]
+	if not ready:legenda="Grátis em "+Economy.daily_countdown(now,Economy.local_offset())+"   •   Saldo %d" % saldo
+	if energia>Economy.MAX_BALANCE-Economy.REFILL_ENERGY:legenda="Energia no limite"
+	if g.toast_left>0.:legenda=str(g.toast)
+	Premios.gema(c,centro+Vector2(-189,232),24.,t)
+	g.home_menu.label(g,legenda,centro+Vector2(18,240),21,Premios.GELO,true,354,true,2)
 
 
 func paint_hud(g) -> void:
@@ -561,6 +582,9 @@ func paint_result(g) -> void:
 	var all_clear: bool = won and g.story.attempt == Book.CHAPTERS.size() - 1
 	var title := "MUNDO 1 CONCLUÍDO" if all_clear else "CAPÍTULO CONCLUÍDO" if won else "TENTATIVA ENCERRADA"
 	var body: String = chapter.ending if won else "Chegue à saída com as duas metas cumpridas."
+	if result.has("golpes_portao"):
+		details = "%d m  ·  %d golpes devolvidos" % [result.distance, result.golpes_portao]
+		if not won:body="O Vulto ainda guarda a passagem. A horda pode voltar ao portão."
 	var cost := 0 if all_clear else Book.entry_cost(g.data, "chapter_pass", g.story.attempt + int(won), int(g.data.story.cleared))
 	var call := "VOLTAR AOS CAPÍTULOS" if all_clear else continuation_label(cost, won)
 	if result.has("etapa") and g.has_meta("previa_cap3"): call = "ESCOLHER FASE"

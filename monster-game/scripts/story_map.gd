@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Festa=preload("res://scripts/reliquias_mapa.gd")
 const Artwork = preload("res://scripts/story_map_atmosphere.gd")
 const CemeteryMission = preload("res://scripts/cemetery_mission.gd")
 const Campaign = preload("res://scripts/story_campaign.gd")
@@ -209,6 +210,12 @@ func action(g, key: String) -> bool:
 			else:
 				travel_duration = 0.0
 				g.change_screen("home")
+		"torre_jogar":
+			if notice==Notice.TOWER:g.vigia_diaria.iniciar(g)
+		"torre_receber":
+			if notice==Notice.TOWER:g.vigia_diaria.pagar(g)
+		"rever_portao":
+			if notice==Notice.ARRIVAL and selected==Campaign.GATE_CHAPTER:g.rever_portao()
 		"map_start":
 			if notice == Notice.ARRIVAL and is_available(g, selected):
 				if selected == Campaign.CITY_CHAPTER and Campaign.city_needs_purchase(g.data):
@@ -256,6 +263,7 @@ func paint(g) -> void:
 	var canvas: Node2D = g.paint_target
 	var view: Rect2 = g.full_rect()
 	atmosphere.paint(canvas, time)
+	Festa.povo(canvas,atmosphere,time)
 	_paint_trail(canvas)
 	atmosphere.paint_bridge(canvas, bridge_open)
 	_paint_horde(g)
@@ -311,13 +319,39 @@ func _paint_landmarks(g, view: Rect2) -> void:
 		var hit := rect.grow(4.0).merge(Rect2(icon - Vector2(22, 22), Vector2(44, 44)))
 		var key := "map_destination_" + str(i)
 		var hovered: bool = selectable and hit.has_point(g.get_local_mouse_position())
-		_paint_marker(g.paint_target, icon, available, hovered)
-		_paint_landmark_label(g, rect, title, hovered)
+		var pronto:bool=i<int(g.data.story.cleared)
+		var cor:=MINT if pronto else (GOLD if available else Color("9683b1"))
+		rect=rect.grow_individual(25,8,12,8)
+		rect.position.x=clampf(rect.position.x,view.position.x+12.,view.end.x-rect.size.x-12.)
+		rect.position.y=clampf(rect.position.y,view.position.y+84.,view.end.y-rect.size.y-9.)
+		hit=hit.merge(rect)
+		g.home_menu.slab(g,rect,Color("19303c") if pronto else PLUM,Color.WHITE if hovered else cor,12.,4.)
+		var centro:=rect.position+Vector2(21,rect.size.y*.5)
+		g.paint_target.draw_circle(centro,20.,INK)
+		g.paint_target.draw_arc(centro,19.,0.,TAU,34,cor,2.,true)
+		if available:g.home_menu.label(g,str(i+1),centro+Vector2(0,7),23,cor,true,32,true)
+		else:Festa.arte(g.paint_target,"reliquias",3,centro,27.)
+		if pronto:g.paint_target.draw_polyline(PackedVector2Array([centro+Vector2(8,11),centro+Vector2(13,17),centro+Vector2(22,7)]),cor,3.,true)
+		g.home_menu.label(g,title,rect.get_center()+Vector2(16,7),20,CREAM,true,rect.size.x-54,true,2)
 		if selectable:
 			g.home_menu.register(g, hit, key)
+	var p:Vector2=atmosphere.project(Vector2(1207,687))
+	var selo:=Rect2(clampf(p.x-126.,view.position.x+8.,view.end.x-260.),clampf(p.y,view.position.y+85.,view.end.y-74.),252.,60.)
+	var aberta:bool=g.data.story.cleared>=1
+	var livre:bool=g.vigia_diaria.livre(g)
+	g.home_menu.slab(g,selo,Color("0f3647") if livre else PLUM,Festa.GELO if livre else GOLD,13,4)
+	var centro:=selo.get_center()+Vector2(16,0)
+	g.home_menu.label(g,"TORRE DA VIGIA",centro+Vector2(0,-1),21,CREAM,true,188,true)
+	var estado:="DESAFIO DIÁRIO" if livre else ("VOLTE AMANHÃ" if aberta else "CONCLUA O CAPÍTULO 1")
+	if g.vigia_diaria.pendente>=0:estado="RECEBER PRÊMIO"
+	g.home_menu.label(g,estado,centro+Vector2(0,19),16,MINT if livre else GOLD,true,194,true)
+	var marca:=selo.position+Vector2(29,30)
+	if aberta:Festa.gema(g.paint_target,marca,24.,time)
+	else:Festa.arte(g.paint_target,"reliquias",3,marca,34.)
 	if selectable:
+		g.home_menu.register(g,selo,"map_tower")
 		g.home_menu.register(g, Rect2(atmosphere.project(Vector2(692, 125)), Vector2(52, 51)), "map_orbit")
-		g.home_menu.register(g, Rect2(atmosphere.project(Vector2(1146, 550)), Vector2(87, 92) * atmosphere.scale), "map_tower")
+		g.home_menu.register(g, Rect2(atmosphere.project(Vector2(1132, 484)), Vector2(156, 198) * atmosphere.scale), "map_tower")
 
 func _landmark_rect(g, view: Rect2, top: Vector2, title: String) -> Rect2:
 	var font: Font = g.home_menu.label_font
@@ -367,6 +401,8 @@ func _paint_notice(g, view: Rect2) -> void:
 			_paint_city_offer(g, view)
 		return
 	var card := Rect2(view.end.x - 418.0, view.get_center().y - 92.0, 390.0, 213.0)
+	var final_disponivel:=notice==Notice.ARRIVAL and selected==Campaign.GATE_CHAPTER and int(g.data.story.cleared)>Campaign.GATE_CHAPTER
+	if final_disponivel:card.size.y+=54
 	var cemetery_arrival := notice == Notice.ARRIVAL and selected == 0
 	var title := str(DESTINATIONS[selected].label)
 	var body := "Deseja iniciar?"
@@ -386,7 +422,10 @@ func _paint_notice(g, view: Rect2) -> void:
 			elif selected == 2:
 				extra = "O Vulto ligou as máquinas da fábrica."
 			elif selected == Campaign.GATE_CHAPTER:
-				extra = "A trilha da fábrica leva ao portão."
+				extra = "Traga três aliados e enfrente o Vulto."
+				if final_disponivel:
+					body="Mundo 1 concluído"
+					extra="Reveja as cenas ou jogue de novo."
 		Notice.LOCKED:
 			body = "Capítulo fechado"
 			extra = "Conclua a Indústria para entrar." if selected == Campaign.GATE_CHAPTER else "Complete o capítulo anterior."
@@ -395,8 +434,19 @@ func _paint_notice(g, view: Rect2) -> void:
 			body = "A antena está captando algo."
 			extra = "O sinal vem de fora da atmosfera."
 		Notice.TOWER:
-			title = "RUÍNA DA VIGIA"
-			body = "Alguma coisa se mexeu lá dentro."
+			title="TORRE DA VIGIA"
+			if g.data.story.cleared<1:
+				body="Torre fechada"
+				extra="Conclua o Capítulo 1 para entrar."
+			elif g.vigia_diaria.pendente>=0:
+				body="Prêmio pendente"
+				extra=g.vigia_diaria.ultimo
+			elif g.vigia_diaria.livre(g):
+				body="Uma tentativa por dia"
+				extra="Diamantes × túneis concluídos (mín. 1)"
+			else:
+				body="Volte amanhã"
+				extra=g.vigia_diaria.ultimo if g.vigia_diaria.dia_resultado==g.vigia_diaria.hoje() else "A tentativa de hoje já foi usada."
 	g.home_menu.slab(g, card, Color("211530"), Color("c49b69"), 18, 6)
 	g.home_menu.corners(g, card)
 	var center := card.get_center().x
@@ -405,6 +455,7 @@ func _paint_notice(g, view: Rect2) -> void:
 	if not extra.is_empty():
 		g.home_menu.label(g, extra, Vector2(center, card.position.y + 121), 19, MINT, true, 346)
 	var y := card.end.y - 61.0
+	if final_disponivel:_small_control(g,Rect2(card.position.x+16,y-52,358,46),"REVER AS CENAS","rever_portao",22,true)
 	if cemetery_arrival:
 		var cost: int = g.story.entry_cost(g.data, "cemetery_pass", g.cemetery_progress(), g.cemetery_progress())
 		var entry := "JOGAR HISTÓRIA · %d ENERGIA" % cost if cost > 0 else "RETOMAR HISTÓRIA"
@@ -413,6 +464,10 @@ func _paint_notice(g, view: Rect2) -> void:
 		_small_control(g, Rect2(card.position.x + 16, y - 52.0, 358, 46), entry, "map_cemetery_story", 22, true)
 		_small_control(g, Rect2(card.position.x + 16, y, 146, 46), "VOLTAR", "map_cancel", 22)
 		_small_control(g, Rect2(card.position.x + 170, y, 204, 46), "FREE PLAY", "map_start", 23)
+	elif notice==Notice.TOWER and (g.vigia_diaria.livre(g) or g.vigia_diaria.pendente>=0):
+		_small_control(g,Rect2(card.position.x+16,y,145,46),"VOLTAR","map_cancel",22)
+		if g.vigia_diaria.pendente>=0:_small_control(g,Rect2(card.position.x+169,y,205,46),"RECEBER","torre_receber",22,true)
+		else:_small_control(g,Rect2(card.position.x+169,y,205,46),"JOGAR","torre_jogar",22,true)
 	elif notice == Notice.LOCKED and selected == Campaign.GATE_CHAPTER:
 		_small_control(g, Rect2(center - 82, y, 164, 46), "VOLTAR", "map_cancel", 23)
 	elif notice == Notice.ARRIVAL or notice == Notice.LOCKED:

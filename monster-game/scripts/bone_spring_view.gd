@@ -202,11 +202,11 @@ func lantern_warmth(g, chest: Vector2) -> float:
 	if run.area() != 0 or run.inside_tunnel() or (run.cemetery.active and run.cemetery.sector > 0):
 		return 0.0
 	var warmth := 0.0
-	for i in range(2):
+	for i in range(3):
 		var lantern := HordeScene.cemetery_lantern(float(run.world_px), i)
-		if lantern.x + 42.0 > g.scenery.road_end(run):
+		if lantern.x + 53.0 > g.scenery.road_end(run) or not HordeScene.lampiao_apoiado(run,lantern.x):
 			continue
-		var light := lantern + Vector2(25.0, 27.2)
+		var light := lantern + Vector2(23., 27.+run.ground_y(lantern.x)-HordeRun.FLOOR)
 		var range_to_light := Vector2(1.0, 1.42) * (light - chest)
 		var flicker := 0.88 + 0.12 * sin(float(run.elapsed) * 8.0 + i * 1.3)
 		warmth = maxf(warmth, (1.0 - smoothstep(22.0, 155.0, range_to_light.length())) * flicker)

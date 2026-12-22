@@ -1,0 +1,35 @@
+name: Horda Zumbi 0.11.62 Android ARM64
+on:
+  push:
+    branches: [projeto-godot-0.11.62-mundo-1]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verificar projeto
+        run: python3 verificar.py
+      - name: Compilar APK ARM64 sem assinatura
+        run: python3 -B monster-game/tools/android/gerar.py --sem-assinatura --saida "${{ github.workspace }}/dist"
+      - name: Preparar partes verificáveis
+        shell: bash
+        run: |
+          cd dist
+          sha256sum Horda-Zumbi-0.11.62-ARM64-SEM-ASSINATURA.apk > SHA256SUMS.txt
+          split -b 90M -d -a 3 Horda-Zumbi-0.11.62-ARM64-SEM-ASSINATURA.apk parte-
+          sha256sum parte-* >> SHA256SUMS.txt
+          cat SHA256SUMS.txt
+      - name: APK sem assinatura e hashes
+        uses: actions/upload-artifact@v4
+        with:
+          name: Horda-Zumbi-0.11.62-unsigned
+          path: |
+            dist/parte-*
+            dist/SHA256SUMS.txt
+          compression-level: 0
+          retention-days: 30
+          if-no-files-found: error

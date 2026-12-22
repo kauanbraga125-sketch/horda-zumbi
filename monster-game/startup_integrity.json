@@ -1,5 +1,5 @@
 {
-  "version": "0.11.58",
+  "version": "0.11.62",
   "class_count": 55,
   "files": [
     {
@@ -2968,6 +2968,116 @@
       "sha256": "3c1f130227ee81fdb43f82fbd6a08e5dd93faefb25a01b8936058d5d5d24c2fc"
     },
     {
+      "path": "res://assets/art/industria/cargas.webp",
+      "bytes": 223914,
+      "sha256": "47ded9190a49676e2395dc2bfa88e12dd09c4fbe1968cbf4a84836ce4e581aab"
+    },
+    {
+      "path": "res://assets/art/industria/companhia.webp",
+      "bytes": 623870,
+      "sha256": "cd2b43f02d44a280af352ba2db00b7ab6caddde9ceb45aa25c4d2b0a9e9879ba"
+    },
+    {
+      "path": "res://assets/art/industria/energia.webp",
+      "bytes": 124416,
+      "sha256": "1a0c0ca8c15fda11da7cb4f02f9ca1c92799b40946762a1ec5712b19894f21eb"
+    },
+    {
+      "path": "res://assets/art/industria/esteira.webp",
+      "bytes": 163076,
+      "sha256": "83107045c45d8293a0bde0f8992aa32ba46876a9a4baafdf2521ca66040e3cc0"
+    },
+    {
+      "path": "res://assets/art/industria/fuligem.webp",
+      "bytes": 202342,
+      "sha256": "f686690c114599c38e7e5efe8f7ed11bf5cea0062f017e3ae5e6d2f2f2b571f7"
+    },
+    {
+      "path": "res://assets/art/industria/fundidor.webp",
+      "bytes": 589228,
+      "sha256": "f925256c36d1c00590cd11c04ef572db0b0928bd49f23e9d272513a8dea6c4fd"
+    },
+    {
+      "path": "res://assets/art/industria/gaiola.webp",
+      "bytes": 90656,
+      "sha256": "4ab67b09f4cea85f87490b91b53cf065ebe18697c49456810bf51154d58688ae"
+    },
+    {
+      "path": "res://assets/art/industria/gorila.webp",
+      "bytes": 414970,
+      "sha256": "6a29cd1cd59ee16584b28f883319bbb72e5f46d7afb137ad4f119fcdf497ba2e"
+    },
+    {
+      "path": "res://assets/art/industria/magma.webp",
+      "bytes": 155822,
+      "sha256": "73ebdd26d4538ca2291111b10b14cf3e57702cc7d96e287a384ba6c72cc3c12d"
+    },
+    {
+      "path": "res://assets/art/industria/maquinas.webp",
+      "bytes": 159874,
+      "sha256": "d90b9982e3d680684ed38c941826f39cc7c337c1732df96211fff14272146f5a"
+    },
+    {
+      "path": "res://assets/art/industria/portico.webp",
+      "bytes": 136090,
+      "sha256": "75c9a9268107e5f126751cd4319fade182eeaffad061bb434bece8c3db86c324"
+    },
+    {
+      "path": "res://assets/art/industria/travas.webp",
+      "bytes": 88980,
+      "sha256": "e2d673b87a99db88736a6b81eb0f455f67efd7a35cd5c81c2c57d9365d3bfc39"
+    },
+    {
+      "path": "res://assets/art/industria/travessia.webp",
+      "bytes": 782116,
+      "sha256": "7f87ddadf443d6b0620b1f5545b57ea35ffe2a520a73b4095016b8fa9b75824a"
+    },
+    {
+      "path": "res://assets/art/industria/trecho0.webp",
+      "bytes": 327868,
+      "sha256": "84999247fdd203efcf7bf60c9f5c6e846458a93bcfc20fc38a56684c7d6cdf60"
+    },
+    {
+      "path": "res://assets/art/industria/trecho1.webp",
+      "bytes": 390510,
+      "sha256": "aeb93632fdd6bdb6c5e41650151343ad4ebbd092816f14ab8ca4a996a5574e32"
+    },
+    {
+      "path": "res://assets/art/industria/trecho2.webp",
+      "bytes": 360044,
+      "sha256": "45585066e657756d4c7ce424dcfb13b21350b401b4c6f57c5cdfa156f82b928c"
+    },
+    {
+      "path": "res://assets/art/industria/trecho3.webp",
+      "bytes": 320536,
+      "sha256": "597c97be3b3b05fb7ea34b78a0cee87a5b5b14d6380ce21b37e9422ae0cfa3e8"
+    },
+    {
+      "path": "res://assets/art/industria/trecho4.webp",
+      "bytes": 361710,
+      "sha256": "d06a72c303c1cc97d642daad807d95a736c3517b8139c56e8c32b920c48fd846"
+    },
+    {
+      "path": "res://assets/art/industria/trecho5.webp",
+      "bytes": 316244,
+      "sha256": "ec6b43019719a588816532243718defc4bde53a90791f340d0f7f4635f904b3f"
+    },
+    {
+      "path": "res://assets/art/industria/trecho6.webp",
+      "bytes": 403978,
+      "sha256": "1ff644f8377f179dbeba94bfeeb017e9fa058e0ce39393f85b13a79c2971ab9c"
+    },
+    {
+      "path": "res://assets/art/industria/trecho7.webp",
+      "bytes": 375272,
+      "sha256": "409f51326dede11a895369c5ec3111c1f1f4bc17222d7a1bf70107699e0b0510"
+    },
+    {
+      "path": "res://assets/art/industria/vigias_do_ceu.webp",
+      "bytes": 829920,
+      "sha256": "77bff0edede30636f949c87249c200db5e223a3982adcd2f7a7795c490ede1f8"
+    },
+    {
       "path": "res://assets/art/livre/acesso.webp",
       "bytes": 51736,
       "sha256": "a762a030b6e20e87a315275a5c00b7543d378ec05a34b30450af8f641bb9e8c2"
@@ -3138,6 +3248,26 @@
       "sha256": "c4eaee02e53a3f449e43232c43d82b8160e5dfa8129813cc3ec11fe0a948a04f"
     },
     {
+      "path": "res://assets/art/portao/aliados.png",
+      "bytes": 2612233,
+      "sha256": "16569b3d8a30c997a2ea4f472f4b4db64cb15ccde878121e1245ba1d5284f82e"
+    },
+    {
+      "path": "res://assets/art/portao/colosso.png",
+      "bytes": 3494812,
+      "sha256": "d6f2c802ef4a347148f57fddbb84b54afec9df26c9b096a4a0a8389d31950ef4"
+    },
+    {
+      "path": "res://assets/art/portao/limiar.png",
+      "bytes": 2997576,
+      "sha256": "6696cf8cbbe20ae7b1ee836c62aa13227188c781af218bba9ce1957cce615485"
+    },
+    {
+      "path": "res://assets/art/portao/revelacao.png",
+      "bytes": 2721485,
+      "sha256": "44eb52412374f68b6c61703ce940bdc9e96a183e21cd305d7447559231e2c619"
+    },
+    {
       "path": "res://assets/art/premios_cemiterio/clareira.webp",
       "bytes": 552450,
       "sha256": "044b7a81330603270a8d1bd8e9fc06835831711b1620c4324b028bd638bf14f8"
@@ -3296,6 +3426,26 @@
       "path": "res://assets/art/space_v135/mine.png",
       "bytes": 302574,
       "sha256": "273b76888a39da8ca96c19db862761d782985f6dd0f9c344711af5c185019e66"
+    },
+    {
+      "path": "res://assets/art/story_map/cinema.png",
+      "bytes": 2237158,
+      "sha256": "c1547aa0a566d6a1366b1b0fc7e2e0c79fe12622724ac46636e413dbc5212796"
+    },
+    {
+      "path": "res://assets/art/story_map/lendas.png",
+      "bytes": 2280821,
+      "sha256": "52feba9d87dcec0bd2b1c730081556d37b253c82eb33034ceabe23fbb3f0c7b7"
+    },
+    {
+      "path": "res://assets/art/story_map/mascaras.png",
+      "bytes": 1654675,
+      "sha256": "e16edc8088f95ef24021fc7f2431cbb1f613ac833956d7061340a29b21d188fe"
+    },
+    {
+      "path": "res://assets/art/story_map/reliquias.png",
+      "bytes": 2144944,
+      "sha256": "cbb02517d3bc4fcd78fa27a727bcaa13077762aebde932b15416afc32a02b19a"
     },
     {
       "path": "res://assets/art/telas_historia/selecao.webp",
@@ -4738,6 +4888,31 @@
       "sha256": "7b98329ec8c5953a79a1b9420a50c232d017f9ff8b79144981d9c1e5583144ed"
     },
     {
+      "path": "res://assets/audio/avenida/portao-abismo.bin",
+      "bytes": 508036,
+      "sha256": "bcaa8d8bfe7580364032f3b408217ac3d6f59a37e89665deb73a7eac29efed56"
+    },
+    {
+      "path": "res://assets/audio/avenida/portao-amanhecer.bin",
+      "bytes": 411681,
+      "sha256": "13c84149bacc093bd82bf7ed563f83efeb10665dcfc868b0a31bd622c637cd8a"
+    },
+    {
+      "path": "res://assets/audio/avenida/portao-limiar.bin",
+      "bytes": 615699,
+      "sha256": "f42471ecbf9e08b36d2c4472128cecfabaca5cb833407b078807b52033c1281c"
+    },
+    {
+      "path": "res://assets/audio/avenida/portao-revanche.bin",
+      "bytes": 565291,
+      "sha256": "fbc43a2c91169061fa8ada414cf37f8fc35eddabb272acbb849f55ffda716733"
+    },
+    {
+      "path": "res://assets/audio/avenida/portao-ruptura.bin",
+      "bytes": 186373,
+      "sha256": "8c40243d4345c9837e8bbcfa5fd363750889f1ff3a0381f849ecb6364187d776"
+    },
+    {
       "path": "res://assets/audio/avenida/sinal-carga.bin",
       "bytes": 14481,
       "sha256": "f802139e6833c6fa4279baf006bcbe0a40d512c5a5881f7b91827b171171af91"
@@ -5315,12 +5490,12 @@
     {
       "path": "res://project.binary",
       "bytes": 1274,
-      "sha256": "50db4d0d33a2935470c8ebbcd88d7004cbcbe6570ede02c907f2ab62028e0256"
+      "sha256": "59046e9c04a6d57368e63bd646f94dc738cfd057e4d6e6c9b318da14f30de65f"
     },
     {
       "path": "res://project.godot",
       "bytes": 1191,
-      "sha256": "bc62d88c87f1c61dde39498377b97cbdc9daa29ce9f6b7aef63760dd9d26681d"
+      "sha256": "2c7b0074603431009f0c4e3149527616b014eac310170b15732ce61f9967f03b"
     },
     {
       "path": "res://scripts/actor.gd",
@@ -5399,8 +5574,8 @@
     },
     {
       "path": "res://scripts/avenue_scene.gd",
-      "bytes": 27843,
-      "sha256": "8848efc2665fb439cc712199ac3744dfeb91303651cbd58f2cb2bd49b2df8aee"
+      "bytes": 27851,
+      "sha256": "9eb4132e6baa251701b9d1a439335e3c7fad829e6d1fec8226d8a268d74409f3"
     },
     {
       "path": "res://scripts/avenue_sewer.gd",
@@ -5574,8 +5749,8 @@
     },
     {
       "path": "res://scripts/bone_spring_view.gd",
-      "bytes": 24314,
-      "sha256": "4dcd10325b08c4e9d70fa2efa7b54c052fd039ecd1f83800058db034e6e28d22"
+      "bytes": 24400,
+      "sha256": "5461c71a5bae0aa71603309d118b096d4f929c176140bdae34e2406cd01124f3"
     },
     {
       "path": "res://scripts/bonus_director.gd",
@@ -6139,8 +6314,8 @@
     },
     {
       "path": "res://scripts/game.gd",
-      "bytes": 198616,
-      "sha256": "6b85f0dddda2d30866266ae0c1ad02b9308902e903e0b917a6b0033295e0f68b"
+      "bytes": 201138,
+      "sha256": "b9401c1a7879b1b4d41714f49c1058877139e05c799b7f4981b079026adfdcfb"
     },
     {
       "path": "res://scripts/gameplay_ui.gd",
@@ -6241,6 +6416,111 @@
       "path": "res://scripts/hub.gd",
       "bytes": 27768,
       "sha256": "b445599dbd8f6f3b41b5f967a9974ffe912923b5a89fa343b8caccd951201117"
+    },
+    {
+      "path": "res://scripts/industria/arte.gd",
+      "bytes": 17368,
+      "sha256": "5a56e0a042ba00191a667a2d99a2dda37400c0b7ee7d8f21d5ea62a717088f2d"
+    },
+    {
+      "path": "res://scripts/industria/aves.gd",
+      "bytes": 5705,
+      "sha256": "ab4abf83751e0ecb426e42b05ddf421974779e81ed183074fe47877dfb023c52"
+    },
+    {
+      "path": "res://scripts/industria/cargas.gd",
+      "bytes": 8238,
+      "sha256": "bc118288f802979afb5e9805475074fe9488c06c7dc7b8af39300ef21d0652e8"
+    },
+    {
+      "path": "res://scripts/industria/circuito.gd",
+      "bytes": 1936,
+      "sha256": "17601e137cffc98e45aa38d507bc6a880df3a08bfc036f91d3b45cbc8cf40daf"
+    },
+    {
+      "path": "res://scripts/industria/companhia.gd",
+      "bytes": 10983,
+      "sha256": "8760a454fccc1836e003dff46b39ae67b5fbafd41306b0617b89e6fb20df880b"
+    },
+    {
+      "path": "res://scripts/industria/desafio.gd",
+      "bytes": 3878,
+      "sha256": "bb8e053c8766ef34e80032fe9c3f9e196f06aefffd35be911f6263467176a196"
+    },
+    {
+      "path": "res://scripts/industria/desfecho.gd",
+      "bytes": 10669,
+      "sha256": "5c632821082bd0026aa66261a80cf3cfecdce5552a073fd66793111f76d4d83e"
+    },
+    {
+      "path": "res://scripts/industria/duelo.gd",
+      "bytes": 7929,
+      "sha256": "a1ec0a3b6252a8a26f2ed437e09c5a105e13e0ef0de3e41b1b21a6f328138c04"
+    },
+    {
+      "path": "res://scripts/industria/elenco.gd",
+      "bytes": 2432,
+      "sha256": "bf1ba36e3696bbc97a99edab94c80f9e949a03c13cf87bd3adff77a874cff48e"
+    },
+    {
+      "path": "res://scripts/industria/encontro.gd",
+      "bytes": 14636,
+      "sha256": "c47ae97c14301a9d28bc6c5bebfaf420101d437ece63c2005eed79c7043e7607"
+    },
+    {
+      "path": "res://scripts/industria/energia.gd",
+      "bytes": 9649,
+      "sha256": "642263d29e5d803383e2c444f40800618b3c552c154f00134ce226a0f1da414a"
+    },
+    {
+      "path": "res://scripts/industria/ferragens.gd",
+      "bytes": 5761,
+      "sha256": "b67bc7f10b471432a3101c69ef35f5ad941f26cf2fcc9a810449203fcd3364ab"
+    },
+    {
+      "path": "res://scripts/industria/fundidor.gd",
+      "bytes": 11955,
+      "sha256": "d900d74f8a875410c833a9610d845d50f68dcf8a244b104c1f16d937e6bf29a1"
+    },
+    {
+      "path": "res://scripts/industria/gaiola.gd",
+      "bytes": 12246,
+      "sha256": "c226c03dc78062aab302503c81235abc03091f57ef1ba80501cf9df80921cfb4"
+    },
+    {
+      "path": "res://scripts/industria/gorila.gd",
+      "bytes": 13238,
+      "sha256": "f25c8016b25898f1366d7c009bcc90c1903c98290b14b170e1b9e9ffa3749f21"
+    },
+    {
+      "path": "res://scripts/industria/movimento.gd",
+      "bytes": 11535,
+      "sha256": "7925ba46f872421ebc57fab64cb769b388f95d5411fd850ed43985bbc5e47288"
+    },
+    {
+      "path": "res://scripts/industria/piso.gd",
+      "bytes": 11810,
+      "sha256": "7b5388a7f3fb7225928edc6e19aeb61ccd1c1227cd54712e1c55c4551d37d02e"
+    },
+    {
+      "path": "res://scripts/industria/reator.gd",
+      "bytes": 3319,
+      "sha256": "0c46cbe946c633b7fc4966d714e820ccc93525270a03fca0a26bf6e5c2371c84"
+    },
+    {
+      "path": "res://scripts/industria/rele.gd",
+      "bytes": 3324,
+      "sha256": "8f06f14e578c0288b351a47d8cae437f1fafd38cbf5d6af6ddfefead50f27295"
+    },
+    {
+      "path": "res://scripts/industria/roteiro.gd",
+      "bytes": 3466,
+      "sha256": "377f99c367a568816348ec97b7df3f21407f60ce37c2ae259a515f23b9e995ea"
+    },
+    {
+      "path": "res://scripts/industria/turno.gd",
+      "bytes": 12545,
+      "sha256": "58848a4c70bd293863153c3887a357b4f167beff0988552882c02b1a029eb44b"
     },
     {
       "path": "res://scripts/intro_clip.gdshader",
@@ -6468,6 +6748,16 @@
       "sha256": "4058fec33cca65ff32dacad59ac1432a602dcf4110be29900560f61993e45d5b"
     },
     {
+      "path": "res://scripts/portao_final.gd",
+      "bytes": 22841,
+      "sha256": "eb08e15c44a889ef6d519f8b3580f08d65ece7e2ab09aafdf21303cf0a9bdf5e"
+    },
+    {
+      "path": "res://scripts/portao_palco.gd",
+      "bytes": 11878,
+      "sha256": "7827ddf12b6f4f1ec86d1c710c9d1f35155a2a96bb3c75b24ac94998163a7180"
+    },
+    {
       "path": "res://scripts/prepare_effects.gd",
       "bytes": 6644,
       "sha256": "723a37812434e12e51c9ae6b1543c173a8f13d95269784ca1523b8438089a1cf"
@@ -6588,6 +6878,11 @@
       "sha256": "b26e290383eebd9187a3ca95bf7f93c85fdf383157992f8a9fad8565a93fff83"
     },
     {
+      "path": "res://scripts/reliquias_mapa.gd",
+      "bytes": 4161,
+      "sha256": "9bda3cbd53f0347f78329e929dcf2b03e6f7278928443ff84d1cb11dfef25227"
+    },
+    {
       "path": "res://scripts/results_ui.gd",
       "bytes": 28175,
       "sha256": "c02b5da5c1ab11918f93b52c504c28b1fbe620bb5d3b2624efb57cd9f754cffb"
@@ -6604,13 +6899,13 @@
     },
     {
       "path": "res://scripts/runner.gd",
-      "bytes": 97498,
-      "sha256": "e4ce06e10f4a468ce6b286a746280deede77ca0a8350ecc3435bfe276572ae43"
+      "bytes": 97666,
+      "sha256": "028fa7fff4607ed49c53c09aabc9f88cbe01e2a14710fd84e6b76cbbdc91c030"
     },
     {
       "path": "res://scripts/scene.gd",
-      "bytes": 22506,
-      "sha256": "039a12e0bd0708827a6526e1439ae49e0bff92aea3fc37cc1af1919ca980be81"
+      "bytes": 23043,
+      "sha256": "1855ea6769ad215f915b08fd721264a1de507f5e71b732ff3747cb76832cc544"
     },
     {
       "path": "res://scripts/scrap_jackpot.gd",
@@ -6719,8 +7014,8 @@
     },
     {
       "path": "res://scripts/sky.gd",
-      "bytes": 19799,
-      "sha256": "6b09da84a5e3d5d3c7aa2065747fe7ac9b7d9c3d9f0e2418630b2c9afce30864"
+      "bytes": 20130,
+      "sha256": "99f6111867d5a12ac5d39776e748b81897564642a241d8cea83684909cfd7e62"
     },
     {
       "path": "res://scripts/sky_aircraft.gd",
@@ -6869,8 +7164,8 @@
     },
     {
       "path": "res://scripts/story_campaign.gd",
-      "bytes": 18748,
-      "sha256": "8773b4bd588212cafadc9c8a5e639ee97547d7f745f0c3faad08234ab172cf11"
+      "bytes": 18838,
+      "sha256": "30ad60fd1a8b77db6b66641d7f01b519dfd4ba2cad8c5199fea1162a5cee1ff2"
     },
     {
       "path": "res://scripts/story_decor.gd",
@@ -6879,8 +7174,8 @@
     },
     {
       "path": "res://scripts/story_map.gd",
-      "bytes": 21023,
-      "sha256": "83adb8b452e43d0ff41e685b0ac655737e372ea85b4101a3137d5e24042c2bb7"
+      "bytes": 24380,
+      "sha256": "a798d6df7456c68e54f83138db43601841147a61931e4eec1d739a88f3d80e21"
     },
     {
       "path": "res://scripts/story_map_atmosphere.gd",
@@ -6889,8 +7184,8 @@
     },
     {
       "path": "res://scripts/story_map_water.gdshader",
-      "bytes": 1342,
-      "sha256": "6835948334aef67ef060981b7d581ce424ccee637c8d65d1f5b0c8be72a7c86d"
+      "bytes": 1679,
+      "sha256": "edaa98034a60542f1be9cff09c2bdfc2e9f988fc9ab98b31b5a04092c0982635"
     },
     {
       "path": "res://scripts/story_map_wildlife.gd",
@@ -6909,8 +7204,8 @@
     },
     {
       "path": "res://scripts/story_view.gd",
-      "bytes": 43892,
-      "sha256": "80f8e68cb6f81112b4992292ee27cd258c42aadc860a6ccf3ae37c463e941987"
+      "bytes": 43896,
+      "sha256": "8b612c9eb6d3d8a2dcbce0808464f587c5883b6a03460a9c4abe418eec1537e0"
     },
     {
       "path": "res://scripts/terrain.gd",
@@ -7068,6 +7363,16 @@
       "sha256": "1029f3adf62ef0d7c5d10083a6888161347699e851b77ee0c4a2f468edaaa035"
     },
     {
+      "path": "res://scripts/vigia_diaria.gd",
+      "bytes": 4087,
+      "sha256": "8d39488148fbfe06d6878ab2f6f877c15300d6cfad27b45132929a6e3e86178e"
+    },
+    {
+      "path": "res://scripts/vulto.gd",
+      "bytes": 7614,
+      "sha256": "0166860cb93a8c5467499758f6032f0275a4910bc084ab771fdd51d417190da0"
+    },
+    {
       "path": "res://scripts/webbound.gd",
       "bytes": 8641,
       "sha256": "40d051d80558c26060b081e9ea850e49fc7dc2c1b7d8590456651375eae20b36"
@@ -7143,6 +7448,16 @@
       "sha256": "aaaab24c560f5ccaf4157c8e73da8e6abaebce73d4099d587238b741f7f74006"
     },
     {
+      "path": "res://tests/assistir_portao.gd",
+      "bytes": 104,
+      "sha256": "9640e42fff1a83ac5edb4b75e3170ccd2dfd108aa42c93cede751d2add9a45b6"
+    },
+    {
+      "path": "res://tests/assistir_portao.tscn",
+      "bytes": 169,
+      "sha256": "cd66a41fdda16731680f72f20280e3c793a5f52b947030fb9ee84934a50bd80e"
+    },
+    {
       "path": "res://tests/filmar_torre.gd",
       "sha256": "381db164f513bb4b4e068c98fbabbdf547958bf47e1976a232059dc42d182f20",
       "bytes": 8392
@@ -7151,6 +7466,26 @@
       "path": "res://tests/jogar_avenida.gd",
       "bytes": 2476,
       "sha256": "8b13c9d1208bda38b5d1daff1fe5f7c2dd4d4c1d97af744e834cd4756203b92e"
+    },
+    {
+      "path": "res://tests/jogar_industria.gd",
+      "bytes": 1797,
+      "sha256": "1ce0011acce130958fba75acae454d75ad36b21ae5ea5c708077de2ff3351494"
+    },
+    {
+      "path": "res://tests/jogar_industria.tscn",
+      "bytes": 171,
+      "sha256": "c1119bc038bb43e99bfffd57099d2ca0b986f390810cefab358e4be8d040e1ae"
+    },
+    {
+      "path": "res://tests/jogar_portao.gd",
+      "bytes": 240,
+      "sha256": "66ea9570aa89ac691555f7fd7f3ed4abf9605c4ad5db0315e2e2015f763efc9a"
+    },
+    {
+      "path": "res://tests/jogar_portao.tscn",
+      "bytes": 166,
+      "sha256": "eaeb336a552f819b0d92db1eef717758591940bfcd6ac43b333d16e55abdff85"
     },
     {
       "path": "res://tests/jogar_torre.gd",
@@ -7163,9 +7498,24 @@
       "bytes": 170
     },
     {
+      "path": "res://tests/menu_industria.gd",
+      "bytes": 5379,
+      "sha256": "0c830efaf885ec5f67530af4f76e089c0418bec10873bc1f60bc618f17ba4f75"
+    },
+    {
+      "path": "res://tests/menu_industria.tscn",
+      "bytes": 170,
+      "sha256": "0ed3d2ce3ec441d28c22e8e90524e3d2110c59efbee13d0f83ee88a4424e34a9"
+    },
+    {
       "path": "res://tests/piloto_torre.gd",
       "sha256": "8104c715b0c39c60b80e96a5634f46be3b71e7693f2535082308f7de7c93864f",
       "bytes": 3032
+    },
+    {
+      "path": "res://tests/piloto_vulto.gd",
+      "bytes": 1339,
+      "sha256": "8715be1ef39bdb2d3ff99d1e7dc492d1628e9e09f02a89b34120e40ee58be71c"
     },
     {
       "path": "res://tests/preview_bone_spring.gd",
@@ -7233,6 +7583,11 @@
       "bytes": 2372
     },
     {
+      "path": "res://tests/validar_aves_patio.gd",
+      "bytes": 2069,
+      "sha256": "31b864067d5d5c4ac023341ea7018fac8a83582683a79bf20143869ff2989331"
+    },
+    {
       "path": "res://tests/validar_badalada.gd",
       "bytes": 2870,
       "sha256": "bfe53220a90ae0ca9f51749440c45d93c808f2f9058fc51f88ea2d4396d367d9"
@@ -7248,6 +7603,41 @@
       "bytes": 5086
     },
     {
+      "path": "res://tests/validar_fechamento.gd",
+      "bytes": 3031,
+      "sha256": "33c4d59f26596258c8e7d74331f26acfaee7ed8164dd2f408688b88216da8258"
+    },
+    {
+      "path": "res://tests/validar_fundidor.gd",
+      "bytes": 5155,
+      "sha256": "2c5b338dfeae4569c58420e9ade08310b3159a2ea0c53c938597489e04fb2819"
+    },
+    {
+      "path": "res://tests/validar_gaiola.gd",
+      "bytes": 4109,
+      "sha256": "4dd20a2e6f6abeaa1700b89c1bf854eba4a8636e934b5e7d96572bdef1eaa2cd"
+    },
+    {
+      "path": "res://tests/validar_gorila.gd",
+      "bytes": 8199,
+      "sha256": "ca34b9f85bf9ab6b9f744d361efafc55746acdcbfdfc6b60e0ffa2f5fc3932d1"
+    },
+    {
+      "path": "res://tests/validar_industria.gd",
+      "bytes": 7945,
+      "sha256": "818a763f63b27076435d733bcd205d79d1775ba6fce7dd9bbf6c75cd76ba31df"
+    },
+    {
+      "path": "res://tests/validar_mapa_62.gd",
+      "bytes": 3231,
+      "sha256": "65a1b52b6986e106804595768cb63ecf739da840aab3105ff34f4505f83bc721"
+    },
+    {
+      "path": "res://tests/validar_movimento.gd",
+      "bytes": 3967,
+      "sha256": "ac50e76621b1f297779bf60cff08f8f16d3eeaa597d4a573ab409dbf071a50dc"
+    },
+    {
       "path": "res://tests/validar_mundo.gd",
       "sha256": "9f2dcc9919fe3bd3c263e54767aa5c77c73ad142577665e733d590d80cd8e03b",
       "bytes": 3141
@@ -7258,9 +7648,34 @@
       "bytes": 11827
     },
     {
+      "path": "res://tests/validar_piso.gd",
+      "bytes": 4603,
+      "sha256": "54e1ef186771dc67b0d26e520ddc48718eceeb4e48debb27714a84fab434f294"
+    },
+    {
+      "path": "res://tests/validar_portao.gd",
+      "bytes": 3271,
+      "sha256": "b2750490a13c760246ca2dd1ab2c6a71a8b39e3bd29066e8213787e3804f1b11"
+    },
+    {
       "path": "res://tests/validar_torre.gd",
       "sha256": "f42ea7f3e7429e03d588c99240d0bd0100ff3def1b57f2e01f5fe548b96cc3ac",
       "bytes": 4924
+    },
+    {
+      "path": "res://tests/validar_travas.gd",
+      "bytes": 5042,
+      "sha256": "38d18e5cfdbbee517a22c3d3c18c04a09fa67a0ad7843af044fa06821a8b0dc6"
+    },
+    {
+      "path": "res://tests/validar_voo.gd",
+      "bytes": 5479,
+      "sha256": "eb5d585afb9e85322960b67dac7cf37f38f7f39ffd6fef4df6d851593ce61074"
+    },
+    {
+      "path": "res://tests/validar_vulto.gd",
+      "bytes": 921,
+      "sha256": "a5858f5386d65f27c8a78d3a0ccb7aedef426cf2d14f697b7c435c1724e9d4a1"
     },
     {
       "path": "res://tests/verify_awakening.gd",
@@ -7278,289 +7693,14 @@
       "sha256": "ef0c5ad295556aa017c6c0f190dc52d4f00a2fa656b1a0924f3b95ca79b76025"
     },
     {
-      "path": "res://assets/art/industria/trecho0.webp",
-      "bytes": 327868,
-      "sha256": "84999247fdd203efcf7bf60c9f5c6e846458a93bcfc20fc38a56684c7d6cdf60"
+      "path": "res://tests/visitar_mapa.gd",
+      "bytes": 583,
+      "sha256": "ddd495df9b90dc31882cfbc5c2dfa03f7bc6aedb6ac85236cf8706754df19b20"
     },
     {
-      "path": "res://assets/art/industria/trecho1.webp",
-      "bytes": 390510,
-      "sha256": "aeb93632fdd6bdb6c5e41650151343ad4ebbd092816f14ab8ca4a996a5574e32"
-    },
-    {
-      "path": "res://assets/art/industria/trecho2.webp",
-      "bytes": 360044,
-      "sha256": "45585066e657756d4c7ce424dcfb13b21350b401b4c6f57c5cdfa156f82b928c"
-    },
-    {
-      "path": "res://assets/art/industria/trecho3.webp",
-      "bytes": 320536,
-      "sha256": "597c97be3b3b05fb7ea34b78a0cee87a5b5b14d6380ce21b37e9422ae0cfa3e8"
-    },
-    {
-      "path": "res://assets/art/industria/trecho4.webp",
-      "bytes": 361710,
-      "sha256": "d06a72c303c1cc97d642daad807d95a736c3517b8139c56e8c32b920c48fd846"
-    },
-    {
-      "path": "res://assets/art/industria/trecho5.webp",
-      "bytes": 316244,
-      "sha256": "ec6b43019719a588816532243718defc4bde53a90791f340d0f7f4635f904b3f"
-    },
-    {
-      "path": "res://assets/art/industria/trecho6.webp",
-      "bytes": 403978,
-      "sha256": "1ff644f8377f179dbeba94bfeeb017e9fa058e0ce39393f85b13a79c2971ab9c"
-    },
-    {
-      "path": "res://assets/art/industria/trecho7.webp",
-      "bytes": 375272,
-      "sha256": "409f51326dede11a895369c5ec3111c1f1f4bc17222d7a1bf70107699e0b0510"
-    },
-    {
-      "path": "res://scripts/industria/arte.gd",
-      "bytes": 17368,
-      "sha256": "5a56e0a042ba00191a667a2d99a2dda37400c0b7ee7d8f21d5ea62a717088f2d"
-    },
-    {
-      "path": "res://scripts/industria/circuito.gd",
-      "bytes": 1936,
-      "sha256": "17601e137cffc98e45aa38d507bc6a880df3a08bfc036f91d3b45cbc8cf40daf"
-    },
-    {
-      "path": "res://scripts/industria/roteiro.gd",
-      "bytes": 3466,
-      "sha256": "377f99c367a568816348ec97b7df3f21407f60ce37c2ae259a515f23b9e995ea"
-    },
-    {
-      "path": "res://scripts/industria/turno.gd",
-      "bytes": 12545,
-      "sha256": "58848a4c70bd293863153c3887a357b4f167beff0988552882c02b1a029eb44b"
-    },
-    {
-      "path": "res://tests/jogar_industria.gd",
-      "bytes": 1797,
-      "sha256": "1ce0011acce130958fba75acae454d75ad36b21ae5ea5c708077de2ff3351494"
-    },
-    {
-      "path": "res://tests/jogar_industria.tscn",
-      "bytes": 171,
-      "sha256": "c1119bc038bb43e99bfffd57099d2ca0b986f390810cefab358e4be8d040e1ae"
-    },
-    {
-      "path": "res://tests/menu_industria.gd",
-      "bytes": 5379,
-      "sha256": "0c830efaf885ec5f67530af4f76e089c0418bec10873bc1f60bc618f17ba4f75"
-    },
-    {
-      "path": "res://tests/menu_industria.tscn",
-      "bytes": 170,
-      "sha256": "0ed3d2ce3ec441d28c22e8e90524e3d2110c59efbee13d0f83ee88a4424e34a9"
-    },
-    {
-      "path": "res://tests/validar_industria.gd",
-      "bytes": 7945,
-      "sha256": "818a763f63b27076435d733bcd205d79d1775ba6fce7dd9bbf6c75cd76ba31df"
-    },
-    {
-      "path": "res://scripts/industria/gaiola.gd",
-      "bytes": 12246,
-      "sha256": "c226c03dc78062aab302503c81235abc03091f57ef1ba80501cf9df80921cfb4"
-    },
-    {
-      "path": "res://assets/art/industria/gaiola.webp",
-      "bytes": 90656,
-      "sha256": "4ab67b09f4cea85f87490b91b53cf065ebe18697c49456810bf51154d58688ae"
-    },
-    {
-      "path": "res://tests/validar_gaiola.gd",
-      "bytes": 4109,
-      "sha256": "4dd20a2e6f6abeaa1700b89c1bf854eba4a8636e934b5e7d96572bdef1eaa2cd"
-    },
-    {
-      "path": "res://scripts/industria/aves.gd",
-      "bytes": 5705,
-      "sha256": "ab4abf83751e0ecb426e42b05ddf421974779e81ed183074fe47877dfb023c52"
-    },
-    {
-      "path": "res://tests/validar_aves_patio.gd",
-      "bytes": 2069,
-      "sha256": "31b864067d5d5c4ac023341ea7018fac8a83582683a79bf20143869ff2989331"
-    },
-    {
-      "path": "res://assets/art/industria/travas.webp",
-      "bytes": 88980,
-      "sha256": "e2d673b87a99db88736a6b81eb0f455f67efd7a35cd5c81c2c57d9365d3bfc39"
-    },
-    {
-      "path": "res://scripts/industria/desafio.gd",
-      "bytes": 3878,
-      "sha256": "bb8e053c8766ef34e80032fe9c3f9e196f06aefffd35be911f6263467176a196"
-    },
-    {
-      "path": "res://scripts/industria/ferragens.gd",
-      "bytes": 5761,
-      "sha256": "b67bc7f10b471432a3101c69ef35f5ad941f26cf2fcc9a810449203fcd3364ab"
-    },
-    {
-      "path": "res://tests/validar_travas.gd",
-      "bytes": 5042,
-      "sha256": "38d18e5cfdbbee517a22c3d3c18c04a09fa67a0ad7843af044fa06821a8b0dc6"
-    },
-    {
-      "path": "res://assets/art/industria/maquinas.webp",
-      "bytes": 159874,
-      "sha256": "d90b9982e3d680684ed38c941826f39cc7c337c1732df96211fff14272146f5a"
-    },
-    {
-      "path": "res://assets/art/industria/portico.webp",
-      "bytes": 136090,
-      "sha256": "75c9a9268107e5f126751cd4319fade182eeaffad061bb434bece8c3db86c324"
-    },
-    {
-      "path": "res://scripts/industria/piso.gd",
-      "bytes": 11810,
-      "sha256": "7b5388a7f3fb7225928edc6e19aeb61ccd1c1227cd54712e1c55c4551d37d02e"
-    },
-    {
-      "path": "res://tests/validar_piso.gd",
-      "bytes": 4603,
-      "sha256": "54e1ef186771dc67b0d26e520ddc48718eceeb4e48debb27714a84fab434f294"
-    },
-    {
-      "path": "res://assets/art/industria/energia.webp",
-      "bytes": 124416,
-      "sha256": "1a0c0ca8c15fda11da7cb4f02f9ca1c92799b40946762a1ec5712b19894f21eb"
-    },
-    {
-      "path": "res://scripts/industria/energia.gd",
-      "bytes": 9649,
-      "sha256": "642263d29e5d803383e2c444f40800618b3c552c154f00134ce226a0f1da414a"
-    },
-    {
-      "path": "res://scripts/industria/rele.gd",
-      "bytes": 3324,
-      "sha256": "8f06f14e578c0288b351a47d8cae437f1fafd38cbf5d6af6ddfefead50f27295"
-    },
-    {
-      "path": "res://tests/validar_voo.gd",
-      "bytes": 5479,
-      "sha256": "eb5d585afb9e85322960b67dac7cf37f38f7f39ffd6fef4df6d851593ce61074"
-    },
-    {
-      "path": "res://assets/art/industria/fuligem.webp",
-      "bytes": 202342,
-      "sha256": "f686690c114599c38e7e5efe8f7ed11bf5cea0062f017e3ae5e6d2f2f2b571f7"
-    },
-    {
-      "path": "res://assets/art/industria/gorila.webp",
-      "bytes": 414970,
-      "sha256": "6a29cd1cd59ee16584b28f883319bbb72e5f46d7afb137ad4f119fcdf497ba2e"
-    },
-    {
-      "path": "res://assets/art/industria/esteira.webp",
-      "bytes": 163076,
-      "sha256": "83107045c45d8293a0bde0f8992aa32ba46876a9a4baafdf2521ca66040e3cc0"
-    },
-    {
-      "path": "res://scripts/industria/duelo.gd",
-      "bytes": 7929,
-      "sha256": "a1ec0a3b6252a8a26f2ed437e09c5a105e13e0ef0de3e41b1b21a6f328138c04"
-    },
-    {
-      "path": "res://scripts/industria/gorila.gd",
-      "bytes": 13238,
-      "sha256": "f25c8016b25898f1366d7c009bcc90c1903c98290b14b170e1b9e9ffa3749f21"
-    },
-    {
-      "path": "res://tests/validar_gorila.gd",
-      "bytes": 8199,
-      "sha256": "ca34b9f85bf9ab6b9f744d361efafc55746acdcbfdfc6b60e0ffa2f5fc3932d1"
-    },
-    {
-      "path": "res://assets/art/industria/cargas.webp",
-      "bytes": 223914,
-      "sha256": "47ded9190a49676e2395dc2bfa88e12dd09c4fbe1968cbf4a84836ce4e581aab"
-    },
-    {
-      "path": "res://assets/art/industria/vigias_do_ceu.webp",
-      "bytes": 829920,
-      "sha256": "77bff0edede30636f949c87249c200db5e223a3982adcd2f7a7795c490ede1f8"
-    },
-    {
-      "path": "res://scripts/industria/encontro.gd",
-      "bytes": 14636,
-      "sha256": "c47ae97c14301a9d28bc6c5bebfaf420101d437ece63c2005eed79c7043e7607"
-    },
-    {
-      "path": "res://scripts/industria/cargas.gd",
-      "bytes": 8238,
-      "sha256": "bc118288f802979afb5e9805475074fe9488c06c7dc7b8af39300ef21d0652e8"
-    },
-    {
-      "path": "res://assets/art/industria/fundidor.webp",
-      "bytes": 589228,
-      "sha256": "f925256c36d1c00590cd11c04ef572db0b0928bd49f23e9d272513a8dea6c4fd"
-    },
-    {
-      "path": "res://assets/art/industria/travessia.webp",
-      "bytes": 782116,
-      "sha256": "7f87ddadf443d6b0620b1f5545b57ea35ffe2a520a73b4095016b8fa9b75824a"
-    },
-    {
-      "path": "res://assets/art/industria/magma.webp",
-      "bytes": 155822,
-      "sha256": "73ebdd26d4538ca2291111b10b14cf3e57702cc7d96e287a384ba6c72cc3c12d"
-    },
-    {
-      "path": "res://scripts/industria/fundidor.gd",
-      "bytes": 11955,
-      "sha256": "d900d74f8a875410c833a9610d845d50f68dcf8a244b104c1f16d937e6bf29a1"
-    },
-    {
-      "path": "res://scripts/industria/desfecho.gd",
-      "bytes": 10669,
-      "sha256": "5c632821082bd0026aa66261a80cf3cfecdce5552a073fd66793111f76d4d83e"
-    },
-    {
-      "path": "res://scripts/industria/reator.gd",
-      "bytes": 3319,
-      "sha256": "0c46cbe946c633b7fc4966d714e820ccc93525270a03fca0a26bf6e5c2371c84"
-    },
-    {
-      "path": "res://tests/validar_fundidor.gd",
-      "bytes": 5155,
-      "sha256": "2c5b338dfeae4569c58420e9ade08310b3159a2ea0c53c938597489e04fb2819"
-    },
-    {
-      "path": "res://scripts/industria/elenco.gd",
-      "bytes": 2432,
-      "sha256": "bf1ba36e3696bbc97a99edab94c80f9e949a03c13cf87bd3adff77a874cff48e"
-    },
-    {
-      "path": "res://scripts/industria/movimento.gd",
-      "bytes": 11535,
-      "sha256": "7925ba46f872421ebc57fab64cb769b388f95d5411fd850ed43985bbc5e47288"
-    },
-    {
-      "path": "res://scripts/industria/companhia.gd",
-      "bytes": 10983,
-      "sha256": "8760a454fccc1836e003dff46b39ae67b5fbafd41306b0617b89e6fb20df880b"
-    },
-    {
-      "path": "res://tests/validar_movimento.gd",
-      "bytes": 3967,
-      "sha256": "ac50e76621b1f297779bf60cff08f8f16d3eeaa597d4a573ab409dbf071a50dc"
-    },
-    {
-      "path": "res://assets/art/industria/companhia.webp",
-      "bytes": 623870,
-      "sha256": "cd2b43f02d44a280af352ba2db00b7ab6caddde9ceb45aa25c4d2b0a9e9879ba"
-    },
-    {
-      "path": "res://tests/validar_fechamento.gd",
-      "bytes": 3031,
-      "sha256": "33c4d59f26596258c8e7d74331f26acfaee7ed8164dd2f408688b88216da8258"
+      "path": "res://tests/visitar_mapa.tscn",
+      "bytes": 166,
+      "sha256": "4386a8da9136c30ec4be513fa6aee5bc1433693bd929145443c5eb66ff46d39f"
     }
   ]
 }

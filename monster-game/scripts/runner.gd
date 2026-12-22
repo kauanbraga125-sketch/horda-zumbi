@@ -168,6 +168,7 @@ var soldier = HordeSoldier.new()
 var run_items: Dictionary = {}
 var rare_pending = false
 var opening_power = -1
+var vigia_diaria:=false
 var eyes_collected = 0
 var loss_causes: Dictionary = {}
 var active_cosmetics: Array = []
@@ -188,6 +189,8 @@ func start(upgrades: Dictionary, seed_value: int = 0, skin: int = 0, areas: Arra
 	city_cargo.reset()
 	coveiro_crossing = null
 	story_course = chapter.duplicate()
+	vigia_diaria=bool(story_course.get("vigia_diaria",false))
+	story_course.erase("vigia_diaria")
 	city_signals.clear()
 	sinal = Telhados.new()
 	cemetery_mission.reset(int(chapter.get("cemetery_mission", -1)), int(chapter.get("cemetery_seals", 0)),
@@ -302,6 +305,7 @@ func is_story_course() -> bool:
 func course_profile() -> Dictionary:
 	var scripted_pace: bool = is_story_course() and not fabrica.ativo and not bool(story_course.get("tower_route", false)) and not bool(story_course.get("badalada", false)) and not pursuit.active
 	var stage := int(story_course.stage) if scripted_pace else tunnel_number()
+	if vigia_diaria:stage+=5
 	if cemetery_mission.act == CemeteryMission.Act.COVEIRO: stage = 0
 	var profile := HordeDirector.profile(world_px, active_count(), pressure, recovery_left, stage)
 	profile.speed *= story_approach_speed_scale()
@@ -1196,7 +1200,7 @@ func advance(dt: float, jump_held: bool = false) -> void :
 		if e.taken: continue
 		if dead or active_count() == 0: break
 		if e.kind == "eye":
-			if leader_touches(e, 54.0):
+			if leader_touches(e,34. if vigia_diaria else 54.):
 				e.taken = true;eyes_collected += 1;events.append({"type": "eye", "x": e.x, "y": e.y})
 			continue
 		if e.kind == "bill_selo":

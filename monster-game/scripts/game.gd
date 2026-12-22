@@ -36,6 +36,7 @@ var reliquary_view := preload("res://scripts/mystery_reliquary_view.gd").new()
 var pit_view := preload("res://scripts/pit_view.gd").new()
 const StoryCampaign = preload("res://scripts/story_campaign.gd")
 const CampaignEconomy = preload("res://scripts/campaign_economy.gd")
+var vigia_diaria:=preload("res://scripts/vigia_diaria.gd").new()
 var story := StoryCampaign.new()
 var story_view := preload("res://scripts/story_view.gd").new()
 var story_map := preload("res://scripts/story_map.gd").new()
@@ -48,6 +49,7 @@ var city_arrival := preload("res://scripts/city_arrival.gd").new()
 var city_chase := preload("res://scripts/city_chase.gd").new()
 const AvenueScene := preload("res://scripts/avenue_scene.gd")
 var avenue_scene: AvenueScene
+var revisitando_portao:=false
 var city_tunnel_scene := preload("res://scripts/city_tunnel_scene.gd").new()
 var coveiro_battle := preload("res://scripts/coveiro_battle.gd").new()
 var cemetery_save_pending := false
@@ -289,6 +291,11 @@ func _process(dt: float) -> void :
 	elif screen == "city_arrival_scene" and city_arrival.update(self, dt):
 		complete_city_arrival()
 	elif screen == "avenue_scene" and avenue_scene.advance(dt):
+		if avenue_scene.clip==AvenueScene.Clip.PORTAO:
+			var dest:="story_map" if revisitando_portao else "story_result"
+			revisitando_portao=false
+			change_screen(dest)
+			return
 		var closing := avenue_scene.clip == AvenueScene.Clip.ESTACAO
 		if closing: sound.play("challenge")
 		change_screen("story_result" if closing else "run")
@@ -363,6 +370,7 @@ func _physics_process(dt: float) -> void :
 		var before: float = runner.elapsed
 		var before_world: float = runner.world_px
 		runner.advance(world_step, held)
+		if vigia_diaria.ativa:vigia_diaria.passo(self)
 		if runner.is_story_course() and runner.area() == MonsterCatalog.VALE_ANOMALIAS:
 			art.vale.play_story_cues(sound, before_world, runner)
 		if fighting_coveiro() and not runner.dead and runner.elapsed > before:
@@ -383,8 +391,22 @@ func _physics_process(dt: float) -> void :
 		last_save = 0
 		save_game()
 
+func liquidar_portao(vitoria:bool, acertos:int)->void:
+	if revisitando_portao or not story.active() or story.attempt!=story.GATE_CHAPTER:return
+	story.reached_goal=vitoria
+	run_report=HordeProgress.settle(data,runner.souls,reward_rng,false)
+	story.settle(self)
+	story.outcome["golpes_portao"]=acertos
+
+func rever_portao()->void:
+	if screen!="story_map" or int(data.story.cleared)<=story.GATE_CHAPTER:return
+	revisitando_portao=true
+	story_map.notice=story_map.Notice.NONE
+	show_avenue(AvenueScene.Clip.PORTAO)
+
 func show_avenue(part: int) -> void:
 	match part:
+		AvenueScene.Clip.PORTAO: avenue_scene=preload("res://scripts/portao_final.gd").new()
 		AvenueScene.Clip.ESTACAO: avenue_scene = preload("res://scripts/estacao_final.gd").new()
 		AvenueScene.Clip.BADALADA: avenue_scene = preload("res://scripts/badalada_abertura.gd").new()
 		_: avenue_scene = AvenueScene.new()
@@ -453,13 +475,14 @@ func change_screen(next: String) -> void :
 	queue_redraw()
 
 func start_run(starting_area: int = 0, cemetery_story := false, chapter: Dictionary = {},
-		arriving_horde: Array[int] = [], city_opening := false) -> void :
+		arriving_horde: Array[int] = [], city_opening := false, desafio_diario:=false) -> void :
+	vigia_diaria.limpar()
 	paisagem_livre.liberar()
 	industria.limpar()
 	var story_run := not chapter.is_empty()
 	var cemetery_act := int(chapter.get("cemetery_mission", -1))
 	var prepared_items: Array = data.prepared_items.duplicate()
-	var active_items: Dictionary = {} if story_run else HordeMeta.take_prepared_inventory(data)
+	var active_items: Dictionary = {} if story_run or desafio_diario else HordeMeta.take_prepared_inventory(data)
 	if cemetery_story and active_items.erase("double_horde"):
 		data.prepared_items.append("double_horde")
 	# Activation already paid for these items. Persist their handoff before play.
@@ -486,6 +509,7 @@ func start_run(starting_area: int = 0, cemetery_story := false, chapter: Diction
 		upgrades = upgrades.duplicate()
 		upgrades.horde = arriving_horde.size() - 1 if not arriving_horde.is_empty() else maxi(2, int(upgrades.horde))
 	var course := chapter.duplicate()
+	if desafio_diario:course.vigia_diaria=true
 	if cemetery_story:
 		course.cemetery_layout = true
 	elif not story_run and not data.cemetery_scenarios.is_empty():
@@ -511,7 +535,7 @@ func start_run(starting_area: int = 0, cemetery_story := false, chapter: Diction
 	shield_art.reset()
 	runner.active_cosmetics = data.get("active_cosmetics", []).duplicate()
 	runner.bird.configure(data)
-	runner.configure_items(active_items, reward_rng.randf() < HordeMeta.EYE_RUN_CHANCE)
+	runner.configure_items(active_items, not desafio_diario and reward_rng.randf() < HordeMeta.EYE_RUN_CHANCE)
 	runner.tutorial_enabled = not story_run and not bool(data.tutorial_complete) and int(data.runs) == 0
 	if not story_run:
 		if not lab_active and not test_mode and not capture_mode: analytics.begin_run(runner, upgrades)
@@ -1077,7 +1101,11 @@ func consume_run_events() -> void :
 				effects.clear();sound.play("heavy_land",-12);shake = 6;effects.dust(Vector2(HordeRun.ANCHOR,HordeRun.FLOOR),26,1.5)
 				show_toast("DE VOLTA! +%d m • TÚNEL %d" % [e.metres,e.to_tunnel],2.5)
 			"eye":
-				if not lab_active: data.eyes = mini(9999999, int(data.eyes) + 1);save_after_events = true
+				if not lab_active:
+					vigia_diaria.pegar(self,point)
+					if not vigia_diaria.ativa:
+						data.eyes=mini(9999999,int(data.eyes)+1)
+						save_after_events=true
 				sound.play("soul_capture", -12);effects.spark(point, Color("dba4ff"), 12)
 			"coin":
 				if runner.run_items.has("double_coins"):
@@ -1264,6 +1292,9 @@ func finish_run() -> void :
 		if end_delay < 0: end_delay = 1.0;sound.play("finish")
 		return
 	if run_settled or end_delay >= 0 or screen not in ["run", "pause", "revive"]: return
+	if vigia_diaria.ativa:
+		vigia_diaria.fechar(self)
+		return
 	if runner.cemetery_mission.active():
 		run_settled = true
 		frozen_world_time = ui_time
@@ -1293,6 +1324,12 @@ func finish_run() -> void :
 		return
 	if story.active():
 		run_settled = true
+		if story.attempt==story.GATE_CHAPTER and story.reached_goal:
+			story.reached_goal=false
+			revisitando_portao=false
+			frozen_world_time=ui_time
+			show_avenue(AvenueScene.Clip.PORTAO)
+			return
 		run_report = HordeProgress.settle(data, runner.souls, reward_rng, false)
 		story.settle(self)
 		if story.outcome.won and runner.pursuit.active:
@@ -1532,6 +1569,11 @@ func perform_action(action: String) -> void :
 				show_toast("Não foi possível salvar a escolha.")
 			else:
 				sound.play("ui_confirm", -12)
+		return
+	if vigia_diaria.ativa and screen in ["run","pause"] and action in ["retry","home","back"]:
+		if not runner.dead:runner.finish()
+		consume_run_events()
+		if vigia_diaria.ativa:finish_run()
 		return
 	if runner.is_story_course() and story.active() and screen == "pause" and action in ["retry", "home"]:
 		var previous := story.attempt
@@ -1818,6 +1860,13 @@ func end_market_touch(point: Vector2, id: int) -> void :
 	release_touch(id)
 
 func _input(event: InputEvent) -> void :
+	if screen=="avenue_scene" and avenue_scene.clip==AvenueScene.Clip.PORTAO:
+		if avenue_scene.jogando():
+			avenue_scene.entrada(event)
+			return
+		if event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_SPACE,KEY_ENTER]:
+			perform_action("avenue_skip")
+			return
 	if screen == "run" and runner.fabrica.cena != 0:
 		var toque: bool = (event is InputEventScreenTouch or event is InputEventMouseButton) and event.pressed
 		var tecla: bool = event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_ESCAPE,KEY_SPACE,KEY_ENTER,KEY_BACK]
@@ -2002,6 +2051,12 @@ func _draw() -> void :
 		if screen=="pause":draw_pause()
 		return
 	if screen == "avenue_scene":
+		if avenue_scene.clip==AvenueScene.Clip.PORTAO:
+			if avenue_scene.jogando():return
+			var alvo:=Rect2(full_rect().end.x-141,full_rect().position.y,128,52)
+			home_menu.register(self,alvo,"avenue_skip")
+			home_menu.label(self,"PULAR  »",alvo.get_center()+Vector2(0,-1),16,Color("ccc5dd"),true,120)
+			return
 		button(Rect2(full_rect().end.x-153,full_rect().position.y+19,125,46),"PULAR","avenue_skip",Color("45344e"),-2,18)
 		return
 	if screen == "story_opening":
@@ -2079,6 +2134,8 @@ func _draw() -> void :
 	var story_refill_visible := screen in ["story_map", "story", "story_result", "cemetery_result"] and story.refill_open
 	if story_refill_visible:
 		story_view.paint_refill(self)
+	elif screen in ["story_map","story","story_result","cemetery_result"]:
+		story_view.voar_carga(self)
 	if flash > 0: paint_target.draw_rect(full_rect(), Color(0.62, 1, 0.83, flash * 0.25))
 	if screen not in ["pause","story_result"]: ui_effects.paint(paint_target, art, actor)
 	if toast_left > 0 and screen!="pause" and runner.transform_left <= 0 and not story_refill_visible and not (screen=="run" and runner.pursuit.warning>=0):
@@ -2258,7 +2315,7 @@ func draw_run() -> void :
 				if runner.tutorial_hints() and aerial and e.get("cluster_first", true): text("PULE" if e.y > HordeRun.FLOOR - 130 else "POR BAIXO", point + Vector2(0, -52), 15, CORAL, true, true, 2)
 			"soldier": runner.soldier.paint(paint_target, e)
 			"bullet", "soldier_blast", "barao_shot": runner.soldier.paint_projectile(paint_target, e)
-			"eye": hub.eye(self, Vector2(e.x, e.y + bob), 34)
+			"eye": preload("res://scripts/reliquias_mapa.gd").gema(paint_target,Vector2(e.x,e.y+bob),37.,ui_time)
 			"helicopter":
 				scenery.helicopter(paint_target, Vector2(e.x, e.y), 185, ui_time, sin(ui_time * 2) * 0.06)
 				if runner.tutorial_hints(): text("PULE!" if e.y > HordeRun.FLOOR - 180 else "POR BAIXO", Vector2(e.x, e.y - 125), 16, CORAL, true, true, 2)
@@ -2423,6 +2480,7 @@ func draw_run() -> void :
 
 func draw_run_hud() -> void :
 	gameplay_ui.hud(self)
+	vigia_diaria.painel(self)
 	if runner.fabrica.ativo: industria.painel(self)
 	elif runner.is_story_course() and story.active() and not runner.sewer.active: story_view.paint_hud(self)
 	if runner.pursuit.active and not runner.sewer.active: scenery.avenue.hud(self)
@@ -2582,6 +2640,7 @@ func save_game(path: String = SAVE_PATH) -> bool:
 
 func _notification(what: int) -> void :
 	if what == NOTIFICATION_APPLICATION_PAUSED and is_instance_valid(sound):
+		if screen=="avenue_scene" and avenue_scene.clip==AvenueScene.Clip.PORTAO and avenue_scene.jogando() and not avenue_scene.pausado:avenue_scene.pausar()
 		analytics.flush()
 		if screen == "run": change_screen("pause")
 		save_game()

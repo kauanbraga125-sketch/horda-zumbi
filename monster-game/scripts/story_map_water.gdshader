@@ -23,7 +23,12 @@ void fragment() {
 	float mist = 0.08 * fog(uv, vec2(0.12 + drift, 0.76), vec2(0.17, 0.078));
 	mist += 0.075 * fog(uv, vec2(0.91 - drift, 0.87), vec2(0.19, 0.095));
 	mist += 0.058 * fog(uv, vec2(0.13 - drift, 0.24), vec2(0.15, 0.032));
-	paint = mix(paint, vec3(0.48, 0.38, 0.72), mist);
+	float giro = cos(age * 0.174);
+	float faixa = 0.028 * sin(uv.x * 13.0 - age * 0.49);
+	mist += 0.28 * fog(uv, vec2(0.81 + giro*0.21, 0.925 + faixa), vec2(0.42, 0.083));
+	mist += 0.14 * fog(uv, vec2(0.10 - giro*0.12, 0.88 - faixa), vec2(0.24, 0.065));
+	mist += 0.105 * fog(uv, vec2(0.57 + 0.19 * drift, 0.16 + faixa), vec2(0.48, 0.032));
+	paint = mix(paint, vec3(0.57, 0.46, 0.86), mist);
 	vec2 moon_uv = (uv - vec2(0.218, 0.073)) / vec2(0.046, 0.078);
 	paint += vec3(0.075, 0.058, 0.142) * exp(-dot(moon_uv, moon_uv)) * (0.70 + 0.22 * sin(age * 1.4));
 	COLOR = vec4(paint, 1.0);
